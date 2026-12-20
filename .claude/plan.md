@@ -87,7 +87,7 @@ Order (engines placed by the owner, 2026-12-20):
 - [x] 4. Blocks shown read-only: text and headings
 - [x] 5. Typing: edit text; "#"…"######" + space → headings; Enter, Ctrl+Enter, Backspace join;
       changes count on Save
-- [ ] 6. Formatting engine: **bold**, *italic*, <u>underline</u>, ==highlight==, ~~strike~~, `code`,
+- [x] 6. Formatting engine: **bold**, *italic*, <u>underline</u>, ==highlight==, ~~strike~~, `code`,
       lists, links. Shown formatted like Obsidian: the raw markdown is visible only on the line where
       the cursor is, or the lines you select; every other line stays formatted. Keys: Ctrl+B bold,
       Ctrl+I italic, Ctrl+U underline, Ctrl+Shift+H highlight, Ctrl+Shift+X strike — later changeable

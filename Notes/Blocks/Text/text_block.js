@@ -1,18 +1,24 @@
-// text_block.js — a text block: the note's normal writing (step 5: you can type in it).
+// text_block.js — a text block: the note's normal writing.
 // Stored as { type: 'text', content } — the raw text, lines joined with "\n".
-// On the page: one <div class="blk-line"> per line, so later (step 6) only the line you are on
-// shows raw markdown and the others show formatted, like Obsidian.
-// Keys handled here (the rest goes to the block editor through `ctx`):
-//   Enter / Shift+Enter = new line · Ctrl+Enter = new text block below
+// On the page: one <div class="blk-line"> per line. Like Obsidian, only the line the cursor is on
+// (or the lines you select) shows raw markdown; every other line is shown formatted
+// (Writing_Engine/inline_format.js). In reading mode every line is formatted.
+// Keys (the rest goes to the block editor through `ctx`):
+//   Enter = new line (in a list: the next item; on an empty item: ends the list)
+//   Shift+Enter = new line · Ctrl+Enter = new text block below
+//   Tab / Shift+Tab = indent / outdent (list lines)
+//   Ctrl+B / I / U, Ctrl+Shift+H / X = bold, italic, underline, highlight, strike (format_keys.js)
 //   Backspace at the very start = join with the block above · Delete at the very end = join the block below
 //   ↑ on the first row / ↓ on the last row = go to the block above / below
 //   "#" … "######" + Space at the start of a line = that line becomes a heading
-// Paste puts in plain text only. For now the text is shown as typed (formatting comes in step 6).
+// Paste puts in plain text only. A task's checkbox ("- [ ] ") can be clicked to tick it.
 
 import { readLines, getSelectionOffsets, setCaret, caretOnEdgeRow } from '../../Writing_Engine/caret.js';
+import { formatLine, lineShape } from '../../Writing_Engine/inline_format.js';
+import { formatForKey, toggleFormat } from '../../Writing_Engine/format_keys.js';
 
 export const TEXT_CSS = `
-  .blk-text { margin: 0.35em 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); outline: none; border-radius: 4px; }
+  .blk-text { margin: 0.35em 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); outline: none; border-radius: 4px; tab-size: 4; }
   .blk-line { position: relative; min-height: 1.7em; }
   /* the grey hint in an empty note (owner's design) */
   .blk-text.show-hint > .blk-line:first-child::before {
@@ -20,21 +26,33 @@ export const TEXT_CSS = `
   }
 `;
 
-// Draw the raw text as one .blk-line per line (an empty line holds a <br> so it keeps its height)
-function textDrawLines(el, raw) {
-  el.innerHTML = '';
-  String(raw).split('\n').forEach((line) => {
-    const div = document.createElement('div');
-    div.className = 'blk-line';
+// ---------- drawing ----------
+
+// One line: raw (the cursor's line) or formatted (the others)
+function textLineEl(line, raw) {
+  const div = document.createElement('div');
+  div.className = 'blk-line';
+  if (raw) {
     if (line) div.textContent = line; else div.appendChild(document.createElement('br'));
-    el.appendChild(div);
-  });
+    return div;
+  }
+  const f = formatLine(line);
+  div.classList.add('is-fmt', ...f.classes);
+  div.dataset.raw = line;
+  if (f.level) div.style.setProperty('--lvl', f.level);
+  div.innerHTML = f.html || '<br>';
+  return div;
 }
 
-// Is the block still made only of our .blk-line rows (each: text, or one <br>)?
+function textDrawLines(el, raw, active) {
+  el.innerHTML = '';
+  String(raw).split('\n').forEach((line, i) => el.appendChild(textLineEl(line, active.has(i))));
+}
+
+// Is the block still made only of our .blk-line rows (raw rows: text, or one <br>)?
 function textIsTidy(el) {
   return [...el.childNodes].every(n => n.nodeName === 'DIV' && n.classList.contains('blk-line')
-    && [...n.childNodes].every(c => c.nodeType === Node.TEXT_NODE || (c.nodeName === 'BR' && n.childNodes.length === 1)));
+    && (n.dataset.raw !== undefined || [...n.childNodes].every(c => c.nodeType === Node.TEXT_NODE || (c.nodeName === 'BR' && n.childNodes.length === 1))));
 }
 
 // The raw text as it is on the page now
@@ -42,43 +60,153 @@ function textRead(el) {
   return readLines(el).join('\n').replace(/\u00a0/g, ' ');
 }
 
-// Replace the selected part with `text` (plain), keep the cursor after it
-function textInsert(el, block, text, ctx) {
-  const sel = getSelectionOffsets(el) || { start: block.content.length, end: block.content.length };
-  const raw = textRead(el);
-  block.content = raw.slice(0, sel.start) + text + raw.slice(sel.end);
-  textDrawLines(el, block.content);
-  setCaret(el, sel.start + text.length);
-  ctx.changed(block);
+// The line number for a raw position
+function textLineAt(raw, pos) {
+  return raw.slice(0, pos).split('\n').length - 1;
 }
+
+// ---------- the block ----------
 
 export function renderTextBlock(block, ctx) {
   const el = document.createElement('div');
   el.className = 'blk-text';
-  textDrawLines(el, block.content || '');
-  if (!ctx || !ctx.editable) return el;
+  const editable = Boolean(ctx && ctx.editable);
+  let active = new Set(); // lines shown raw
+  textDrawLines(el, block.content || '', active);
+
+  // a task's checkbox: tick / untick (also in reading mode)
+  el.addEventListener('mousedown', (e) => { if (e.target.classList.contains('fmt-task')) e.preventDefault(); });
+  el.addEventListener('click', (e) => {
+    const box = e.target.closest('.fmt-task');
+    if (box) {
+      e.preventDefault();
+      const lineEl = box.closest('.blk-line');
+      const index = [...el.children].indexOf(lineEl);
+      const lines = String(block.content || '').split('\n');
+      const at = Number(box.dataset.box);
+      const line = lines[index] || '';
+      lines[index] = line.slice(0, at) + (line[at] === ' ' ? 'x' : ' ') + line.slice(at + 1);
+      block.content = lines.join('\n');
+      textDrawLines(el, block.content, active);
+      if (ctx) ctx.changed(block);
+      return;
+    }
+    const link = e.target.closest('.fmt-link');
+    if (link && (!editable || e.ctrlKey || e.metaKey)) { // links open in reading mode, or with Ctrl+click
+      e.preventDefault();
+      window.open(link.getAttribute('href'), '_blank', 'noopener');
+    }
+  });
+  if (!editable) return el;
 
   el.contentEditable = 'true';
   el.spellcheck = true;
 
+  // Show raw exactly the lines the selection touches (the others formatted)
+  const sync = (force = false) => {
+    if (document.activeElement !== el) {
+      if (active.size) { active = new Set(); textDrawLines(el, block.content || '', active); }
+      return;
+    }
+    if (textPointerDown && !force) return; // wait until the mouse is let go (a drag-select must not jump)
+    const sel = getSelectionOffsets(el);
+    if (!sel) return;
+    const raw = String(block.content || '');
+    const want = new Set();
+    for (let i = textLineAt(raw, sel.start); i <= textLineAt(raw, sel.end); i++) want.add(i);
+    if (want.size === active.size && [...want].every(i => active.has(i)) && el.children.length === raw.split('\n').length) return;
+    const lines = raw.split('\n');
+    if (el.children.length !== lines.length) {
+      textDrawLines(el, raw, want);
+    } else {
+      lines.forEach((line, i) => {
+        if (want.has(i) !== active.has(i)) el.replaceChild(textLineEl(line, want.has(i)), el.children[i]);
+      });
+    }
+    active = want;
+    setCaret(el, sel.start, sel.end);
+  };
+  el._textSync = sync;
+  el.addEventListener('focus', () => setTimeout(sync, 0));
+  el.addEventListener('blur', () => setTimeout(sync, 0));
+
+  // Change the raw text and put the selection at (start, end)
+  const apply = (raw, start, end = start) => {
+    block.content = raw;
+    active = new Set();
+    for (let i = textLineAt(raw, start); i <= textLineAt(raw, end); i++) active.add(i);
+    textDrawLines(el, raw, active);
+    setCaret(el, start, end);
+    ctx.changed(block);
+  };
+
+  el.addEventListener('compositionstart', () => sync(true));
   el.addEventListener('keydown', (e) => {
     if (e.isComposing) return;
+    sync(true); // a key right after a click: make the cursor's line raw first, so nothing typed is lost
     const sel = getSelectionOffsets(el);
-    const raw = textRead(el);
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    const raw = String(block.content || '');
+    if (!sel) return;
+    const lineIndex = textLineAt(raw, sel.start);
+    const lineStart = raw.lastIndexOf('\n', sel.start - 1) + 1;
+    const lines = raw.split('\n');
+    const fmt = formatForKey(e);
+
+    if (fmt) {
+      e.preventDefault();
+      const t = toggleFormat(raw, sel.start, sel.end, fmt);
+      apply(t.raw, t.start, t.end);
+    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       ctx.newBlockAfter(block);
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      textInsert(el, block, '\n', ctx);
-    } else if (e.key === 'Backspace' && sel && sel.start === 0 && sel.end === 0) {
+      const shape = lineShape(lines[lineIndex]);
+      if (!e.shiftKey && shape.kind && sel.start === sel.end && !shape.rest.trim()) {
+        // Enter on an empty list item: end the list (the marks go away)
+        const cut = lineStart + lines[lineIndex].length;
+        apply(raw.slice(0, lineStart) + raw.slice(cut), lineStart);
+      } else if (!e.shiftKey && shape.kind && sel.start > lineStart + shape.indent.length + shape.marker.length - 1) {
+        let marker = shape.marker;
+        if (shape.kind === 'number') marker = `${shape.number + 1}${shape.sep} `;
+        if (shape.kind === 'task') marker = `${shape.marker[0]} [ ] `;
+        const insert = `\n${shape.indent}${marker}`;
+        apply(raw.slice(0, sel.start) + insert + raw.slice(sel.end), sel.start + insert.length);
+      } else {
+        apply(raw.slice(0, sel.start) + '\n' + raw.slice(sel.end), sel.start + 1);
+      }
+    } else if (e.key === 'Tab') {
       e.preventDefault();
-      block.content = raw;
+      const first = lineIndex;
+      const last = textLineAt(raw, sel.end);
+      const isList = lines.slice(first, last + 1).some(l => lineShape(l).kind);
+      if (!isList && !e.shiftKey && first === last) { // plain text: a tab character
+        apply(raw.slice(0, sel.start) + '\t' + raw.slice(sel.end), sel.start + 1);
+        return;
+      }
+      let start = sel.start;
+      let end = sel.end;
+      for (let i = first; i <= last; i++) {
+        const l = lines[i];
+        if (!e.shiftKey) { lines[i] = `\t${l}`; if (i === first) start += 1; end += 1; continue; }
+        const cut = l.startsWith('\t') ? 1 : (l.match(/^ {1,2}/) || [''])[0].length;
+        lines[i] = l.slice(cut);
+        if (i === first) start = Math.max(lineStart, start - cut);
+        end -= cut;
+      }
+      apply(lines.join('\n'), start, Math.max(start, end));
+    } else if (e.key === 'Backspace' && sel.start === sel.end && sel.start === 0) {
+      e.preventDefault();
       ctx.joinPrevious(block);
-    } else if (e.key === 'Delete' && sel && sel.start === raw.length && sel.end === raw.length) {
+    } else if (e.key === 'Backspace' && sel.start === sel.end && sel.start === lineStart) {
+      e.preventDefault(); // join this line to the one above ourselves (the browser would mix up a formatted line)
+      apply(raw.slice(0, sel.start - 1) + raw.slice(sel.start), sel.start - 1);
+    } else if (e.key === 'Delete' && sel.start === sel.end && sel.start === raw.length) {
       e.preventDefault();
-      block.content = raw;
       ctx.joinNext(block);
+    } else if (e.key === 'Delete' && sel.start === sel.end && raw[sel.start] === '\n') {
+      e.preventDefault();
+      apply(raw.slice(0, sel.start) + raw.slice(sel.start + 1), sel.start);
     } else if (e.key === 'ArrowUp' && !e.shiftKey && caretOnEdgeRow(el, 'top')) {
       e.preventDefault();
       ctx.goPrev(block);
@@ -91,9 +219,12 @@ export function renderTextBlock(block, ctx) {
   el.addEventListener('input', (e) => {
     const sel = getSelectionOffsets(el);
     block.content = textRead(el);
-    if (!textIsTidy(el)) { // the browser left odd pieces (after a cut, a drop…): redraw tidy
-      textDrawLines(el, block.content);
-      if (sel) setCaret(el, sel.start);
+    if (!textIsTidy(el) || el.children.length !== block.content.split('\n').length) {
+      // the browser left odd pieces (after a cut, a drop…): redraw tidy
+      const at = sel ? sel.start : block.content.length;
+      active = new Set([textLineAt(block.content, at)]);
+      textDrawLines(el, block.content, active);
+      setCaret(el, at);
     }
     // "#"…"######" + Space at the start of a line → that line becomes a heading
     if (e.inputType === 'insertText' && e.data === ' ' && sel) {
@@ -112,9 +243,26 @@ export function renderTextBlock(block, ctx) {
 
   el.addEventListener('paste', (e) => {
     e.preventDefault();
-    const text = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
-    textInsert(el, block, text.replace(/\r\n?/g, '\n'), ctx);
+    const sel = getSelectionOffsets(el);
+    const raw = String(block.content || '');
+    const text = ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\r\n?/g, '\n');
+    const at = sel || { start: raw.length, end: raw.length };
+    apply(raw.slice(0, at.start) + text + raw.slice(at.end), at.start + text.length);
   });
 
   return el;
 }
+
+// ---------- once for the whole page ----------
+
+let textPointerDown = false;
+document.addEventListener('pointerdown', () => { textPointerDown = true; }, true);
+document.addEventListener('pointerup', () => {
+  textPointerDown = false;
+  const el = document.activeElement;
+  if (el && el._textSync) setTimeout(el._textSync, 0);
+}, true);
+document.addEventListener('selectionchange', () => {
+  const el = document.activeElement;
+  if (el && el._textSync) el._textSync();
+});

@@ -3,6 +3,7 @@
 // (owner's list, plan.md Phase 4). They start working as each block is built.
 
 import { openDialog } from '../../src/Common/dialog.js';
+import { FORMAT_KEYS } from '../Writing_Engine/format_keys.js';
 
 const HELP_CSS = `
   .help-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; margin: 4px 0 12px; }
@@ -27,6 +28,13 @@ const HELP_TYPING = [
   ['Paste a picture', 'Image block'],
 ];
 
+// the formatting keys come from format_keys.js (so this list follows any change there)
+const HELP_FORMAT = () => [
+  ...FORMAT_KEYS.map(f => [`<kbd>Ctrl</kbd> ${f.shift ? '<kbd>Shift</kbd> ' : ''}<kbd>${f.key.toUpperCase()}</kbd>`, `${f.name} (${f.open.replace(/</g, '&lt;')}…${f.close.replace(/</g, '&lt;')})`]),
+  ['<kbd>Tab</kbd> / <kbd>Shift</kbd> <kbd>Tab</kbd>', 'Indent / outdent a list line'],
+  ['<kbd>Enter</kbd> in a list', 'Next item (on an empty item: end the list)'],
+];
+
 const HELP_MOVING = [
   ['<kbd>Enter</kbd>', 'New line'],
   ['<kbd>Ctrl</kbd> <kbd>Enter</kbd>', 'Go to the next block (in a text block: a new text block below)'],
@@ -49,6 +57,8 @@ export function openShortcutsHelp() {
     body: `
       <div class="help-head">Type in a text block</div>
       ${helpRows(HELP_TYPING)}
+      <div class="help-head">Formatting</div>
+      ${helpRows(HELP_FORMAT())}
       <div class="help-head">Moving around</div>
       ${helpRows(HELP_MOVING)}
       <p class="tx-note">They start working as each block is built.</p>`,

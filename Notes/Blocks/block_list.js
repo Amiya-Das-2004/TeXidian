@@ -7,6 +7,7 @@
 
 import { renderTextBlock, TEXT_CSS } from './Text/text_block.js';
 import { renderHeadingBlock, HEADING_CSS } from './Heading/heading_block.js';
+import { FORMAT_CSS } from '../Writing_Engine/inline_format.js';
 
 const LIST_CSS = `
   .blk-list { font-family: var(--font-note); font-size: 17px; line-height: 1.7; }
@@ -36,7 +37,7 @@ function listEnsureStyle() {
   if (document.getElementById('blk-list-style')) return;
   const style = document.createElement('style');
   style.id = 'blk-list-style';
-  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS;
+  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS;
   document.head.appendChild(style);
 }
 

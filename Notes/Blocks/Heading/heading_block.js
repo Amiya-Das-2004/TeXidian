@@ -4,10 +4,14 @@
 // Editing (step 5), like Obsidian: while the cursor is in the heading its marks show in grey
 // ("## Title"). Add or remove "#" to change the level (1–6); remove them all (or the space after
 // them) and it turns back into text.
+// When the cursor is elsewhere the title is shown formatted (**bold**, `code` … — step 6).
 // Keys: Enter = split (the part after the cursor goes into a new text block below) ·
-// Ctrl+Enter = go to the next block · Backspace at the very start / ↑ = block above · ↓ = block below.
+// Ctrl+Enter = go to the next block · Backspace at the very start / ↑ = block above · ↓ = block below ·
+// Ctrl+B / I / U, Ctrl+Shift+H / X = formatting (format_keys.js).
 
 import { getSelectionOffsets, setCaret } from '../../Writing_Engine/caret.js';
+import { formatInline } from '../../Writing_Engine/inline_format.js';
+import { formatForKey, toggleFormat } from '../../Writing_Engine/format_keys.js';
 
 export const HEADING_CSS = `
   .blk-heading { margin: 1.1em 0 0.45em; font-family: var(--font-ui); font-weight: 800; line-height: 1.25;
@@ -35,29 +39,68 @@ export function headingRaw(block) {
   return `${'#'.repeat(Number(headingLevel(block.level).slice(1)))} ${block.title || ''}`;
 }
 
-function headingDraw(el, block) {
+// raw = while typing in it (plain title); otherwise the title is shown formatted
+function headingDraw(el, block, raw) {
   const level = headingLevel(block.level);
+  const marks = `${'#'.repeat(Number(level.slice(1)))} `;
   el.className = `blk-heading ${level}`;
   el.setAttribute('aria-level', level.slice(1));
   el.innerHTML = '<span class="blk-hmark"></span><span class="blk-htitle"></span>';
-  el.firstChild.textContent = `${'#'.repeat(Number(level.slice(1)))} `;
-  el.lastChild.textContent = block.title || '';
+  el.firstChild.textContent = marks;
+  if (raw) el.lastChild.textContent = block.title || '';
+  else el.lastChild.innerHTML = formatInline(block.title || '', marks.length);
+}
+
+// The raw position (marks included) of a screen point inside the formatted heading
+function headingPointToRaw(el, x, y) {
+  let node = null;
+  let offset = 0;
+  if (document.caretPositionFromPoint) {
+    const p = document.caretPositionFromPoint(x, y);
+    if (p) { node = p.offsetNode; offset = p.offset; }
+  } else if (document.caretRangeFromPoint) {
+    const r = document.caretRangeFromPoint(x, y);
+    if (r) { node = r.startContainer; offset = r.startOffset; }
+  }
+  const span = node && node.nodeType === Node.TEXT_NODE && node.parentElement.closest('[data-r]');
+  if (span && el.contains(span)) return Number(span.dataset.r) + offset;
+  return null;
 }
 
 export function renderHeadingBlock(block, ctx) {
   const el = document.createElement('div');
   el.setAttribute('role', 'heading');
-  headingDraw(el, block);
+  headingDraw(el, block, false);
   if (!ctx || !ctx.editable) return el;
 
   el.contentEditable = 'true';
   el.spellcheck = true;
   const markLength = () => el.firstChild.textContent.length;
+  let isRaw = false;
+  el.addEventListener('focus', () => { if (!isRaw) { isRaw = true; headingDraw(el, block, true); } });
+  el.addEventListener('blur', () => { isRaw = false; headingDraw(el, block, false); });
+  // a click on the formatted title: open it raw with the cursor where you clicked
+  el.addEventListener('mousedown', (e) => {
+    if (isRaw || e.button !== 0) return;
+    const pos = headingPointToRaw(el, e.clientX, e.clientY);
+    e.preventDefault();
+    el.focus();
+    setCaret(el, pos === null ? el.textContent.length : pos);
+  });
 
   el.addEventListener('keydown', (e) => {
     if (e.isComposing) return;
     const sel = getSelectionOffsets(el);
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    const fmt = formatForKey(e);
+    if (fmt && sel) {
+      e.preventDefault();
+      const mark = markLength();
+      const t = toggleFormat(block.title || '', Math.max(0, sel.start - mark), Math.max(0, sel.end - mark), fmt);
+      block.title = t.raw;
+      headingDraw(el, block, true);
+      setCaret(el, t.start + mark, t.end + mark);
+      ctx.changed(block);
+    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       ctx.goNextOrNew(block);
     } else if (e.key === 'Enter') {
@@ -85,7 +128,7 @@ export function renderHeadingBlock(block, ctx) {
     if (!m) { ctx.headingToText(block, raw, sel ? sel.start : raw.length); return; }
     block.level = `h${m[1].length}`;
     block.title = m[2];
-    headingDraw(el, block);
+    headingDraw(el, block, true);
     if (sel) setCaret(el, sel.start);
     ctx.changed(block);
   });

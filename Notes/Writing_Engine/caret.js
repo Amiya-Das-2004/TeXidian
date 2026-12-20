@@ -1,7 +1,9 @@
 // caret.js — where the cursor (caret) is inside an editable block, and putting it back.
 // A text block holds one <div class="blk-line"> per line. Positions are counted in the
 // block's raw text (lines joined with "\n"), so they survive redrawing the block.
-// Used by the blocks in /Notes/Blocks/.
+// A FORMATTED line (step 6: not the line you are on) keeps its raw text in data-raw, and each
+// visible piece in it is a <span data-r="N"> (N = where it starts in the raw line), so positions
+// work there too. Used by the blocks in /Notes/Blocks/.
 
 // The raw text of an editable element, as a list of lines: one line per <div> (our .blk-line),
 // a <br> inside text = a line break, a <br> at the end of a line = just keeps an empty line open.
@@ -30,7 +32,8 @@ export function readLines(el) {
         if (started) lines.push('');
         needBreak = false;
         started = true;
-        walk(child);
+        if (child.dataset && child.dataset.raw !== undefined) lines[lines.length - 1] += child.dataset.raw; // a formatted line
+        else walk(child);
         needBreak = true;
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         walk(child);
@@ -52,14 +55,51 @@ function caretTextBefore(root, node, offset) {
   return readLines(holder).join('\n').length;
 }
 
+// The raw text of one line element (formatted lines keep it in data-raw)
+export function lineRaw(lineEl) {
+  return lineEl.dataset && lineEl.dataset.raw !== undefined ? lineEl.dataset.raw : lineEl.textContent.replace(/\u00a0/g, ' ');
+}
+
+// The .blk-line of el that holds `node`, or null
+function caretLineOf(el, node) {
+  let n = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+  while (n && n.parentElement !== el) n = n.parentElement;
+  return n && n.classList && n.classList.contains('blk-line') ? n : null;
+}
+
+// Raw position inside a formatted line for the point (node, offset)
+function caretInFormatted(lineEl, node, offset) {
+  const span = node.nodeType === Node.TEXT_NODE && node.parentElement.closest('[data-r]');
+  if (span && lineEl.contains(span)) return Number(span.dataset.r) + Math.min(offset, span.textContent.length);
+  const point = document.createRange();
+  try { point.setStart(node, offset); } catch (_) { return 0; }
+  let last = null;
+  for (const sp of lineEl.querySelectorAll('[data-r]')) {
+    if (point.comparePoint(sp, 0) >= 0) return Number(sp.dataset.r);
+    last = sp;
+  }
+  return last ? Number(last.dataset.r) + last.textContent.length : 0;
+}
+
+// Raw position of the point (node, offset) inside el
+function caretOffsetOf(el, node, offset) {
+  const line = caretLineOf(el, node);
+  if (line && line.dataset.raw !== undefined) {
+    let before = 0;
+    for (const l of el.children) { if (l === line) break; before += lineRaw(l).length + 1; }
+    return before + Math.min(caretInFormatted(line, node, offset), line.dataset.raw.length);
+  }
+  return caretTextBefore(el, node, offset);
+}
+
 // The selection inside el as raw-text offsets { start, end }, or null if it isn't inside el
 export function getSelectionOffsets(el) {
   const sel = window.getSelection();
   if (!sel || !sel.rangeCount) return null;
   const r = sel.getRangeAt(0);
   if (!el.contains(r.startContainer) || !el.contains(r.endContainer)) return null;
-  const start = caretTextBefore(el, r.startContainer, r.startOffset);
-  const end = r.collapsed ? start : caretTextBefore(el, r.endContainer, r.endOffset);
+  const start = caretOffsetOf(el, r.startContainer, r.startOffset);
+  const end = r.collapsed ? start : caretOffsetOf(el, r.endContainer, r.endOffset);
   return { start: Math.min(start, end), end: Math.max(start, end) };
 }
 
@@ -70,8 +110,11 @@ export function setCaret(el, pos, endPos = pos) {
     const parts = lineEls.length ? [...lineEls] : [el];
     let left = Math.max(0, target);
     for (let i = 0; i < parts.length; i++) {
-      const len = parts[i].textContent.length;
-      if (left <= len || i === parts.length - 1) return caretPointIn(parts[i], Math.min(left, len));
+      const len = parts[i] === el ? el.textContent.length : lineRaw(parts[i]).length;
+      if (left <= len || i === parts.length - 1) {
+        const n = Math.min(left, len);
+        return parts[i].dataset && parts[i].dataset.raw !== undefined ? caretPointInFormatted(parts[i], n) : caretPointIn(parts[i], n);
+      }
       left -= len + 1; // the line break
     }
     return { node: el, offset: 0 };
@@ -84,6 +127,19 @@ export function setCaret(el, pos, endPos = pos) {
   const sel = window.getSelection();
   sel.removeAllRanges();
   sel.addRange(range);
+}
+
+// The text node + offset for raw position `n` inside a formatted line (nearest visible text)
+function caretPointInFormatted(lineEl, n) {
+  let best = null;
+  for (const sp of lineEl.querySelectorAll('[data-r]')) {
+    const r = Number(sp.dataset.r);
+    if (r > n) break;
+    best = sp;
+  }
+  if (!best || !best.firstChild) return { node: lineEl, offset: 0 };
+  const off = Math.min(n - Number(best.dataset.r), best.firstChild.nodeValue.length);
+  return { node: best.firstChild, offset: Math.max(0, off) };
 }
 
 // The text node + offset for character `n` inside one line element
