@@ -6,6 +6,7 @@
 // Use: showLoadingScreen() at the start, hideLoadingScreen() when the app is ready.
 
 const LOADING_MIN_MS = 1500; // keep it on screen at least this long, so it doesn't just flash
+const LOADING_SCALE  = 0.45; // size of the picture (1 = 240×160 px). Small, like a logo.
 
 // The ink: three wavy "handwriting" lines on the right page (8, 6 and 4 waves).
 // Each line is drawn in its own time slot; the pen follows all three in a row,
@@ -26,7 +27,7 @@ const LOADING_CSS = `
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 20px;
+    gap: 10px;
     background: var(--bg);
     color: var(--text);
     font-family: var(--font-ui);
@@ -34,7 +35,15 @@ const LOADING_CSS = `
   }
   #loading-screen.is-hiding { opacity: 0; }
 
-  .loading-art { position: relative; width: 240px; height: 160px; }
+  /* The picture is drawn at 240×160 and shrunk to logo size.
+     The negative margins remove the empty space the shrinking leaves. */
+  .loading-art {
+    position: relative;
+    width: 240px;
+    height: 160px;
+    transform: scale(${LOADING_SCALE});
+    margin: ${-80 * (1 - LOADING_SCALE)}px ${-120 * (1 - LOADING_SCALE)}px;
+  }
 
   /* Notebook */
   .loading-page  { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
@@ -76,8 +85,8 @@ const LOADING_CSS = `
   .loading-shaft   { stroke: var(--text); stroke-width: 1.4; stroke-linecap: round; }
   .loading-nib     { fill: var(--text); }
 
-  .loading-title { font-size: 22px; font-weight: 600; letter-spacing: 0.02em; }
-  .loading-text  { font-size: 14px; color: var(--muted); }
+  .loading-title { font-size: 18px; font-weight: 600; letter-spacing: 0.02em; }
+  .loading-text  { font-size: 13px; color: var(--muted); }
 
   /* Writing takes 0–75% of each 3 s loop, split by line length (8:6:4 waves).
      Then the ink stays a moment and fades. */

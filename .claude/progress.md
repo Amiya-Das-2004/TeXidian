@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- Made the loading picture small, like a logo (about 110×70 px). Size is one number: `LOADING_SCALE` in `src/loading_screen.js`.
 - Added `src/loading_screen.js`: a loading page where a green feather pen writes three lines in an open notebook, the ink fades, and it writes again. Shown for at least 1.5 s, then fades out. Follows light/dark. Still for people who turn off motion. `main.js` shows it at start and hides it when ready.
 - Added `src/theme.js`: colours, fonts and spacing as named CSS variables; light and dark mode. Starts with your saved choice, else your computer's setting. `main.js` now calls it. Tested both modes.
 - Added `src/main.js`: the start file. Draws a title and "Your notes will appear here." into the page. Tested: works, no errors.
