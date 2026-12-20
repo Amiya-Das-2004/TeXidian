@@ -23,7 +23,8 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [x] Header: logo, Connect (menu + linked files), Save (unsaved number), theme switch — `src/Header/`
 - [x] Save with nothing connected → one-file TeXidian.html with the data inside; export that data into a folder later — `src/Standalone/`
 - [ ] "Restore your unsaved work?" box (uses the safety copy)
-- [ ] Navbar (same as the old green bar)
+- [x] Navbar look + layout switch, folder filter, search (`src/Navbar/`); other buttons dimmed
+- [ ] Bookmarks side panel (from the right, large) — to discuss first
 - [ ] Google Drive (the Connect menu's first choice when hosted)
 - [ ] `Notes*.json` · `Library.json` · `Customization.json` · `Bookmarks.json`
 - [ ] Export / import

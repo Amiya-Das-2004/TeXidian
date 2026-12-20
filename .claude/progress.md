@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- Added the navbar (`src/Navbar/`), copied from the old green bar (dark + light). Working: layout switch (grid/list), "ALL ▾" folder list with counts, search box (events ready for the note cards). Dimmed with "coming soon": graph, delete, library, new note, and a new Bookmarks button (owner's idea: a large side panel from the right). Tested at 3 sizes, both themes; the one-file build still works.
 - Logo dark mode: book cover is now a little dark grey (#5a606b) instead of light; the nib's hole and slit are black.
 - New logo from the owner's SVG (blue quill + pen nib over a closed book, red bookmark), pasted as given. Book cover and pen nib follow the theme: dark in light mode, light in dark mode (`--logo-cover`, `--logo-nib-*` in `logo.js`). Gradient ids prefixed `logo-`. The old dark-mode glow was removed.
 - Added `src/Standalone/`: Save with nothing connected builds TeXidian.html (app + notes, library, bookmarks, customization sections) — Chrome/Edge overwrite the same file, others download. A saved HTML opens with its notes and can save itself again. Once a folder is connected, "Export notes from this HTML" writes them to the folder (`Notes-from-HTML.json` if a notes file exists) and links it. Connected Save writes only the .json. Tested: source save, reopen from disk, save again, export to full/empty folder, connected save.

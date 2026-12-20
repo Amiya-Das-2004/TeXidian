@@ -25,6 +25,8 @@ Each file has a version number. The same parts can also live inside the one-file
 
 | Date | Decision | Why |
 | :--- | :--- | :--- |
+| 2026-12-20 | Navbar = old green bar; buttons for parts not built yet stay visible but dimmed | Owner's choice |
+| 2026-12-20 | Bookmarks get a navbar button that opens a large side panel from the RIGHT (the notes outline is on the left) | Owner's plan to merge the Bookmarks tab |
 | 2026-12-20 | Save, nothing connected → TeXidian.html with all data inside (app + storage). Save, connected → only the linked .json (HTML is just the app) | Owner's design |
 | 2026-12-20 | Repeated HTML saves overwrite the same file (Chrome/Edge), only when nothing is connected | Avoid "TeXidian (1).html" piles (old Issue 4) |
 | 2026-12-20 | Export from HTML into a folder that already has the file → new `…-from-HTML.json`, linked; nothing overwritten | Owner's choice (a) |
@@ -67,5 +69,7 @@ Each file has a version number. The same parts can also live inside the one-file
 | 2026-12-20 | Plain HTML/CSS/JS, no build step | Easy to understand and to keep working |
 
 ## Open (to decide with the owner)
+
+- Bookmarks panel: width (fixed or drag to resize), over the notes or pushing them aside, also inside the editor?, which old Bookmarks features to keep.
 
 - Should `[[links]]` between notes work across different notes files?
