@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- Bookmarks merged in: the old Bookmarks modules copied into `/Bookmark/` (bar, cards, add/edit box unchanged). New right side panel under the navbar: title "Bookmarks", red bar, then bookmarks (empty at first). Panel width follows the screen (max 780 px); 3 cards per row when narrow (smaller logos), 4, then 5 at full size. One Save saves notes AND bookmarks (HTML, or linked Notes/Bookmarks files). Connecting a folder loads its Bookmarks file. Tested: 3 sizes, both themes, add + save + reopen, folder save.
 - Added the navbar (`src/Navbar/`), copied from the old green bar (dark + light). Working: layout switch (grid/list), "ALL ▾" folder list with counts, search box (events ready for the note cards). Dimmed with "coming soon": graph, delete, library, new note, and a new Bookmarks button (owner's idea: a large side panel from the right). Tested at 3 sizes, both themes; the one-file build still works.
 - Logo dark mode: book cover is now a little dark grey (#5a606b) instead of light; the nib's hole and slit are black.
 - New logo from the owner's SVG (blue quill + pen nib over a closed book, red bookmark), pasted as given. Book cover and pen nib follow the theme: dark in light mode, light in dark mode (`--logo-cover`, `--logo-nib-*` in `logo.js`). Gradient ids prefixed `logo-`. The old dark-mode glow was removed.

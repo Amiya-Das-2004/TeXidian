@@ -8,6 +8,7 @@
 import { NotesState, markNotesSaved } from '../Notes_Data/notes_state.js';
 import { readEmbedded } from './embedded_data.js';
 import { buildStandaloneHtml } from './build_standalone.js';
+import { getBookmarksData, markBookmarksSaved } from '../../Bookmark/bookmarks_storage.js';
 
 const HTML_DB_NAME = 'texidian-html-file';
 const HTML_DB_STORE = 'handles';
@@ -84,9 +85,9 @@ export async function saveHtmlFile() {
   const savedAt = Date.now();
   const html = await buildStandaloneHtml({
     notes: { ...NotesState, vaultMeta: { ...NotesState.vaultMeta, lastSaved: savedAt } },
+    bookmarks: getBookmarksData(),
     // not built yet: keep whatever this HTML already holds
     library: readEmbedded('library'),
-    bookmarks: readEmbedded('bookmarks'),
     customization: readEmbedded('customization'),
   });
 
@@ -116,5 +117,6 @@ export async function saveHtmlFile() {
   }
 
   markNotesSaved(savedAt); // unsaved count -> 0
+  markBookmarksSaved();
   return name;
 }

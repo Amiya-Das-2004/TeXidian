@@ -1,8 +1,9 @@
 // save_button.js — the Save button in the header.
-// - A small number on it shows how many unsaved changes there are.
+// - A small number on it shows how many unsaved changes there are (notes + bookmarks).
 // - It glows only while there is such a number (the old one glowed all the time).
 // - Click or Ctrl+S (Cmd+S on Mac):
-//     folder (or Google Drive) connected → saves only the linked notes file;
+//     folder (or Google Drive) connected → saves the linked notes file (and the linked
+//       bookmarks file, if bookmarks changed);
 //     nothing connected → saves the one-file TeXidian.html with the notes inside
 //     (Chrome/Edge: overwrites the same file each time; others: downloads it).
 
@@ -11,6 +12,8 @@ import { showToast } from '../Common/toast.js';
 import { GetNotesUnsavedChangesCount, onNotesChange } from '../Notes_Data/notes_state.js';
 import { getConnection, saveToConnectedFolder, onConnectionChange } from '../Notes_Data/folder_storage.js';
 import { saveHtmlFile } from '../Standalone/html_save.js';
+import { GetBookmarksUnsavedChangesCount } from '../../Bookmark/00_State.js';
+import { saveBookmarksToConnectedFolder } from '../../Bookmark/bookmarks_storage.js';
 
 const SAVE_CSS = `
   .save-btn {
@@ -57,8 +60,16 @@ async function saveNow() {
   if (saveBusy) return;
   saveBusy = true;
   try {
-    const name = getConnection().folder ? await saveToConnectedFolder() : await saveHtmlFile();
-    if (name) showToast(`Saved to ${name}`);
+    let names = [];
+    if (getConnection().folder) {
+      names.push(await saveToConnectedFolder());              // the linked notes file
+      const bm = await saveBookmarksToConnectedFolder();      // the linked bookmarks file, if bookmarks changed
+      if (bm) names.push(bm);
+    } else {
+      names.push(await saveHtmlFile());                       // TeXidian.html with everything inside
+    }
+    names = names.filter(Boolean);
+    if (names.length) showToast(`Saved to ${names.join(' and ')}`);
   } catch (e) {
     console.error(e);
     showToast(`Could not save: ${e.message || e}`, 'error', 4000);
@@ -68,8 +79,13 @@ async function saveNow() {
 }
 
 // Show the current number of unsaved changes on the button
+// All unsaved changes: notes + bookmarks
+function saveTotalCount() {
+  return GetNotesUnsavedChangesCount() + GetBookmarksUnsavedChangesCount();
+}
+
 function saveShowCount(btn) {
-  const count = GetNotesUnsavedChangesCount();
+  const count = saveTotalCount();
   btn.classList.toggle('has-unsaved', count > 0);
   btn.querySelector('.save-badge').textContent = count > 99 ? '99+' : String(count);
   const where = getConnection().folder ? getConnection().notesFile : 'TeXidian.html (notes inside)';
@@ -99,6 +115,10 @@ export function createSaveButton() {
   };
   onNotesChange(refresh);
   onConnectionChange(refresh);
+  // the bookmarks code (old Bookmarks tab) reports its changes through these
+  window.MarkUnsavedChanges = refresh;
+  window.GetUnsavedChangesCount = saveTotalCount;
+  window.HasUnsavedChanges = () => saveTotalCount() > 0;
   saveShowCount(btn);
   return btn;
 }

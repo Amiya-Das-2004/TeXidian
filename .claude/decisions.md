@@ -25,6 +25,9 @@ Each file has a version number. The same parts can also live inside the one-file
 
 | Date | Decision | Why |
 | :--- | :--- | :--- |
+| 2026-12-20 | The header's Save button saves ALL files (notes, bookmarks, later library + customization). No other Save buttons | Owner's rule |
+| 2026-12-20 | Bookmarks code lives in `/Bookmark/` (outside `src/`), copied from the old tab; only start + data files adapted | Owner's choice; keep the old code as it was |
+| 2026-12-20 | Bookmarks panel: right side, under header + navbar (navbar button can close it); width follows the screen up to 780 px; 3–5 cards per row; starts empty | Owner's design |
 | 2026-12-20 | Navbar = old green bar; buttons for parts not built yet stay visible but dimmed | Owner's choice |
 | 2026-12-20 | Bookmarks get a navbar button that opens a large side panel from the RIGHT (the notes outline is on the left) | Owner's plan to merge the Bookmarks tab |
 | 2026-12-20 | Save, nothing connected → TeXidian.html with all data inside (app + storage). Save, connected → only the linked .json (HTML is just the app) | Owner's design |
@@ -70,6 +73,5 @@ Each file has a version number. The same parts can also live inside the one-file
 
 ## Open (to decide with the owner)
 
-- Bookmarks panel: width (fixed or drag to resize), over the notes or pushing them aside, also inside the editor?, which old Bookmarks features to keep.
 
 - Should `[[links]]` between notes work across different notes files?

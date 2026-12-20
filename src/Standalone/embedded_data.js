@@ -31,11 +31,12 @@ export function readEmbedded(kind) {
   try { return JSON.parse(text); } catch (_) { return null; }
 }
 
-// Does the HTML hold real data of this kind? (notes: at least one note)
+// Does the HTML hold real data of this kind? (notes / bookmarks: at least one)
 export function hasEmbedded(kind) {
   const data = readEmbedded(kind);
   if (!data || typeof data !== 'object') return false;
   if (kind === 'notes') return Array.isArray(data.notes) && data.notes.length > 0;
+  if (kind === 'bookmarks') return Array.isArray(data.bookmarks) && data.bookmarks.length > 0;
   return Object.keys(data).length > 0;
 }
 

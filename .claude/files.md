@@ -8,6 +8,15 @@ TeXidian/
 ├── README.md             ← for visitors
 ├── .gitignore            ← keeps images (test screenshots) out of the repo
 ├── .claude/              ← project memory (this folder)
+├── Bookmark/             ← the old Bookmarks tab, copied from the Notes branch, shown in a side panel
+│   ├── 00_State.js          ← bookmarks in memory (window.BookmarkState); ADAPTED: reads BookmarksData, ApplyBookmarksData(), loads once
+│   ├── 02_Navbar.js         ← the red bookmark bar (old, unchanged except: its height goes on the panel)
+│   ├── 02_Navbar/01_View.js, 02_Sort_Groups.js, 03_Check_Links.js ← old, unchanged
+│   ├── 03_Add_Edit_Delete.js ← old add/edit box, unchanged
+│   ├── 04_Bookmark_Cards.js ← old cards, unchanged
+│   ├── Bookmarks.js         ← REWRITTEN start file: draws bar + cards + box into the panel
+│   ├── bookmarks_panel.js   ← NEW: the right side panel; 3–5 cards per row by panel width
+│   └── bookmarks_storage.js ← NEW: load/save the linked Bookmarks file; HTML data
 └── src/                  ← all app code (modules)
     ├── main.js           ← start file: header + page, loading page, safety copy
     ├── loading_screen.js ← loading page: page icon with a feather pen writing + shimmering text
@@ -34,7 +43,7 @@ TeXidian/
     │   ├── graph_button.js    ← knowledge graph                          [dimmed]
     │   ├── delete_button.js   ← delete selected notes                    [dimmed]
     │   ├── library_button.js  ← BibTeX library                           [dimmed]
-    │   ├── bookmarks_button.js ← bookmarks side panel (right)            [dimmed]
+    │   ├── bookmarks_button.js ← opens/closes the bookmarks side panel   [works]
     │   └── add_button.js      ← "+" new note                             [dimmed]
     ├── Standalone/       ← the one-file TeXidian.html (app + data inside)
     │   ├── embedded_data.js   ← the 4 data sections inside the HTML; loads notes on start
@@ -64,7 +73,7 @@ TeXidian/
 | `src/Header/connect_button.js` | `createConnectButton()`, `openConnectMenu(chip)`. Menu: "Export … from this HTML" + linked files (when connected), then 1st choice (Brave help / host locally / Google Drive, by situation) and "Select a folder". Layer 150. | icons, toast, folder_storage, connect_help, link_file_dialog, Standalone/export_embedded |
 | `src/Header/connect_help.js` | `showBraveHelp`, `showHostLocallyHelp` (Windows/macOS/Linux commands, port 8080), `showDriveComingSoon`, `showNoFolderHelp`; `detectOs`, `isBrave`. | dialog |
 | `src/Header/link_file_dialog.js` | `openLinkFileDialog(role)`: list the folder's .json files or make a new one. | dialog, toast, folder_storage |
-| `src/Header/save_button.js` | `createSaveButton()`; number of unsaved changes; glow only when > 0; Ctrl/Cmd+S. Connected → saves the linked notes file; not connected → saves TeXidian.html. | icons, toast, notes_state, folder_storage, Standalone/html_save |
+| `src/Header/save_button.js` | `createSaveButton()`: THE one Save for everything. Number = notes + bookmarks changes; glow only when > 0; Ctrl/Cmd+S. Connected → linked notes file + linked bookmarks file (if changed); not connected → TeXidian.html. Sets `window.MarkUnsavedChanges`, `GetUnsavedChangesCount`, `HasUnsavedChanges` (used by the bookmark code). | icons, toast, notes_state, folder_storage, Standalone/html_save, Bookmark/00_State, Bookmark/bookmarks_storage |
 | `src/Header/theme_toggle.js` | `createThemeToggle()`: sun/moon, click flips light/dark. | Theme/theme.js, icons |
 | `src/Notes_Data/notes_format.js` | `normalizeNotesFile(json)`, `normalizeNote`, `newNote`, `newNotesFile`, `parseNotesText(text)`, `DEFAULT_GLOBAL_MACROS`. | — |
 | `src/Notes_Data/notes_state.js` | `NotesState` (= `window.NotesState`); `loadNotes`, `getNote`, `addNote`, `updateNote`, `deleteNote`; `SaveNotesState()`; `GetNotesUnsavedChangesCount()`; `markNotesSaved()`; `onNotesChange(fn)`. | notes_format |
@@ -79,4 +88,9 @@ TeXidian/
 | `src/Navbar/view_toggle.js` | `createViewToggle()`, `getCardView()` ('grid'/'list'), `onCardViewChange(fn)`. Key `texidian_card_view`. | icons |
 | `src/Navbar/group_filter.js` | `createGroupFilter()`, `getActiveGroup()` ('ALL' or a folder), `onGroupChange(fn)`. Menu layer 150. | icons, notes_state |
 | `src/Navbar/search_bar.js` | `createSearchBar()`, `getSearchQuery()`, `onSearchChange(fn)`. | icons |
-| `src/Navbar/graph_button.js`, `delete_button.js`, `library_button.js`, `bookmarks_button.js`, `add_button.js` | One dimmed button each, for now. | nav_button |
+| `src/Navbar/graph_button.js`, `delete_button.js`, `library_button.js`, `add_button.js` | One dimmed button each, for now. | nav_button |
+| `src/Navbar/bookmarks_button.js` | `createBookmarksButton()`: toggles the bookmarks panel; pressed look while open. | nav_button, Bookmark/bookmarks_panel |
+| `Bookmark/00_State.js` | Old file. `BookmarkState` (+ `window.`), `LoadBookmarkState()` (once, from `#BookmarksData`), `SaveBookmarkState()`, `GetBookmarksUnsavedChangesCount()`, `CaptureBookmarkBaseline()`, NEW `ApplyBookmarksData(json)`. | — |
+| `Bookmark/Bookmarks.js` | `initBookmarksApp(container)` (also `window.`): bar + cards + add/edit box inside the panel. | 00_State, 02_Navbar, 03_Add_Edit_Delete, 04_Bookmark_Cards, src/Common/toast |
+| `Bookmark/bookmarks_panel.js` | `openBookmarksPanel()`, `closeBookmarksPanel()`, `toggleBookmarksPanel()`, `isBookmarksPanelOpen()`, `onBookmarksPanelChange(fn)`. Panel: right side, under header + navbar, width min(780 px, screen − 40 px), layers 90/95; title "Bookmarks"; container queries: 3 cols (<560 px), 4, 5 (≥700 px). Esc / click outside closes. | Bookmarks.js |
+| `Bookmark/bookmarks_storage.js` | `getBookmarksData()`, `markBookmarksSaved()`, `saveBookmarksToConnectedFolder()`; loads the linked bookmarks file on connect/link; warns before closing with unsaved bookmarks. | 00_State, src/Notes_Data/folder_storage |
