@@ -1,0 +1,37 @@
+# Working rules
+
+These come from the owner. Follow them in every session.
+
+## Pace
+
+1. **Slow, one file at a time.** No rushing.
+2. **Explain first.** Before each file, say in plain words what it does and why.
+3. **Wait for OK** before writing the next file.
+4. **Ask when unsure.** Don't guess.
+
+## Git
+
+5. Work on the **`main`** branch.
+6. **Don't push** until the owner says the project is ready. Then push to `main` only.
+7. No pull requests unless asked.
+
+## Code
+
+8. **Plain JavaScript, HTML, CSS.** No frameworks, no npm, no build step.
+9. **One job per file.** Small, clearly named files.
+10. **No copies of helpers.** Each shared helper lives in one file only.
+11. **Keep the single-file idea:** notes live in one file, never loose folders of images.
+12. **Never lose notes.** Saved notes must keep opening after every change.
+13. **Icons are inline SVG**, never emoji.
+14. Use the `Notes` branch only as a reference. Rebuild each piece cleanly.
+
+## Talking
+
+15. Short replies, simple words, little jargon.
+16. No walkthrough or changelog documents. Keep notes in this folder only.
+17. At the end of a step: what changed, what the owner should test, what is next.
+
+## After every step
+
+18. Test it in a browser.
+19. Update `progress.md`, `plan.md` and, if needed, `decisions.md`.

@@ -1,0 +1,45 @@
+# Build plan
+
+One step at a time. Each step ends with a working app. Order can change with the owner's OK.
+
+Legend: `[ ]` to do · `[~]` in progress · `[x]` done
+
+## Phase 0 — Setup
+- [~] Project memory (`.claude/`) and visitor `README.md`
+
+## Phase 1 — A page that opens
+- [ ] `index.html`: the empty app page, shows on the live site
+- [ ] Basic look: colours, fonts, light/dark theme
+
+## Phase 2 — Notes data
+- [ ] Notes state: the list of notes in memory
+- [ ] Save and load notes (file / browser storage — to decide)
+- [ ] Export / import
+
+## Phase 3 — Note cards
+- [ ] Card list of notes
+- [ ] New, rename, delete note
+- [ ] Search, folders, tags
+
+## Phase 4 — The editor
+- [ ] Open a note, list of blocks
+- [ ] Text block
+- [ ] Heading block
+- [ ] Add, move, delete blocks
+
+## Phase 5 — Writing tools
+- [ ] Math (KaTeX) and macros
+- [ ] Code, table, image blocks
+- [ ] Callouts and numbering
+
+## Phase 6 — Research tools
+- [ ] BibTeX library and `\cite{}`
+- [ ] References list
+- [ ] Paper PDFs
+
+## Phase 7 — Connections
+- [ ] `[[Wiki links]]`
+- [ ] Graph view
+
+## Phase 8 — Extras (one at a time, owner picks)
+- [ ] TikZ · 3D views · PDF export · Share · Google Drive · Automation API

@@ -1,0 +1,31 @@
+# Lessons from the old version
+
+Things that went wrong or were tricky on the `Notes` branch. Check this before building a feature.
+
+## Data
+- **Unknown fields were dropped on load.** The loader kept only fields it knew, so new data vanished.
+  → Design the data format up front and keep one place that reads and writes it.
+- **Images inside every block made files huge** and broke crash recovery (browser storage holds ~5 MB).
+  → Store each image once, by its content hash, and refer to it (`asset:<hash>`).
+- **Every Save downloaded a new copy** (`Notes (1).html`, `Notes (2).html` …).
+  → Prefer saving in place to one data file.
+- **Unsaved changes were not always counted** (e.g. library edits).
+  → Every new kind of data must count as an unsaved change.
+
+## Code
+- **Bundling all files into one scope** meant every top-level name had to be unique,
+  and every new file had to be added to two lists. Easy to forget.
+  → Avoid that bundler if we can; GitHub Pages can load modules directly.
+- **Too many files changed per feature**, so it was hard to see what changed.
+  → One file per step.
+
+## Libraries
+- **TikZ:** an old local engine (~25 MB) crashed on `\usepackage`. Newer `@drgrice1/tikzjax` from a CDN worked.
+  Save each diagram's SVG so notes open without recompiling.
+- **PDF.js:** its worker must be a classic worker; module workers from blob URLs fail on `file://`.
+- **three.js:** browsers allow only a few 3D views at once. Pause off-screen views, free removed ones.
+
+## Testing
+- Test with the same Tailwind version the app uses (v3 and v4 lay out pages differently).
+- Headless Chromium needs `--use-angle=swiftshader --enable-unsafe-swiftshader` for 3D,
+  and `{ channel: 'chromium' }` to show real PDFs.
