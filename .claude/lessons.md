@@ -34,3 +34,9 @@ Things that went wrong or were tricky on the `Notes` branch. Check this before b
 - Old Columns blocks stored children inside `cols`; the old app moved them out (`members`/`rows`). Do this in the Columns block step.
 - Old heading levels could be numbers; the old app changed them to `h1`–`h3`. Do this in the Heading block step.
 - Old images were stored inside blocks; the old app moved them to `assets`. Do this in the Image block step.
+
+## Rules for code, because of the one-file HTML builder
+- Every top-level name (function, const, let, class) must be unique across ALL files — the builder stops if not. Prefix private helpers with the file's topic (e.g. `connectCloseMenu`).
+- Only plain relative imports: `import { a } from './x.js'` or `import './x.js'`. No `import x as y`, no `export default`, no dynamic `import()` of app files.
+- Top-level declarations start at the beginning of the line (no indent), so the builder can see them.
+- Not tested with a real Chrome yet: the remembered HTML file across saves (needs the real save dialog).

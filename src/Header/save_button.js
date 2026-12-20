@@ -1,14 +1,16 @@
 // save_button.js — the Save button in the header.
 // - A small number on it shows how many unsaved changes there are.
 // - It glows only while there is such a number (the old one glowed all the time).
-// - Click or Ctrl+S (Cmd+S on Mac): saves into the linked notes file of the connected
-//   folder. If nothing is connected yet, the Connect menu opens instead.
+// - Click or Ctrl+S (Cmd+S on Mac):
+//     folder (or Google Drive) connected → saves only the linked notes file;
+//     nothing connected → saves the one-file TeXidian.html with the notes inside
+//     (Chrome/Edge: overwrites the same file each time; others: downloads it).
 
 import { icon } from '../Common/icons.js';
 import { showToast } from '../Common/toast.js';
 import { GetNotesUnsavedChangesCount, onNotesChange } from '../Notes_Data/notes_state.js';
-import { getConnection, saveToConnectedFolder } from '../Notes_Data/folder_storage.js';
-import { openConnectMenu } from './connect_button.js';
+import { getConnection, saveToConnectedFolder, onConnectionChange } from '../Notes_Data/folder_storage.js';
+import { saveHtmlFile } from '../Standalone/html_save.js';
 
 const SAVE_CSS = `
   .save-btn {
@@ -53,16 +55,10 @@ let saveBusy = false;
 // Save now (button or Ctrl+S)
 async function saveNow() {
   if (saveBusy) return;
-  if (!getConnection().folder) {
-    const chip = document.querySelector('.connect-chip');
-    if (chip) openConnectMenu(chip);
-    showToast('Choose where to save first');
-    return;
-  }
   saveBusy = true;
   try {
-    const name = await saveToConnectedFolder();
-    showToast(`Saved to ${name}`);
+    const name = getConnection().folder ? await saveToConnectedFolder() : await saveHtmlFile();
+    if (name) showToast(`Saved to ${name}`);
   } catch (e) {
     console.error(e);
     showToast(`Could not save: ${e.message || e}`, 'error', 4000);
@@ -76,7 +72,8 @@ function saveShowCount(btn) {
   const count = GetNotesUnsavedChangesCount();
   btn.classList.toggle('has-unsaved', count > 0);
   btn.querySelector('.save-badge').textContent = count > 99 ? '99+' : String(count);
-  btn.title = count > 0 ? `Save — ${count} unsaved change${count === 1 ? '' : 's'} (Ctrl+S)` : 'Save (Ctrl+S)';
+  const where = getConnection().folder ? getConnection().notesFile : 'TeXidian.html (notes inside)';
+  btn.title = count > 0 ? `Save to ${where} — ${count} unsaved change${count === 1 ? '' : 's'} (Ctrl+S)` : `Save to ${where} (Ctrl+S)`;
 }
 
 export function createSaveButton() {
@@ -101,6 +98,7 @@ export function createSaveButton() {
     requestAnimationFrame(() => { pending = false; saveShowCount(btn); });
   };
   onNotesChange(refresh);
+  onConnectionChange(refresh);
   saveShowCount(btn);
   return btn;
 }

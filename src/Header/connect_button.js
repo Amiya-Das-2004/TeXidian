@@ -8,12 +8,15 @@
 // Once a folder is connected, the dot turns green, the label says "Connected", and the
 // menu also lists the linked files (Notes file, Library.json, Customization.json, Bookmarks.json);
 // clicking one lets you pick another file. Google Drive will show the same list later.
+// If this HTML still holds data (a saved TeXidian.html), "Export … from this HTML"
+// items appear at the top of that list.
 
 import { icon } from '../Common/icons.js';
 import { showToast } from '../Common/toast.js';
 import { isFolderSupported, connectFolder, getConnection, onConnectionChange, getRememberedFolderName } from '../Notes_Data/folder_storage.js';
 import { isBrave, showBraveHelp, showHostLocallyHelp, showDriveComingSoon, showNoFolderHelp } from './connect_help.js';
 import { openLinkFileDialog } from './link_file_dialog.js';
+import { kindsToExport, exportEmbedded } from '../Standalone/export_embedded.js';
 
 const CONNECT_CSS = `
   .connect-chip {
@@ -114,7 +117,22 @@ function connectFileItems() {
     text: name || 'Not linked — click to choose',
     run: () => openLinkFileDialog(role),
   });
+  const exportLabels = { notes: 'notes', library: 'library', bookmarks: 'bookmarks', customization: 'customization' };
+  const exports = kindsToExport().map(kind => ({
+    iconName: 'upload', title: `Export ${exportLabels[kind]} from this HTML`,
+    text: `Writes them into ${c.folderName}; the folder is used from then on.`,
+    run: async () => {
+      try {
+        const name = await exportEmbedded(kind);
+        if (name) showToast(`Exported to ${name}`);
+      } catch (e) {
+        console.error(e);
+        showToast(`Could not export: ${e.message || e}`, 'error', 4000);
+      }
+    },
+  }));
   return [
+    ...exports,
     row('notes', 'Notes file', c.links.notes),
     row('library', 'Library', c.links.library),
     row('customization', 'Customization', c.links.customization),

@@ -1,17 +1,20 @@
 // main.js — the start file of TeXidian.
-// index.html loads only this file. It sets up the look, shows the loading
-// page, draws the app inside the empty #root box, then hides the loading page.
+// index.html (or a saved TeXidian.html) loads only this file. It sets up the look,
+// shows the loading page, loads notes kept inside the HTML, draws the app inside the
+// empty #root box, then hides the loading page.
 // Later it will load the other modules (navbar, note cards, editor …).
 
 import { applyTheme } from './Theme/theme.js';
 import { showLoadingScreen, hideLoadingScreen } from './loading_screen.js';
 import './Notes_Data/notes_state.js';              // the open notes (window.NotesState)
 import { startBrowserBackup } from './Notes_Data/browser_backup.js';
+import { loadEmbeddedNotes } from './Standalone/embedded_data.js';
 import { createHeader } from './Header/header.js';
 
 function startApp() {
   applyTheme();         // colours, fonts, light/dark
   showLoadingScreen();  // feather pen page while the app starts
+  loadEmbeddedNotes();  // a saved TeXidian.html: open the notes stored inside it
   startBrowserBackup(); // keep a safety copy of unsaved work
 
   const root = document.getElementById('root');

@@ -21,6 +21,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [x] Safety copy in the browser tab (`browser_backup.js`)
 - [x] Pick the TeXidian folder; read/write the JSON files (`folder_storage.js`)
 - [x] Header: logo, Connect (menu + linked files), Save (unsaved number), theme switch — `src/Header/`
+- [x] Save with nothing connected → one-file TeXidian.html with the data inside; export that data into a folder later — `src/Standalone/`
 - [ ] "Restore your unsaved work?" box (uses the safety copy)
 - [ ] Navbar (same as the old green bar)
 - [ ] Google Drive (the Connect menu's first choice when hosted)
