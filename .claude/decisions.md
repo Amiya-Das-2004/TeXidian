@@ -6,6 +6,10 @@ One line per choice, with the reason. Newest first.
 
 | Date | Decision | Why |
 | :--- | :--- | :--- |
+| 2026-12-20 | JavaScript in modules (many small files that import each other) | Easy to read; works on the hosted site (GitHub Pages) |
+| 2026-12-20 | The one-file HTML is made by merging all modules into one page | Modules don't load from a file opened off the disk; one merged file does |
+| 2026-12-20 | Hand-written CSS, kept inside the app | Works offline and in the downloaded HTML |
+| 2026-12-20 | Extra unknown fields in old notes are kept untouched | Deleting them lost data in the old version |
 | 2026-12-20 | Notes can be saved in browser storage, a JSON file, or Google Drive — user picks | Different users need different places |
 | 2026-12-20 | Old notes must open. On load, check each field: fill missing ones with defaults | Old files may lack newer fields |
 | 2026-12-20 | Keep "save the app as one HTML file" | The owner wants a copy that works without the website |
@@ -17,5 +21,4 @@ One line per choice, with the reason. Newest first.
 
 ## Open (to decide with the owner)
 
-- **Extra fields in old notes.** Drop them, or keep them untouched? (Claude suggests: keep — dropping caused lost data before.)
-- **CSS.** Hand-written CSS inside the page, or Tailwind from a CDN?
+- None right now.
