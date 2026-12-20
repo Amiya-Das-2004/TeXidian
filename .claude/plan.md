@@ -98,6 +98,11 @@ Order (engines placed by the owner, 2026-12-20):
 - [ ] 8. Block frame: add, move, duplicate, delete + undo / redo (Ctrl+Z / Ctrl+Y)
 - [ ] 9. Image store and image block
 - [ ] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time
+      Code colours (owner): built-in, offline highlighters for Python, Bash and LaTeX first (rebuilt
+      from the old Code_Highlighter.js). Their colours can be changed. Own highlighters can be made
+      from a built-in one + extra words with colours (e.g. "Julia" = Python + extra words). Saved in
+      Customization.json; edited in a Customization window opened by a gear button in the note's
+      floating toolbar (details planned later).
 - [ ] 11. Numbering engine (equations, figures, callouts, headings) + the rest of the toolbar:
       fonts, size, macros, numbering, citation style
 - [ ] 12. Outline in the side panel (from the headings); cover picture

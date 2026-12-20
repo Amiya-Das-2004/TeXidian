@@ -105,3 +105,6 @@ Owner agreed: one continuous page with typed shortcuts (list in plan.md, Phase 4
 
 ## 2026-12-20 — Text block (owner)
 Live preview like Obsidian: only the cursor's line (or the selected lines) shows raw markdown. Typing "$" or "\" in text gives "$|$" / "$\|$" ready (no suggestion list). Keys: Ctrl+B / I / U, Ctrl+Shift+H highlight, Ctrl+Shift+X strike; to be changeable in Customization.json later.
+
+## 2026-12-20 — Code colours and Customization (owner)
+Customization window: gear button in the note's floating toolbar (details later). Built-in highlighters (offline): Python, Bash, LaTeX for now; colours changeable. Own highlighters = a built-in one + extra words with colours (e.g. Julia from Python), kept in Customization.json. The old Notes branch is the reference; rebuild more robustly.
