@@ -12,11 +12,13 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [x] `src/main.js`: the start file that draws the app
 - [x] Basic look: colours, fonts, light/dark theme (`src/theme.js`)
 - [x] Loading page: small page icon + feather pen writing, shimmering text (`src/loading_screen.js`)
-- [ ] Light/dark switch button
+- [x] Theme colours same as the old app (dark default)
+- [ ] Light/dark switch button (sun/moon, like the old app)
 
 ## Phase 2 — Notes data
 - [ ] Notes state: the list of notes in memory
-- [ ] Save and load notes (file / browser storage — to decide)
+- [ ] Pick the TeXidian folder; read/write the JSON files
+- [ ] `Notes*.json` · `Library.json` · `Customization.json` · `Bookmarks.json`
 - [ ] Export / import
 
 ## Phase 3 — Note cards

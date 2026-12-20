@@ -6,10 +6,29 @@ One line per choice, with the reason. Newest first.
 
 | Date | Decision | Why |
 | :--- | :--- | :--- |
+| 2026-12-20 | Theme: simple light/dark switch like the old app; starts dark if nothing is saved | Owner's choice |
+| 2026-12-20 | Data in separate JSON files, all kept in one TeXidian folder (see list below) | Changing one never affects the others; one folder = one permission |
+| 2026-12-20 | The old Bookmarks tab will be merged into TeXidian (`Bookmarks.json`) | One app for notes, papers and links |
+
+### Data files
+
+| File | Holds |
+| :--- | :--- |
+| `Customization.json` | Only the colours/look the user changed; app defaults cover the rest |
+| `Library.json` | Citations (BibTeX), PDF locations, and links to paper/image folders (local or Google Drive) |
+| `Bookmarks.json` | Saved web links (the old Bookmarks tab) |
+| `Notes1.json`, `Notes2.json` … | Notes; many files allowed; all share one `Library.json` |
+
+Each file has a version number. The same parts can also live inside the one-file HTML.
+
+### Table of all decisions
+
+| Date | Decision | Why |
+| :--- | :--- | :--- |
 | 2026-12-20 | Loading page stays at least 1.5 s (`LOADING_MIN_MS`) | Otherwise it would flash too fast to see |
 | 2026-12-20 | Loading art drawn with SVG + CSS, no image files | Works offline and in the one-file HTML |
 | 2026-12-20 | Fonts: the computer's own fonts (no Google Fonts for now) | Work offline; the old EB Garamond needed internet |
-| 2026-12-20 | Colours as CSS variables in `src/theme.js`; green `#3db63f` accent | One place to change the look; same green as the old logo |
+| 2026-12-20 | Colours as CSS variables in `src/theme.js`, same names and values as the old app (purple accent in dark, blue in light); logo green kept as `--brand` | Same look as before; one place to change it |
 | 2026-12-20 | Theme saved under `lh_theme`, as in the old app | Keeps the old choice |
 | 2026-12-20 | `index.html` is only a wrapper; all HTML, CSS and JS are made by modules | One place for code; easy to merge into one file later |
 | 2026-12-20 | Modules live in `src/`; the start file is `src/main.js` | Keeps the root folder clean |
@@ -28,4 +47,4 @@ One line per choice, with the reason. Newest first.
 
 ## Open (to decide with the owner)
 
-- None right now.
+- Should `[[links]]` between notes work across different notes files?

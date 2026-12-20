@@ -3,6 +3,8 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- `src/theme.js` now uses the old app's exact colours and variable names; dark by default; added `getTheme()` and `toggleTheme()` for the switch button. Loading page uses the new names; feather stays logo green.
+- Planned the data files: `Customization.json`, `Library.json`, `Bookmarks.json`, `Notes*.json` in one folder (see `decisions.md`).
 - Loading pen is now a small green feather quill with a slight hand wiggle; ink is in the text colour.
 - Redid the loading page in a small, quiet style (owner didn't like the notebook): a page icon where a tiny pen writes three green lines, plus "Loading your notes…" with a soft shimmer. In one row in the middle of the screen.
 - Made the loading picture small, like a logo (about 110×70 px). Size is one number: `LOADING_SCALE` in `src/loading_screen.js`.

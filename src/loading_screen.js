@@ -30,7 +30,7 @@ const LOADING_CSS = `
 
   /* Page icon, 26×30 px */
   .loading-icon { position: relative; width: 26px; height: 30px; }
-  .loading-page { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+  .loading-page { fill: none; stroke: var(--text-dim); stroke-width: 1.5; }
   .loading-ink {
     fill: none;
     stroke: var(--text);
@@ -61,16 +61,16 @@ const LOADING_CSS = `
     transform-origin: 1px 15px;
     animation: loading-pen-wiggle 0.2s ease-in-out infinite alternate; /* small hand movement */
   }
-  .loading-feather { fill: var(--accent); }
+  .loading-feather { fill: var(--brand); }
   .loading-shaft   { stroke: var(--text); stroke-width: 1.2; stroke-linecap: round; }
 
   /* Text with a light band sliding across it */
   .loading-text {
     font-size: 15px;
     font-weight: 500;
-    color: var(--muted);
-    background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 40%,
-                var(--text) 50%, var(--muted) 60%, var(--muted) 100%);
+    color: var(--text-dim);
+    background: linear-gradient(90deg, var(--text-dim) 0%, var(--text-dim) 40%,
+                var(--text) 50%, var(--text-dim) 60%, var(--text-dim) 100%);
     background-size: 250% 100%;
     -webkit-background-clip: text;
     background-clip: text;

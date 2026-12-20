@@ -20,4 +20,4 @@ TeXidian/
 | `index.html` | The page the browser opens. Holds no app code. | `src/main.js` |
 | `src/main.js` | Start file. Sets the look, shows the loading page, draws the app, hides the loading page. | `src/theme.js`, `src/loading_screen.js` |
 | `src/loading_screen.js` | `showLoadingScreen()` puts the animated page on top; `hideLoadingScreen()` fades it out (after at least 1.5 s). | — |
-| `src/theme.js` | Adds the page styles (colours, fonts, spacing). `applyTheme()` starts light/dark; `setTheme(t)` switches and remembers. | — |
+| `src/theme.js` | Page styles, same colours as the old app. `applyTheme()` starts the saved mode (else dark); `getTheme()`, `setTheme(t)`, `toggleTheme()`. | — |

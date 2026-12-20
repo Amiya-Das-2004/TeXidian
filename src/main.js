@@ -14,7 +14,7 @@ function startApp() {
   if (!root) return; // no box to draw in: nothing to do
 
   root.innerHTML = `
-    <main>
+    <main style="padding: 32px clamp(12px, 3vw, 36px);">
       <h1>TeXidian</h1>
       <p class="muted">Your notes will appear here.</p>
     </main>
