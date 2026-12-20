@@ -9,7 +9,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Phase 1 — A page that opens
 - [x] `index.html`: wrapper page (title, tab icon, loads `src/main.js`)
-- [ ] `src/main.js`: the start file that draws the app
+- [x] `src/main.js`: the start file that draws the app
 - [ ] Basic look: colours, fonts, light/dark theme
 
 ## Phase 2 — Notes data

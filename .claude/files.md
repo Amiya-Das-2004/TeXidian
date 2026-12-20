@@ -8,7 +8,7 @@ TeXidian/
 ├── README.md         ← for visitors
 ├── .claude/          ← project memory (this folder)
 └── src/              ← all app code (modules)
-    └── main.js       ← (next) start file
+    └── main.js       ← start file: draws the app into #root
 ```
 
 ## Files
@@ -16,3 +16,4 @@ TeXidian/
 | File | Job | Loads |
 | :--- | :--- | :--- |
 | `index.html` | The page the browser opens. Holds no app code. | `src/main.js` |
+| `src/main.js` | Start file. Finds `#root` and draws the app. Will load the other modules. | — |
