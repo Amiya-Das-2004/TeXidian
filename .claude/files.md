@@ -23,9 +23,9 @@ TeXidian/
 │   └── bookmarks_storage.js ← NEW: load/save the linked Bookmarks file; HTML data; linkBookmarksFile(name); reads old combined files
 ├── Notes/                ← the note editor (built step by step, see plan.md Phase 4)
 │   ├── Note_Page/
-│       ├── note_route.js    ← address #Notes?id=… → open the note page; back/logo → cards
-│       ├── note_page.js     ← the page: title, folder, tags, note space; own scrollbar; openNotePage(note), closeNotePage()
-│       ├── header_hide.js   ← header slides away when scrolling down; collapse button + "show" tab
+│   │   ├── note_route.js    ← address #Notes?id=… → open the note page; back/logo → cards
+│   │   ├── note_page.js     ← the page: title, folder, tags, note space; own scrollbar; openNotePage(note), closeNotePage()
+│   │   └── header_hide.js   ← header slides away when scrolling down; collapse button + "show" tab
 │   └── Side_Panel/
 │       ├── side_panel.js        ← left drawer: note title, Outline (empty for now); resizable 260–600 px; open/close/toggleSidePanel(), setSidePanelNote(note)
 │       └── side_panel_button.js ← round button top-left of the note page (moves to the panel edge when open)
