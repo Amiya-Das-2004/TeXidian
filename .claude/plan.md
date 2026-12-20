@@ -88,11 +88,13 @@ Order (engines placed by the owner, 2026-12-20):
 - [ ] 5. Typing: edit text; "#"…"######" + space → headings; Enter, Ctrl+Enter, Backspace join;
       changes count on Save
 - [ ] 6. Formatting engine: **bold**, *italic*, <u>underline</u>, ==highlight==, ~~strike~~, `code`,
-      lists, links. Shown formatted like Obsidian: the raw markdown is visible only where you are
-      typing / what you select. Keys: Ctrl+B bold, Ctrl+I italic, Ctrl+U underline, plus keys for
-      highlight and strike.
+      lists, links. Shown formatted like Obsidian: the raw markdown is visible only on the line where
+      the cursor is, or the lines you select; every other line stays formatted. Keys: Ctrl+B bold,
+      Ctrl+I italic, Ctrl+U underline, Ctrl+Shift+H highlight, Ctrl+Shift+X strike — later changeable
+      in Customization.json (owner).
 - [ ] 7. Math engine (KaTeX, offline) + macros: $…$ in text, equation block, "$$" shortcut.
-      Typing "$" adds the closing "$"; typing "\" inside maths suggests commands.
+      In a text block, typing "$" or "\" gives inline maths ready: "$|$" or "$\|$" (cursor inside).
+      No suggestion list (owner).
 - [ ] 8. Block frame: add, move, duplicate, delete + undo / redo (Ctrl+Z / Ctrl+Y)
 - [ ] 9. Image store and image block
 - [ ] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time

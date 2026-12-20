@@ -102,3 +102,6 @@ Owner agreed: one continuous page with typed shortcuts (list in plan.md, Phase 4
 
 ## 2026-12-20 — Block shortcuts (owner)
 "//" opens the block menu (a single "/" stays text, used in maths). Empty note = one text block with a grey "Type here" hint. "$$" in text makes an equation block, splits the text, and adds an empty text block below. Ctrl+Enter = next block (new text block after a text block). Toolbar "?" lists the shortcuts.
+
+## 2026-12-20 — Text block (owner)
+Live preview like Obsidian: only the cursor's line (or the selected lines) shows raw markdown. Typing "$" or "\" in text gives "$|$" / "$\|$" ready (no suggestion list). Keys: Ctrl+B / I / U, Ctrl+Shift+H highlight, Ctrl+Shift+X strike; to be changeable in Customization.json later.
