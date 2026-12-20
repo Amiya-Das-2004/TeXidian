@@ -46,6 +46,13 @@ TeXidian/
     │   ├── library_button.js  ← BibTeX library                           [dimmed]
     │   ├── bookmarks_button.js ← opens/closes the bookmarks side panel   [works]
     │   └── add_button.js      ← "+" new note                             [dimmed]
+    ├── Notes_Card/       ← OLD code pasted unchanged from the Notes branch — NOT wired in yet
+    │   ├── A_Notes_Card_View.js ← old: card page assembler
+    │   ├── 02_Notes_Card.js     ← old: note cards (grid/list, tags, description, task boxes)
+    │   ├── 06_Add_Edit_Button.js ← old: new-note / edit-note box (title, folder, tags, properties)
+    │   ├── 05_Delete_Button.js  ← old: card selection + delete
+    │   ├── 05_Note_Menu.js      ← old: "⋯" note menu (needs old parts we don't have yet)
+    │   └── 02_Utils.js          ← old: helpers the cards use
     ├── Standalone/       ← the one-file TeXidian.html (app + data inside)
     │   ├── embedded_data.js   ← the 4 data sections inside the HTML; loads notes on start
     │   ├── build_standalone.js ← builds TeXidian.html: follows imports from main.js, joins all files
@@ -96,3 +103,4 @@ TeXidian/
 | `Bookmark/bookmarks_panel.js` | `openBookmarksPanel()`, `closeBookmarksPanel()`, `toggleBookmarksPanel()`, `isBookmarksPanelOpen()`, `onBookmarksPanelChange(fn)`. Panel: right side, under header + navbar, width min(780 px, screen − 40 px), layers 90/95; title "Bookmarks"; container queries: 3 cols (<560 px), 4, 5 (≥700 px). Esc / click outside closes. | Bookmarks.js |
 | `Bookmark/bookmark_context_menu.js` | `attachBookmarkContextMenu(container, { getBookmark, onEdit, onDelete })`: menu on right-click, or press and hold 0.5 s on touch; Open in new tab · Copy link · Edit · Delete. Shift + right-click = browser's own menu. Layer 150. | src/Common/icons, toast |
 | `Bookmark/bookmarks_storage.js` | `getBookmarksData()`, `markBookmarksSaved()`, `saveBookmarksToConnectedFolder()`; loads the linked bookmarks file on connect/link; warns before closing with unsaved bookmarks. | 00_State, src/Notes_Data/folder_storage |
+| `src/Notes_Card/*` | OLD code from `Notes:03_Notes/A_Notes_Card_View/` (+ `02_Utils.js`, `E_Note_Ops/05_Note_Menu.js`), pasted unchanged. Its imports point to old paths, so nothing imports it yet. See CLAUDE.md "Next step". | (old paths) |

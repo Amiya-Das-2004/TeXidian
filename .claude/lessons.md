@@ -45,3 +45,10 @@ Things that went wrong or were tricky on the `Notes` branch. Check this before b
 - Its "check links" button never checked anything: it waits 1.2 s and says all links are fine. To do properly later (or remove).
 - Its group dropdown and add/edit box add page-wide click listeners each time they are drawn; the panel draws them once (again only when a Bookmarks file is loaded).
 - Its old CSS sized cards by the SCREEN width; the panel overrides that by the PANEL width (container queries in bookmarks_panel.js).
+
+## When adapting pasted old code (Bookmark/, Notes_Card/)
+- Old files set page-wide things (`--navbar-height`, `:root` colours, `body` styles) — move them onto the
+  part's own box, or the rest of the app breaks.
+- Old code adds page-wide click listeners each time it draws; draw once, or attach once.
+- Old styles sized things by SCREEN width; inside panels use container queries.
+- Run the one-file build after wiring: it stops on duplicate top-level names (e.g. two `escapeHtml`).

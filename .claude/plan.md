@@ -32,7 +32,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [ ] Export / import
 
 ## Phase 3 — Note cards
-- [ ] Card list of notes
+- [~] Card list of notes + new-note box: old code pasted into `src/Notes_Card/`; adapt + wire next
 - [ ] Rearrange note cards and folders by dragging (like bookmarks), also on touch screens
 - [ ] Note card menu: right-click / press and hold (same as bookmarks)
 - [ ] New, rename, delete note
