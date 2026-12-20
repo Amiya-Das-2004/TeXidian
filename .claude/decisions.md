@@ -84,3 +84,6 @@ Owner's choice: the new-note and new-bookmark boxes have no grey hint text and n
 
 ## 2026-12-20 — Notes folder list like bookmarks
 Owner's choice: the notes "ALL ▾" folder list works like the bookmark group list (tiles, search, column count, drag to reorder), not a plain list. Card and folder dragging is mouse only for now; touch comes later. A new order of notes or folders counts as an unsaved change so it is never lost.
+
+## 2026-12-20 — Note card menu
+Owner's order: Export as HTML, Export as PDF, Copy note, Duplicate. No Move (Edit does it). Export items stay dimmed until the note editor exists, because drawing a note needs it. Copy note = the whole note as JSON on the clipboard (with its pictures), pasted with a Paste button in the "+" box, so a note can be moved between notes files. One shared menu file (`src/Common/popup_menu.js`) for notes and bookmarks (rule: no copies of helpers).

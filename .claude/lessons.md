@@ -52,3 +52,6 @@ Things that went wrong or were tricky on the `Notes` branch. Check this before b
 - Old code adds page-wide click listeners each time it draws; draw once, or attach once.
 - Old styles sized things by SCREEN width; inside panels use container queries.
 - Run the one-file build after wiring: it stops on duplicate top-level names (e.g. two `escapeHtml`).
+
+## One-file build needs unique names
+The TeXidian.html build joins all files, so two files must not use the same top-level name (e.g. two `MENU_CSS`). The build stops with "Two files use the same name". Give each file its own prefix (e.g. `noteMenu…`).

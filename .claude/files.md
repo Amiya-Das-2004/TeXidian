@@ -19,7 +19,7 @@ TeXidian/
 │   ├── 04_Bookmark_Cards.js ← old cards, unchanged
 │   ├── Bookmarks.js         ← REWRITTEN start file: draws bar + cards + box into the panel
 │   ├── bookmarks_panel.js   ← NEW: the right side panel; 3–5 cards per row by panel width
-│   ├── bookmark_context_menu.js ← NEW: card menu (right-click / press and hold)
+│   ├── bookmark_context_menu.js ← NEW: card menu (right-click / press and hold); uses src/Common/popup_menu.js
 │   └── bookmarks_storage.js ← NEW: load/save the linked Bookmarks file; HTML data
 └── src/                  ← all app code (modules)
     ├── main.js           ← start file: header + page, loading page, safety copy
@@ -27,7 +27,8 @@ TeXidian/
     ├── Common/           ← small pieces used everywhere
     │   ├── icons.js        ← all icons (inline SVG)
     │   ├── dialog.js       ← pop-up box in the middle of the screen
-    │   └── toast.js        ← short message at the bottom
+    │   ├── toast.js        ← short message at the bottom
+    │   └── popup_menu.js   ← small card menu + right-click / press-and-hold (notes and bookmarks)
     ├── Theme/
     │   └── theme.js        ← colours, fonts, light/dark mode
     ├── Header/           ← the bar at the top
@@ -54,6 +55,9 @@ TeXidian/
     │   ├── notes_cards.js       ← NEW: the page area — cards or graph; redraws on changes; createNotesArea(), openNewNoteBox(), setGraphMode()
     │   ├── notes_bridge.js      ← NEW: old names → our navbar (view, folder, search), FilterNotesByQuery, plain-text formatRichTextWithMath stand-in, "editor coming" message
     │   ├── notes_card_drag.js   ← NEW: drag cards (mouse) to a new place in their folder; enableNoteCardDrag(container)
+    │   ├── note_card_menu.js    ← NEW: card menu (⋯ / right-click / hold): Export HTML/PDF (dimmed), Copy note, Duplicate
+    │   ├── note_copies.js       ← NEW: copy a whole note to the clipboard, paste it, duplicate it
+    │   ├── note_paste_button.js ← NEW: "Paste" in the "+" box (falls back to a paste box)
     │   ├── 02_Notes_Card.js     ← old cards (only imports changed)
     │   ├── 06_Add_Edit_Button.js ← old new-note / edit-note box (imports changed; OnModalUpdate → OnNoteModalUpdate)
     │   ├── 05_Delete_Button.js  ← old selection + delete (import changed; uses the navbar button id notes-delete-btn)
@@ -78,7 +82,7 @@ TeXidian/
 | `index.html` | The page the browser opens. Holds no app code. | `src/main.js` |
 | `src/main.js` | Start file: look, loading page, notes inside the HTML, safety copy, header, page body. | `Theme/theme.js`, `loading_screen.js`, `Notes_Data/notes_state.js`, `Notes_Data/browser_backup.js`, `Standalone/embedded_data.js`, `Header/header.js`, `Navbar/navbar.js` |
 | `src/loading_screen.js` | `showLoadingScreen()` / `hideLoadingScreen()` (at least 1.5 s). | — |
-| `src/Common/icons.js` | `icon(name, size)` → SVG string. Names: save, sun, moon, folder, cloud, server, shield, copy, file, external, layers, edit, grid, list, filter, chevronDown, search, graph, trash, book, bookmark, plus, upload, check, close. | — |
+| `src/Common/icons.js` | `icon(name, size)` → SVG string. Names: save, sun, moon, folder, cloud, server, shield, copy, file, code, clipboard, external, layers, edit, grid, list, filter, chevronDown, search, graph, trash, book, bookmark, plus, upload, check, close. | — |
 | `src/Common/dialog.js` | `openDialog({ title, body, buttons, onOpen })`; `copyRow(text)` = code line with Copy button. Layer 200. | `icons.js` |
 | `src/Common/toast.js` | `showToast(message, kind, ms)`; one at a time. Layer 400. | — |
 | `src/Theme/theme.js` | Page styles, same colours as the old app. `applyTheme()`, `getTheme()`, `setTheme(t)`, `toggleTheme()`. | — |
@@ -101,6 +105,10 @@ TeXidian/
 | `src/Navbar/nav_button.js` | `createNavButton({ iconName, title, soon, primary, onClick })`. | icons, toast |
 | `src/Navbar/view_toggle.js` | `createViewToggle()`, `getCardView()` ('grid'/'list'), `onCardViewChange(fn)`. Key `texidian_card_view`. | icons |
 | `src/Navbar/group_filter.js` | `createGroupFilter()`, `getActiveGroup()` ('ALL' or a folder), `onGroupChange(fn)`. Opens folder_menu.js. | icons, notes_state, folder_menu |
+| `src/Common/popup_menu.js` | `openPopupMenu({ title, items, x, y, onPick })` (items can be dimmed with a hint), `closePopupMenu()`, `attachCardMenu(container, { selector, onOpen })`. Layer 150. | icons |
+| `src/Notes_Card/note_card_menu.js` | `openNoteMenu(note, x, y)`, `OpenNoteActionsMenu(anchor, note)` (the "⋯"), `attachNoteCardMenu(container)`. | popup_menu, toast, notes_state, note_copies |
+| `src/Notes_Card/note_copies.js` | `noteToCopyText(note)` (JSON: `{ kind: 'texidian-note', version, note, assets }`), `copyNoteToClipboard(note)`, `pasteNoteFromText(text)`, `duplicateNote(id)`. New note/block ids; ids inside the note follow. | notes_state, notes_format |
+| `src/Notes_Card/note_paste_button.js` | `addNotePasteButton()`: Paste in the "+" box header (hidden in edit mode). | icons, toast, dialog, note_copies, 06_Add_Edit_Button |
 | `src/Navbar/folder_menu.js` | `openFolderMenu({ button, getActive, onPick })`, `closeFolderMenu()`, `isFolderMenuOpen()`. Tiles, search, columns, drag → `NotesState.folders`. Layer 150. | notes_state |
 | `src/Notes_Card/notes_card_drag.js` | `enableNoteCardDrag(container)`: drag cards (mouse) inside their folder → `NotesState.notes` order. | notes_state |
 | `src/Navbar/search_bar.js` | `createSearchBar()`, `getSearchQuery()`, `onSearchChange(fn)`. | icons |
