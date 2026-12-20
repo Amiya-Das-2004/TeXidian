@@ -38,7 +38,8 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [x] Drag note cards to rearrange within a folder (mouse, like bookmarks)
 - [x] Folder list like the bookmark group list: tiles, search, columns, drag folders to rearrange
 - [ ] Dragging on touch screens (note cards, folders, bookmarks)
-- [ ] Note card menu: replace the old "⋯" with right-click / press and hold (same as bookmarks)
+- [x] Note card menu ("⋯", right-click, press and hold): Export HTML/PDF (dimmed), Copy note, Duplicate; Paste in the "+" box
+- [ ] Export as HTML / PDF (needs the note editor to draw the note)
 - [ ] New, rename, delete note
 - [ ] Search, folders, tags
 

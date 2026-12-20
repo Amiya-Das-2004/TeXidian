@@ -1,0 +1,143 @@
+// popup_menu.js — the small pop-up menu used on cards (bookmarks and notes).
+// - openPopupMenu({ title, items, x, y, onPick }): shows a menu at screen point (x, y).
+//   items: { key, iconName, label, danger?, disabled?, hint? } or 'sep' (a thin line).
+//   A disabled item is dimmed and shows its hint (e.g. "comes with the note editor").
+// - attachCardMenu(container, { selector, onOpen }): opens a menu on a card with
+//   right-click (laptop) or press and hold (phone / tablet, about half a second).
+//   Shift + right-click keeps the browser's own menu.
+// Esc or a click outside closes the menu.
+
+import { icon } from './icons.js';
+
+const POPUP_HOLD_MS = 500;   // how long to hold on touch screens
+const POPUP_MOVE_PX = 10;    // moving more than this cancels the hold (it's a scroll)
+
+const POPUP_CSS = `
+  .tx-menu {
+    position: fixed; z-index: 150;                          /* menus: 150 */
+    min-width: 210px; max-width: calc(100vw - 16px); padding: 6px;
+    border-radius: 12px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    font-size: 13px;
+  }
+  .tx-menu-head { padding: 6px 10px 6px; font-size: 11px; font-weight: 700; color: var(--text-dim);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+  .tx-menu-item {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 8px 10px; border: none; border-radius: 8px; background: none;
+    color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .tx-menu-item:hover, .tx-menu-item:focus-visible { background: var(--card-hover); outline: none; }
+  .tx-menu-item svg { flex-shrink: 0; color: var(--text-secondary); }
+  .tx-menu-item.is-danger, .tx-menu-item.is-danger svg { color: #ef4444; }
+  .tx-menu-item.is-disabled { opacity: 0.45; cursor: default; }
+  .tx-menu-item.is-disabled:hover { background: none; }
+  .tx-menu-hint { margin-left: auto; padding-left: 12px; font-size: 10.5px; color: var(--text-dim); white-space: nowrap; }
+  .tx-menu-sep { height: 1px; margin: 4px 6px; background: var(--border); }
+`;
+
+function popupEscape(text) {
+  return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function popupEnsureStyle() {
+  if (document.getElementById('tx-menu-style')) return;
+  const style = document.createElement('style');
+  style.id = 'tx-menu-style';
+  style.textContent = POPUP_CSS;
+  document.head.appendChild(style);
+}
+
+export function closePopupMenu() {
+  const m = document.querySelector('.tx-menu');
+  if (m) m.remove();
+  document.removeEventListener('pointerdown', popupOutside, true);
+  document.removeEventListener('keydown', popupEsc, true);
+}
+function popupOutside(e) {
+  if (!e.target.closest('.tx-menu')) closePopupMenu();
+}
+function popupEsc(e) {
+  if (e.key === 'Escape') { e.stopPropagation(); closePopupMenu(); }
+}
+
+export function openPopupMenu({ title = '', items = [], x = 0, y = 0, onPick }) {
+  closePopupMenu();
+  popupEnsureStyle();
+  const menu = document.createElement('div');
+  menu.className = 'tx-menu';
+  menu.setAttribute('role', 'menu');
+  menu.innerHTML = (title ? `<div class="tx-menu-head">${popupEscape(title)}</div>` : '') + items.map(it => it === 'sep'
+    ? '<div class="tx-menu-sep"></div>'
+    : `<button type="button" role="menuitem" class="tx-menu-item${it.danger ? ' is-danger' : ''}${it.disabled ? ' is-disabled' : ''}"
+         data-key="${popupEscape(it.key)}"${it.disabled ? ' aria-disabled="true"' : ''}>${icon(it.iconName, 15)}<span>${popupEscape(it.label)}</span>${it.hint ? `<span class="tx-menu-hint">${popupEscape(it.hint)}</span>` : ''}</button>`).join('');
+
+  menu.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-key]');
+    if (!btn || btn.classList.contains('is-disabled')) return;
+    closePopupMenu();
+    onPick(btn.getAttribute('data-key'));
+  });
+
+  document.body.appendChild(menu);
+  menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8))}px`;
+  menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8))}px`;
+  setTimeout(() => {
+    document.addEventListener('pointerdown', popupOutside, true);
+    document.addEventListener('keydown', popupEsc, true);
+  }, 0);
+  const first = menu.querySelector('.tx-menu-item:not(.is-disabled)');
+  if (first) first.focus({ preventScroll: true });
+}
+
+// Right-click / press and hold on any card matching selector inside container.
+// onOpen(card, x, y) opens the menu. Call once; works for cards drawn later too.
+export function attachCardMenu(container, { selector, onOpen }) {
+  let holdTimer = null;
+  let holdStart = null;
+  let suppressClick = false;   // after a long press, the finger lifting must not "click" the card
+  let lastHoldAt = 0;          // when the touch hold last opened the menu
+
+  // right-click (laptop) — Android also sends this on a long press
+  container.addEventListener('contextmenu', (e) => {
+    const card = e.target.closest(selector);
+    if (!card || e.shiftKey) return; // Shift + right-click: the browser's own menu
+    e.preventDefault();
+    if (Date.now() - lastHoldAt < 800) return; // Android: the touch hold already opened it
+    clearTimeout(holdTimer);
+    onOpen(card, e.clientX, e.clientY);
+  });
+
+  // press and hold (touch screens without a context-menu event, e.g. iPhone / iPad)
+  container.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    const card = e.target.closest(selector);
+    if (!card) return;
+    holdStart = { x: e.clientX, y: e.clientY };
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      suppressClick = true;
+      lastHoldAt = Date.now();
+      onOpen(card, holdStart.x, holdStart.y);
+    }, POPUP_HOLD_MS);
+  });
+  container.addEventListener('pointermove', (e) => {
+    if (!holdStart) return;
+    if (Math.abs(e.clientX - holdStart.x) > POPUP_MOVE_PX || Math.abs(e.clientY - holdStart.y) > POPUP_MOVE_PX) {
+      clearTimeout(holdTimer);
+      holdStart = null;
+    }
+  });
+  const holdEnd = () => { clearTimeout(holdTimer); holdStart = null; };
+  container.addEventListener('pointerup', holdEnd);
+  container.addEventListener('pointercancel', holdEnd);
+
+  container.addEventListener('click', (e) => {
+    if (suppressClick && e.target.closest(selector)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    suppressClick = false;
+  }, true);
+}

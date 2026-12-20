@@ -1,0 +1,76 @@
+// note_card_menu.js — the menu on a note card.
+// Opens from the card's "⋯" button, by right-click (laptop) or press and hold (phone / tablet).
+// Choices, in the owner's order:
+//   Export as HTML · Export as PDF   (dimmed until the note editor exists: they need it to draw the note)
+//   Copy note                        (the whole note to the clipboard; "+" box → Paste makes it again)
+//   Duplicate                        (a copy right after it, "… (copy)")
+// Moving to another folder is done with the card's Edit button.
+
+import { showToast } from '../Common/toast.js';
+import { openPopupMenu, attachCardMenu } from '../Common/popup_menu.js';
+import { getNote } from '../Notes_Data/notes_state.js';
+import { copyNoteToClipboard, duplicateNote } from './note_copies.js';
+
+const NOTE_MENU_CSS = `
+  /* phones: no system popup on a long press */
+  .notes-grid .note-card { -webkit-touch-callout: none; }
+`;
+
+function noteMenuEnsureStyle() {
+  if (document.getElementById('note-menu-style')) return;
+  const style = document.createElement('style');
+  style.id = 'note-menu-style';
+  style.textContent = NOTE_MENU_CSS;
+  document.head.appendChild(style);
+}
+
+async function noteMenuCopy(note) {
+  try {
+    await copyNoteToClipboard(note);
+    showToast('Note copied. Use Paste in the "+" box to add it.');
+  } catch (_) {
+    showToast('Could not copy the note', 'error');
+  }
+}
+
+function noteMenuDuplicate(note) {
+  const copy = duplicateNote(note.id);
+  if (copy) showToast(`Made "${copy.title}"`);
+}
+
+// Show the menu for note at screen point (x, y)
+export function openNoteMenu(note, x, y) {
+  if (!note) return;
+  openPopupMenu({
+    title: note.title || 'Untitled Note',
+    x, y,
+    items: [
+      { key: 'html', iconName: 'code', label: 'Export as HTML', disabled: true, hint: 'with the editor' },
+      { key: 'pdf', iconName: 'file', label: 'Export as PDF', disabled: true, hint: 'with the editor' },
+      'sep',
+      { key: 'copy', iconName: 'copy', label: 'Copy note' },
+      { key: 'duplicate', iconName: 'layers', label: 'Duplicate' },
+    ],
+    onPick: (key) => {
+      if (key === 'copy') noteMenuCopy(note);
+      if (key === 'duplicate') noteMenuDuplicate(note);
+    },
+  });
+}
+
+// The card's "⋯" button (the old cards call this name): the menu opens under the button
+export function OpenNoteActionsMenu(anchor, note) {
+  const r = anchor.getBoundingClientRect();
+  openNoteMenu(getNote(note.id) || note, r.left, r.bottom + 6);
+}
+
+// Right-click / press and hold on the cards inside container (call once per container)
+export function attachNoteCardMenu(container) {
+  if (!container || container.dataset.cardMenu) return;
+  container.dataset.cardMenu = '1';
+  noteMenuEnsureStyle();
+  attachCardMenu(container, {
+    selector: '.notes-grid .note-card',
+    onOpen: (card, x, y) => openNoteMenu(getNote(card.dataset.id), x, y),
+  });
+}

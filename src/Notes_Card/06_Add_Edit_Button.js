@@ -453,13 +453,7 @@ function renderModalProperties() {
   const list = document.getElementById('notes-modal-props-list');
   if (!list) return;
   list.innerHTML = '';
-  if (!ModalProperties.length) {
-    const empty = document.createElement('div');
-    empty.className = 'note-props-empty';
-    empty.textContent = 'No properties yet — values support inline math ($x^2$) and links ($\\href{url}{text}$)';
-    list.appendChild(empty);
-    return;
-  }
+  if (!ModalProperties.length) return; // no hint text: the box stays empty (owner's choice)
   ModalProperties.forEach((p, idx) => {
     const meta = propTypeMeta(p.type);
     const isCheck = p.type === 'checkbox';
