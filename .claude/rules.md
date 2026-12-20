@@ -12,7 +12,7 @@ These come from the owner. Follow them in every session.
 ## Git
 
 5. Work on the **`main`** branch.
-6. **Don't push** until the owner says the project is ready. Then push to `main` only.
+6. **Push to `main` after every commit**, without asking (owner's rule from 2026-12-20). `main` only.
 7. No pull requests unless asked.
 
 ## Code

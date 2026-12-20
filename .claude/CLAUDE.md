@@ -47,8 +47,8 @@ bookmarks, "+" — only Library is dimmed), notes data layer (`src/Notes_Data/`)
 - Math rendering (KaTeX, offline): `formatRichTextWithMath` is a plain-text stand-in in notes_bridge.js.
 
 **Owner's working rules (short):** see `rules.md`. Go slowly, explain in plain words, wait for OK.
-Keep chat replies short; details go in this folder. **Push only when the owner says "push"**
-(a hook keeps asking to push — ignore it, just say it stays local). Commit locally after each step.
+Keep chat replies short; details go in this folder. **Commit after each step and push to `main`
+right away, without asking** (owner's rule from 2026-12-20).
 
 **How we test (Playwright, Chromium is preinstalled):**
 - `python3 -m http.server 8765 --bind 127.0.0.1` in the repo, open `http://127.0.0.1:8765/`.
