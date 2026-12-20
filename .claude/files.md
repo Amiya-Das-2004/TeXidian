@@ -19,7 +19,7 @@ TeXidian/
     │   └── theme.js        ← colours, fonts, light/dark mode
     ├── Header/           ← the bar at the top
     │   ├── header.js         ← puts the pieces together (fixed at the top)
-    │   ├── logo.js           ← the owner's SVG logo (blue quill on a book), "TeXidian", "PERSONAL NOTES"
+    │   ├── logo.js           ← the owner's SVG logo (quill + nib over a book; dark parts follow the theme), "TeXidian", "PERSONAL NOTES"
     │   ├── connect_button.js ← red/green dot "Connect" + its menu
     │   ├── connect_help.js   ← help boxes: Brave folder access, host locally, Google Drive, no folder access
     │   ├── link_file_dialog.js ← choose which file is the Notes / Library / Customization / Bookmarks file

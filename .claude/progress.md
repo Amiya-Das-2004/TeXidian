@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- New logo from the owner's SVG (blue quill + pen nib over a closed book, red bookmark), pasted as given. Book cover and pen nib follow the theme: dark in light mode, light in dark mode (`--logo-cover`, `--logo-nib-*` in `logo.js`). Gradient ids prefixed `logo-`. The old dark-mode glow was removed.
 - Added `src/Standalone/`: Save with nothing connected builds TeXidian.html (app + notes, library, bookmarks, customization sections) — Chrome/Edge overwrite the same file, others download. A saved HTML opens with its notes and can save itself again. Once a folder is connected, "Export notes from this HTML" writes them to the folder (`Notes-from-HTML.json` if a notes file exists) and links it. Connected Save writes only the .json. Tested: source save, reopen from disk, save again, export to full/empty folder, connected save.
 - Logo is now the owner's own SVG (blue feather quill on a black book with a blue bookmark). Its white background square was removed and the view cropped. Dark mode adds a faint light edge so the black book shows. 37×40 px (30×32 on phones).
 - Logo redrawn from the owner's picture: green line drawing of an open book (curved pages, page edges, cover) with a striped feather quill standing on the right page. 45×30 px.

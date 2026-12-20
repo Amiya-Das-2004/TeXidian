@@ -29,7 +29,7 @@ Each file has a version number. The same parts can also live inside the one-file
 | 2026-12-20 | Repeated HTML saves overwrite the same file (Chrome/Edge), only when nothing is connected | Avoid "TeXidian (1).html" piles (old Issue 4) |
 | 2026-12-20 | Export from HTML into a folder that already has the file → new `…-from-HTML.json`, linked; nothing overwritten | Owner's choice (a) |
 | 2026-12-20 | The HTML builder follows imports from `src/main.js` (no hand-kept file list) and refuses duplicate top-level names | Old app's lists were easy to forget |
-| 2026-12-20 | Logo = the owner's own SVG, without its white background; faint light edge in dark mode | Owner's design; black book would vanish on the dark header |
+| 2026-12-20 | Logo = the owner's own SVG as given; its dark parts (cover, nib) switch to light colours in dark mode | Owner's design; black parts would vanish on the dark header |
 | 2026-12-20 | No Import/Export buttons in the header | Files are linked through Connect instead |
 | 2026-12-20 | Connect menu, 1st choice: file + Brave without folder access → "Allow folder access in Brave"; file otherwise → "Host this page locally" (commands for the user's OS, port 8080); web address → "Connect to Google Drive". 2nd choice always: "Select a folder on this computer" | Owner's design: show only the step that fits |
 | 2026-12-20 | Brave's settings page can't be opened by a web page: the help box gives the address with a Copy button | Browser security rule |
