@@ -27,7 +27,7 @@ function copiesAssetsUsed(note) {
 }
 
 // A deep copy of the note with a new note id and new block ids (links inside follow)
-function copiesWithNewIds(note) {
+export function copiesWithNewIds(note) {
   let text = JSON.stringify(note);
   const ids = (note.blocks || []).map(b => b && b.id).filter(Boolean);
   const used = new Set();

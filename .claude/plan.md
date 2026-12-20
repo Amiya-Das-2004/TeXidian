@@ -28,7 +28,8 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [x] Bookmark card menu: right-click (laptop) / press and hold (phone, tablet)
 - [ ] Check drag on real phones/tablets (bookmarks, note cards, folder tiles)
 - [x] Connect menu: 4 files with red/green dots, default names connect by themselves
-- [ ] "Connect old file": split the old combined file into the 4 files (merge: skip exact copies, same name+group → "name-v2") — next
+- [x] "Connect old file": split the old combined file into the 4 files (merge: skip exact copies, same name+group → "name-v2")
+- [ ] Library and Customization changes count on the Save button (when those steps are built)
 - [ ] Google Drive (the Connect menu's first choice when hosted)
 - [ ] `Notes*.json` · `Library.json` · `Customization.json` · `Bookmarks.json`
 - [ ] Export / import

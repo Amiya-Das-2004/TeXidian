@@ -9,6 +9,7 @@
 // each with a dot: green = connected, red = not connected. Clicking one lets you choose its file
 // in the folder (if no folder is connected yet, you pick the folder first). Files named
 // Notes.json, Bookmarks.json, Library.json, Customization.json connect by themselves.
+// Below them, "Connect old file" splits an old combined file into the 4 (Old_File/old_file_import.js).
 // The header dot is green only when all 4 are connected. Google Drive will show the same list later.
 // If this HTML still holds data (a saved TeXidian.html), "Export … from this HTML"
 // items appear at the top of that list.
@@ -19,6 +20,7 @@ import { isFolderSupported, connectFolder, getConnection, onConnectionChange, ge
 import { isBrave, showBraveHelp, showHostLocallyHelp, showDriveComingSoon, showNoFolderHelp } from './connect_help.js';
 import { openLinkFileDialog } from './link_file_dialog.js';
 import { kindsToExport, exportEmbedded } from '../Standalone/export_embedded.js';
+import { connectOldFile } from '../Old_File/old_file_import.js';
 
 const CONNECT_CSS = `
   .connect-chip {
@@ -157,6 +159,11 @@ function connectFileItems() {
     row('bookmarks', 'Bookmarks file'),
     row('library', 'Library file'),
     row('customization', 'Customization file'),
+    {
+      iconName: 'upload', title: 'Connect old file',
+      text: 'Split an old TeXidian file (notes + bookmarks together) into these 4 files.',
+      run: () => connectOldFile(),
+    },
     ...(c.folder ? exports : []),
   ];
 }
