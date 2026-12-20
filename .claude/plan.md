@@ -13,7 +13,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [x] Basic look: colours, fonts, light/dark theme (`src/theme.js`)
 - [x] Loading page: small page icon + feather pen writing, shimmering text (`src/loading_screen.js`)
 - [x] Theme colours same as the old app (dark default)
-- [ ] Light/dark switch button (sun/moon, like the old app)
+- [x] Light/dark switch button (sun/moon, like the old app) — `src/theme_toggle.js`
 
 ## Phase 2 — Notes data
 - [ ] Notes state: the list of notes in memory

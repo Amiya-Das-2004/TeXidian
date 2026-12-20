@@ -1,10 +1,11 @@
 // main.js — the start file of TeXidian.
-// index.html loads only this file. It sets up the look, finds the empty
-// #root box and draws the app inside it. Later it will load the other
-// modules (notes data, card view, editor …) and start them in order.
+// index.html loads only this file. It sets up the look, shows the loading
+// page, draws the app inside the empty #root box, then hides the loading page.
+// Later it will load the other modules (notes data, card view, editor …).
 
 import { applyTheme } from './theme.js';
 import { showLoadingScreen, hideLoadingScreen } from './loading_screen.js';
+import { createThemeToggle } from './theme_toggle.js';
 
 function startApp() {
   applyTheme();        // colours, fonts, light/dark
@@ -15,10 +16,14 @@ function startApp() {
 
   root.innerHTML = `
     <main style="padding: 32px clamp(12px, 3vw, 36px);">
-      <h1>TeXidian</h1>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px;">
+        <h1>TeXidian</h1>
+        <div id="top-buttons"></div>
+      </div>
       <p class="muted">Your notes will appear here.</p>
     </main>
   `;
+  root.querySelector('#top-buttons').appendChild(createThemeToggle());
 
   hideLoadingScreen(); // app is ready
 }

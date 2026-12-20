@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- Added `src/theme_toggle.js`: the sun/moon switch, same look as the old one. Moon = dark, sun = light; click flips and remembers. Shown top-right for now. Tested: click, reload keeps the choice.
 - `src/theme.js` now uses the old app's exact colours and variable names; dark by default; added `getTheme()` and `toggleTheme()` for the switch button. Loading page uses the new names; feather stays logo green.
 - Planned the data files: `Customization.json`, `Library.json`, `Bookmarks.json`, `Notes*.json` in one folder (see `decisions.md`).
 - Loading pen is now a small green feather quill with a slight hand wiggle; ink is in the text colour.
