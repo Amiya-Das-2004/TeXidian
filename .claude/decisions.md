@@ -6,6 +6,9 @@ One line per choice, with the reason. Newest first.
 
 | Date | Decision | Why |
 | :--- | :--- | :--- |
+| 2026-12-20 | Fonts: the computer's own fonts (no Google Fonts for now) | Work offline; the old EB Garamond needed internet |
+| 2026-12-20 | Colours as CSS variables in `src/theme.js`; green `#3db63f` accent | One place to change the look; same green as the old logo |
+| 2026-12-20 | Theme saved under `lh_theme`, as in the old app | Keeps the old choice |
 | 2026-12-20 | `index.html` is only a wrapper; all HTML, CSS and JS are made by modules | One place for code; easy to merge into one file later |
 | 2026-12-20 | Modules live in `src/`; the start file is `src/main.js` | Keeps the root folder clean |
 | 2026-12-20 | JavaScript in modules (many small files that import each other) | Easy to read; works on the hosted site (GitHub Pages) |

@@ -10,7 +10,8 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 ## Phase 1 — A page that opens
 - [x] `index.html`: wrapper page (title, tab icon, loads `src/main.js`)
 - [x] `src/main.js`: the start file that draws the app
-- [ ] Basic look: colours, fonts, light/dark theme
+- [x] Basic look: colours, fonts, light/dark theme (`src/theme.js`)
+- [ ] Light/dark switch button
 
 ## Phase 2 — Notes data
 - [ ] Notes state: the list of notes in memory

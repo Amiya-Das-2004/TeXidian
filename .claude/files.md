@@ -8,7 +8,8 @@ TeXidian/
 ├── README.md         ← for visitors
 ├── .claude/          ← project memory (this folder)
 └── src/              ← all app code (modules)
-    └── main.js       ← start file: draws the app into #root
+    ├── main.js       ← start file: draws the app into #root
+    └── theme.js      ← colours, fonts, light/dark mode
 ```
 
 ## Files
@@ -16,4 +17,5 @@ TeXidian/
 | File | Job | Loads |
 | :--- | :--- | :--- |
 | `index.html` | The page the browser opens. Holds no app code. | `src/main.js` |
-| `src/main.js` | Start file. Finds `#root` and draws the app. Will load the other modules. | — |
+| `src/main.js` | Start file. Sets the look, finds `#root` and draws the app. | `src/theme.js` |
+| `src/theme.js` | Adds the page styles (colours, fonts, spacing). `applyTheme()` starts light/dark; `setTheme(t)` switches and remembers. | — |
