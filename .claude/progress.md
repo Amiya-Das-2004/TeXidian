@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- Logo redrawn from the owner's picture: green line drawing of an open book (curved pages, page edges, cover) with a striped feather quill standing on the right page. 45×30 px.
 - Logo quill redrawn like the owner's picture: solid feather on the left page, thin see-through shaft line and notches, small ink line at the nib.
 - Added the header (`src/Header/`): new logo (notebook + feather quill with fountain-pen nib, smaller), "TeXidian / PERSONAL NOTES", Connect (red dot; menu changes with the situation; once a folder is connected it lists the Notes, Library, Customization and Bookmarks files), Save (unsaved number, glows only then, Ctrl+S), sun/moon switch. Moved the switch into `Header/`. Added `src/Common/` (icons, dialog, toast). Tested at 3 sizes and with a test folder: connect, link a file, save.
 - Added `src/Notes_Data/` with 4 files: notes file format, notes in memory, browser safety copy, TeXidian folder. No buttons yet (they come later). Tested with the old app's demo note (42 blocks) and broken files: old notes load, unknown fields kept, unsaved count right, safety copy works, save + reopen gives the same notes.

@@ -1,44 +1,46 @@
 // logo.js — the TeXidian logo at the left of the header.
-// A green open notebook with a solid feather quill writing on the left page,
+// A green line drawing of an open book with a feather quill on the right page,
 // then the name "TeXidian" ("TeX" in green) and "PERSONAL NOTES" under it.
 // Same style as the old app's logo, a bit smaller.
 
 const LOGO_GREEN = '#22c55e';
 const LOGO_GREEN_HOVER = '#16a34a';
 
-// The picture (24×24 grid): an open notebook, and a solid feather quill standing on
-// the LEFT page, nib down, with a little line of ink. The feather is drawn pointing
-// straight up from its nib tip, then tilted 24° and placed on the page.
-// A mask cuts the thin shaft line and small notches out of the feather, so the
-// page shows through them (like a real feather's split barbs).
+// The picture (48×32 grid), line drawing: an open book seen slightly from the front
+// (curved pages, stacked page edges, the cover under them) and a feather quill
+// standing on the right page with its nib on the paper.
+// The quill is drawn pointing straight up from its nib tip, then tilted 44° and made a bit bigger.
+// A clip keeps the feather's stripes (barbs) inside its outline.
 const LOGO_MARK_SVG = `
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <defs>
-      <mask id="logo-feather-cut" maskUnits="userSpaceOnUse" x="-6" y="-18" width="12" height="20">
-        <rect x="-6" y="-18" width="12" height="20" fill="#fff"/>
-        <!-- shaft line -->
-        <path d="M0.05 -3.4 Q0.4 -9 0.5 -14.2" stroke="#000" stroke-width="0.5" fill="none"/>
-        <!-- notches along the edges -->
-        <g stroke="#000" stroke-width="0.45">
-          <line x1="-3.2" y1="-8.6" x2="-1.6" y2="-7.5"/>
-          <line x1="-2.9" y1="-11.6" x2="-1.3" y2="-10.6"/>
-          <line x1="2.3" y1="-9.8" x2="1.0" y2="-8.7"/>
-          <line x1="2.0" y1="-6.8" x2="0.8" y2="-5.8"/>
-        </g>
-      </mask>
+      <clipPath id="logo-vane-clip">
+        <path d="M0 -4.5 C-4.2 -8 -4.6 -15 0.2 -20.5 C3.2 -15 3 -8.5 0 -4.5 Z"/>
+      </clipPath>
     </defs>
-    <!-- open notebook -->
-    <path d="M2 6h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z" stroke-width="1.8"/>
-    <path d="M22 6h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z" stroke-width="1.8"/>
-    <!-- ink line written by the quill -->
-    <path d="M5.2 16.9 q0.8 -0.9 1.6 0 t1.6 0 t1.4 -0.2" stroke-width="0.8"/>
-    <!-- feather quill (solid) -->
-    <g transform="translate(4.9 16.6) rotate(24)">
-      <!-- thin gap around the feather, so the notebook lines don't touch it -->
-      <path d="M0 -3 C-3.6 -6 -3.8 -11.2 0.6 -15.6 C3 -11.4 2.6 -6 0 -3 Z" fill="var(--bg)" stroke="var(--bg)" stroke-width="1.4"/>
-      <path d="M0 0 L0 -3.4" stroke-width="0.9"/>                                     <!-- quill tip -->
-      <path d="M0 -3 C-3.6 -6 -3.8 -11.2 0.6 -15.6 C3 -11.4 2.6 -6 0 -3 Z"
-            fill="currentColor" stroke="none" mask="url(#logo-feather-cut)"/>         <!-- feather -->
+    <!-- book: two pages -->
+    <path d="M24 12 C19 8 11 7 5 9 L3 23 C10 22 18 23 24 26 Z" stroke-width="1.3"/>
+    <path d="M24 12 C29 8 37 7 43 9 L45 23 C38 22 30 23 24 26 Z" stroke-width="1.3"/>
+    <!-- stacked page edges -->
+    <path d="M3 23 L2.2 24.8 C10 24 18 25 24 27.8 C30 25 38 24 45.8 24.8 L45 23" stroke-width="1"/>
+    <!-- cover -->
+    <path d="M2.2 24.8 L1.2 26.8 C10 26.2 18 27.4 24 30.2 C30 27.4 38 26.2 46.8 26.8 L45.8 24.8" stroke-width="1.3"/>
+    <!-- spine -->
+    <path d="M24 12 L24 26" stroke-width="1"/>
+    <!-- feather quill -->
+    <g transform="translate(28.6 22) rotate(44) scale(1.2)">
+      <!-- background behind the feather, so page lines don't show through -->
+      <path d="M0 -4.5 C-4.2 -8 -4.6 -15 0.2 -20.5 C3.2 -15 3 -8.5 0 -4.5 Z" fill="var(--bg)" stroke="none"/>
+      <!-- stripes (barbs) -->
+      <g clip-path="url(#logo-vane-clip)" stroke-width="0.6">
+        <path d="M0 -6 l-4 -2.4 M0 -8.2 l-4 -2.4 M0 -10.4 l-4 -2.4 M0 -12.6 l-4 -2.4 M0 -14.8 l-4 -2.4 M0.1 -17 l-4 -2.4"/>
+        <path d="M0 -7 l3.2 -2.4 M0 -9.2 l3.2 -2.4 M0 -11.4 l3.2 -2.4 M0 -13.6 l3.2 -2.4 M0.1 -15.8 l3.2 -2.4"/>
+      </g>
+      <!-- feather outline -->
+      <path d="M0 -4.5 C-4.2 -8 -4.6 -15 0.2 -20.5 C3.2 -15 3 -8.5 0 -4.5 Z" stroke-width="1"/>
+      <!-- shaft and nib -->
+      <path d="M0 -1.6 L0 -4.5 Q0.15 -12 0.2 -20.5" stroke-width="0.9"/>
+      <path d="M0 0 L-0.75 -1.9 L0.75 -1.9 Z" fill="currentColor" stroke-width="0.6"/>
     </g>
   </svg>`;
 
@@ -53,7 +55,7 @@ const LOGO_CSS = `
     color: ${LOGO_GREEN};
     transition: transform var(--transition), color var(--transition);
   }
-  .logo-mark svg { width: 34px; height: 34px; display: block; overflow: visible; }
+  .logo-mark svg { width: 45px; height: 30px; display: block; overflow: visible; }
   .logo-btn:hover .logo-mark { color: ${LOGO_GREEN_HOVER}; transform: scale(1.05); }
 
   .logo-name { display: flex; flex-direction: column; line-height: 1; text-align: center; }
@@ -71,7 +73,7 @@ const LOGO_CSS = `
   /* smaller screens */
   @media (max-width: 440px) {
     .logo-btn { gap: 8px; }
-    .logo-mark svg { width: 28px; height: 28px; }
+    .logo-mark svg { width: 36px; height: 24px; }
     .logo-title { font-size: 17px; }
     .logo-subtitle { font-size: 7px; }
   }
