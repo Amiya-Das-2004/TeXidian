@@ -76,27 +76,35 @@ Owner's details (2026-12-20):
 - The floating toolbar ends with a "?" button: a pop-up listing all these shortcuts.
 Pace (owner): slow and steady, one block at a time; each block is refined before the next.
 
-Order:
+Order (engines placed by the owner, 2026-12-20):
 - [x] 1. Note page: click a card → the note opens (title, back, empty note space). Owner's details: the
       header hides itself while scrolling down (comes back scrolling up) and has a collapse button;
       the note has its own scrollbar on the right; clicking the logo goes back to the cards;
-      the floating toolbar (step 3) also gets a back button. Notes page: the green navbar may scroll
+      the floating toolbar also has a back button. Notes page: the green navbar may scroll
       away; the bookmarks bar must not.
 - [x] 2. Side panel shell (left; opens and closes)
 - [x] 3. Floating toolbar shell (back, side panel, reading/editing switch, ? shortcuts)
 - [x] 4. Blocks shown read-only: text and headings
-- [ ] 5. Writing: the page as one text; "#" shortcuts make headings; edit text and headings
-- [ ] 6. Block frame: add, move, duplicate, delete
-- [ ] 7. Outline in the side panel (from the headings); cover picture
-- [ ] 8. Math (KaTeX, offline) and the equation block
+- [ ] 5. Typing: edit text; "#"…"######" + space → headings; Enter, Ctrl+Enter, Backspace join;
+      changes count on Save
+- [ ] 6. Formatting engine: **bold**, *italic*, <u>underline</u>, ==highlight==, ~~strike~~, `code`,
+      lists, links. Shown formatted like Obsidian: the raw markdown is visible only where you are
+      typing / what you select. Keys: Ctrl+B bold, Ctrl+I italic, Ctrl+U underline, plus keys for
+      highlight and strike.
+- [ ] 7. Math engine (KaTeX, offline) + macros: $…$ in text, equation block, "$$" shortcut.
+      Typing "$" adds the closing "$"; typing "\" inside maths suggests commands.
+- [ ] 8. Block frame: add, move, duplicate, delete + undo / redo (Ctrl+Z / Ctrl+Y)
 - [ ] 9. Image store and image block
-- [ ] 10. Code, table, callout, columns, then TikZ and 3D (one at a time)
-- [ ] 11. Rest of the toolbar: fonts, size, macros, numbering, citations (with the Library)
-- [ ] 12. Undo/redo, select several blocks, copy/paste between notes
-- [ ] 13. Export as HTML / PDF
+- [ ] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time
+- [ ] 11. Numbering engine (equations, figures, callouts, headings) + the rest of the toolbar:
+      fonts, size, macros, numbering, citation style
+- [ ] 12. Outline in the side panel (from the headings); cover picture
+- [ ] 13. Select several blocks, copy / paste between notes
+- [ ] 14. Export as HTML / PDF
+Later engines: BibTeX parser with the Library (Phase 6); [[wiki link]] parser (Phase 7).
 
 ## Phase 5 — Writing tools
-(Math, code, table, image, callouts are now in Phase 4, steps 8–10.)
+(Math, code, table, image, callouts are now in Phase 4, steps 7–11.)
 
 ## Phase 6 — Research tools
 - [ ] BibTeX library and `\cite{}`
