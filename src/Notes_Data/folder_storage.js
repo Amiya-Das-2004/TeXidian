@@ -331,14 +331,15 @@ export async function saveToConnectedFolder() {
 
 // ---------- for browsers without folder access ----------
 
-// Let the user choose a .json file. Returns its text, or null if cancelled.
-export function openJsonByUpload() {
+// Let the user choose one or more .json files. Returns [{ name, text }] ([] if cancelled).
+export function openJsonFilesByUpload() {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,application/json';
-    input.onchange = async () => resolve(input.files[0] ? await input.files[0].text() : null);
-    input.oncancel = () => resolve(null);
+    input.multiple = true;
+    input.onchange = async () => resolve(await Promise.all([...input.files].map(async f => ({ name: f.name, text: await f.text() }))));
+    input.oncancel = () => resolve([]);
     input.click();
   });
 }

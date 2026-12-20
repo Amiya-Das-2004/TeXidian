@@ -63,9 +63,9 @@ TeXidian/
     │   ├── 05_Delete_Button.js  ← old selection + delete (import changed; uses the navbar button id notes-delete-btn)
     │   ├── 02_Utils.js          ← old helpers (import added)
     │   └── 04_Icons.js          ← old icon set Icon(name, {size}) (ICON_PATHS → NOTE_ICON_PATHS)
-    ├── Old_File/         ← "Connect old file": split the old combined .json into the 4 files
+    ├── Old_File/         ← "Connect old files": join old combined / single .json files into the 4 files
     │   ├── merge_rules.js     ← mergeOldItems(): skip exact copies, same name + group → "name-v2"; mergeBaseName()
-    │   └── old_file_import.js ← connectOldFile(): pick the file, split notes/bookmarks/library/customization, summary
+    │   └── old_file_import.js ← connectOldFile(): pick files (several), find their parts, join into notes/bookmarks/library/customization, summary
     ├── Standalone/       ← the one-file TeXidian.html (app + data inside)
     │   ├── embedded_data.js   ← the 4 data sections inside the HTML; loads notes on start
     │   ├── build_standalone.js ← builds TeXidian.html: follows imports from main.js, joins all files

@@ -1,6 +1,11 @@
-// old_file_import.js — "Connect old file" (Connect menu).
-// Takes the old app's combined .json (notes, bookmarks and more in one file) and splits it
-// into the 4 current files:
+// old_file_import.js — "Connect old files" (Connect menu).
+// Pick one or more .json files; their content is joined into the 4 connected files.
+// Each file can be:
+//   - the old app's combined file (notes, bookmarks and more in one file) — split into parts
+//   - a single notes file (old or new), a bookmarks file, a library file, a customization file
+//   - a note copied with "Copy note"
+// So several loose notes files can be combined into the one connected notes file.
+// Where each part goes:
 //   notes         (NotesData: notes, folders, tags, pictures, macros, templates) → the open notes
 //   bookmarks     (Bookmarks)                                                    → the bookmarks
 //   library       (NotesData.bibliography + citationStyle: references, paper links) → Library file
@@ -9,11 +14,11 @@
 // Notes and bookmarks count as unsaved changes until Save. Library and customization are
 // written into their files at once (their own unsaved counting comes with those steps).
 // The parts it needs must be connected first (green in the Connect menu). The old file itself
-// is only read, never changed. Other old parts (home page, professors, R&D) are not used.
+// files picked are only read, never changed. Other old parts (home page, professors, R&D) are not used.
 
 import { openDialog } from '../Common/dialog.js';
 import { showToast } from '../Common/toast.js';
-import { getConnection, openJsonByUpload, isOldCombinedFile, readJsonFile, writeJsonFile } from '../Notes_Data/folder_storage.js';
+import { getConnection, openJsonFilesByUpload, isOldCombinedFile, readJsonFile, writeJsonFile } from '../Notes_Data/folder_storage.js';
 import { NotesState, SaveNotesState } from '../Notes_Data/notes_state.js';
 import { normalizeNotesFile } from '../Notes_Data/notes_format.js';
 import { copiesWithNewIds } from '../Notes_Card/note_copies.js';
@@ -43,9 +48,10 @@ function oldFileFingerprint(obj, dropKeys) {
   return JSON.stringify(strip(obj));
 }
 
-// ---------- the 4 parts of the old file ----------
+// ---------- the parts of one file ----------
 
-function oldFileParts(parsed) {
+// The 4 parts of an old combined file
+function oldFileCombinedParts(parsed) {
   const notesData = oldFileIsObj(parsed.NotesData) ? parsed.NotesData : null;
   const bookmarks = oldFileIsObj(parsed.Bookmarks) && Array.isArray(parsed.Bookmarks.bookmarks) ? parsed.Bookmarks : null;
   const bib = notesData && Array.isArray(notesData.bibliography) ? notesData.bibliography : [];
@@ -58,6 +64,22 @@ function oldFileParts(parsed) {
     customization: styles && Object.keys(styles).length ? { calloutStyles: styles } : null,
     unused: ['LandingPageData', 'ProfessorsData', 'RDData'].filter(k => oldFileIsObj(parsed[k])),
   };
+}
+
+// The parts of any file, or null if it isn't one TeXidian knows
+function oldFileParts(parsed) {
+  if (!oldFileIsObj(parsed)) return null;
+  if (isOldCombinedFile(parsed)) return oldFileCombinedParts(parsed);
+  if (parsed.kind === 'texidian-note' && oldFileIsObj(parsed.note)) {  // a note from "Copy note"
+    return oldFileCombinedParts({ NotesData: { notes: [parsed.note], assets: parsed.assets || {} } });
+  }
+  const parts = Array.isArray(parsed.notes) ? oldFileCombinedParts({ NotesData: parsed })        // a notes file
+    : Array.isArray(parsed.bookmarks) ? oldFileCombinedParts({ Bookmarks: parsed })              // a bookmarks file
+    : oldFileCombinedParts({ NotesData: { bibliography: parsed.bibliography, citationStyle: parsed.citationStyle } }); // a library file?
+  if (!parts.customization && oldFileIsObj(parsed.calloutStyles) && Object.keys(parsed.calloutStyles).length) {
+    parts.customization = { calloutStyles: parsed.calloutStyles };                               // a customization file
+  }
+  return ['notes', 'bookmarks', 'library', 'customization'].some(r => parts[r]) ? parts : null;
 }
 
 // ---------- joining each part ----------
@@ -156,6 +178,12 @@ async function oldFileMergeCustomization(part) {
 
 // ---------- the whole thing ----------
 
+function oldFileAddUp(total, r) {
+  if (!r) return total;
+  if (!total) return { add: [...r.add], skipped: r.skipped, renamed: r.renamed };
+  return { add: [...total.add, ...r.add], skipped: total.skipped + r.skipped, renamed: total.renamed + r.renamed };
+}
+
 function oldFileSummaryLine(label, r) {
   if (!r) return '';
   const bits = [`${r.add.length} added`];
@@ -165,19 +193,24 @@ function oldFileSummaryLine(label, r) {
 }
 
 export async function connectOldFile() {
-  const text = await openJsonByUpload();
-  if (text === null) return; // cancelled
-  let parsed;
-  try { parsed = JSON.parse(text); } catch (_) { showToast('That file is not valid JSON.', 'error', 4000); return; }
-  if (!isOldCombinedFile(parsed)) {
-    showToast('That is not an old combined TeXidian file. Use the 4 file rows to connect a normal file.', 'error', 5000);
+  const picked = await openJsonFilesByUpload();
+  if (!picked.length) return; // cancelled
+
+  // read every file first; nothing changes until all are understood and their places are connected
+  const read = [];
+  const notUnderstood = [];
+  picked.forEach(({ name, text }) => {
+    let parsed = null;
+    try { parsed = JSON.parse(text); } catch (_) { parsed = null; }
+    const parts = oldFileParts(parsed);
+    if (parts) read.push({ name, parts }); else notUnderstood.push(name);
+  });
+  if (!read.length) {
+    showToast(`Not a TeXidian file: ${notUnderstood.join(', ')}`, 'error', 5000);
     return;
   }
-  const parts = oldFileParts(parsed);
-  const needed = Object.keys(OLD_FILE_LABELS).filter(role => parts[role]);
-  if (!needed.length) { showToast('The old file has no notes, bookmarks, references or styles.', 'error', 4000); return; }
 
-  // every part it needs must have its file connected first
+  const needed = Object.keys(OLD_FILE_LABELS).filter(role => read.some(f => f.parts[role]));
   const c = getConnection();
   const missing = needed.filter(role => !c.connected[role]);
   if (missing.length) {
@@ -186,27 +219,34 @@ export async function connectOldFile() {
     return;
   }
 
+  const totals = { notes: null, bookmarks: null, library: null, customization: null };
+  const unused = new Set();
   try {
-    const results = {
-      notes: parts.notes ? oldFileMergeNotes(parts.notes) : null,
-      bookmarks: parts.bookmarks ? oldFileMergeBookmarks(parts.bookmarks) : null,
-      library: parts.library ? await oldFileMergeLibrary(parts.library) : null,
-      customization: parts.customization ? await oldFileMergeCustomization(parts.customization) : null,
-    };
-    const unused = parts.unused.length ? `<p class="tx-note">Not used by TeXidian: ${parts.unused.map(oldFileEscape).join(', ')}.</p>` : '';
-    openDialog({
-      title: 'Old file split into your files',
-      body: `<ul>
-          ${oldFileSummaryLine(`Notes → ${c.links.notes}`, results.notes)}
-          ${oldFileSummaryLine(`Bookmarks → ${c.links.bookmarks}`, results.bookmarks)}
-          ${oldFileSummaryLine(`References → ${c.links.library}`, results.library)}
-          ${oldFileSummaryLine(`Callout styles → ${c.links.customization}`, results.customization)}
-        </ul>
-        <p class="tx-note">Notes and bookmarks are written when you click Save. References and styles are already in their files. The old file was not changed.</p>
-        ${unused}`,
-    });
+    for (const { parts } of read) {
+      if (parts.notes) totals.notes = oldFileAddUp(totals.notes, oldFileMergeNotes(parts.notes));
+      if (parts.bookmarks) totals.bookmarks = oldFileAddUp(totals.bookmarks, oldFileMergeBookmarks(parts.bookmarks));
+      if (parts.library) totals.library = oldFileAddUp(totals.library, await oldFileMergeLibrary(parts.library));
+      if (parts.customization) totals.customization = oldFileAddUp(totals.customization, await oldFileMergeCustomization(parts.customization));
+      (parts.unused || []).forEach(u => unused.add(u));
+    }
   } catch (e) {
     console.error(e);
-    showToast(`Could not read the old file: ${e.message || e}`, 'error', 5000);
+    showToast(`Could not read the files: ${e.message || e}`, 'error', 5000);
+    return;
   }
+
+  const list = (names) => names.map(oldFileEscape).join(', ');
+  openDialog({
+    title: read.length === 1 ? 'File joined into your files' : `${read.length} files joined into your files`,
+    body: `<p class="tx-note">Read: ${list(read.map(f => f.name))}</p>
+      <ul>
+        ${oldFileSummaryLine(`Notes → ${c.links.notes}`, totals.notes)}
+        ${oldFileSummaryLine(`Bookmarks → ${c.links.bookmarks}`, totals.bookmarks)}
+        ${oldFileSummaryLine(`References → ${c.links.library}`, totals.library)}
+        ${oldFileSummaryLine(`Callout styles → ${c.links.customization}`, totals.customization)}
+      </ul>
+      <p class="tx-note">Notes and bookmarks are written when you click Save. References and styles are already in their files. The files you picked were not changed.</p>
+      ${unused.size ? `<p class="tx-note">Not used by TeXidian: ${list([...unused])}.</p>` : ''}
+      ${notUnderstood.length ? `<p class="tx-note">Not TeXidian files (skipped): ${list(notUnderstood)}.</p>` : ''}`,
+  });
 }
