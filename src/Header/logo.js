@@ -1,24 +1,44 @@
 // logo.js — the TeXidian logo at the left of the header.
-// A green open notebook with a feather quill (fountain-pen nib) writing on it,
+// A green open notebook with a solid feather quill writing on the left page,
 // then the name "TeXidian" ("TeX" in green) and "PERSONAL NOTES" under it.
 // Same style as the old app's logo, a bit smaller.
 
 const LOGO_GREEN = '#22c55e';
 const LOGO_GREEN_HOVER = '#16a34a';
 
-// The picture (24×24 grid). The quill is drawn pointing straight up from its nib tip,
-// then turned 40° and placed so the tip touches the right page.
+// The picture (24×24 grid): an open notebook, and a solid feather quill standing on
+// the LEFT page, nib down, with a little line of ink. The feather is drawn pointing
+// straight up from its nib tip, then tilted 24° and placed on the page.
+// A mask cuts the thin shaft line and small notches out of the feather, so the
+// page shows through them (like a real feather's split barbs).
 const LOGO_MARK_SVG = `
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <defs>
+      <mask id="logo-feather-cut" maskUnits="userSpaceOnUse" x="-6" y="-18" width="12" height="20">
+        <rect x="-6" y="-18" width="12" height="20" fill="#fff"/>
+        <!-- shaft line -->
+        <path d="M0.05 -3.4 Q0.4 -9 0.5 -14.2" stroke="#000" stroke-width="0.5" fill="none"/>
+        <!-- notches along the edges -->
+        <g stroke="#000" stroke-width="0.45">
+          <line x1="-3.2" y1="-8.6" x2="-1.6" y2="-7.5"/>
+          <line x1="-2.9" y1="-11.6" x2="-1.3" y2="-10.6"/>
+          <line x1="2.3" y1="-9.8" x2="1.0" y2="-8.7"/>
+          <line x1="2.0" y1="-6.8" x2="0.8" y2="-5.8"/>
+        </g>
+      </mask>
+    </defs>
     <!-- open notebook -->
     <path d="M2 6h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z" stroke-width="1.8"/>
     <path d="M22 6h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z" stroke-width="1.8"/>
-    <!-- feather quill with a fountain-pen nib -->
-    <g transform="translate(15.2 15.6) rotate(38)">
-      <path d="M0 0 L-1.5 -3.4 Q0 -4.4 1.5 -3.4 Z" fill="currentColor" stroke="none"/>            <!-- nib -->
-      <line x1="0" y1="-0.9" x2="0" y2="-2.9" stroke="var(--bg)" stroke-width="0.5"/>               <!-- nib slit -->
-      <path d="M0 -5.2 C-3.6 -8.4 -3.4 -13.6 0 -17 C2.9 -13.6 3 -8.4 0 -5.2 Z" fill="currentColor" fill-opacity="0.35" stroke-width="1.1"/> <!-- feather -->
-      <line x1="0" y1="-4.2" x2="0" y2="-16" stroke-width="1"/>                                     <!-- shaft -->
+    <!-- ink line written by the quill -->
+    <path d="M5.2 16.9 q0.8 -0.9 1.6 0 t1.6 0 t1.4 -0.2" stroke-width="0.8"/>
+    <!-- feather quill (solid) -->
+    <g transform="translate(4.9 16.6) rotate(24)">
+      <!-- thin gap around the feather, so the notebook lines don't touch it -->
+      <path d="M0 -3 C-3.6 -6 -3.8 -11.2 0.6 -15.6 C3 -11.4 2.6 -6 0 -3 Z" fill="var(--bg)" stroke="var(--bg)" stroke-width="1.4"/>
+      <path d="M0 0 L0 -3.4" stroke-width="0.9"/>                                     <!-- quill tip -->
+      <path d="M0 -3 C-3.6 -6 -3.8 -11.2 0.6 -15.6 C3 -11.4 2.6 -6 0 -3 Z"
+            fill="currentColor" stroke="none" mask="url(#logo-feather-cut)"/>         <!-- feather -->
     </g>
   </svg>`;
 
