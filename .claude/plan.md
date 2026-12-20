@@ -74,7 +74,7 @@ Order:
       the note has its own scrollbar on the right; clicking the logo goes back to the cards;
       the floating toolbar (step 3) also gets a back button. Notes page: the green navbar may scroll
       away; the bookmarks bar must not.
-- [ ] 2. Side panel shell (left; opens and closes)
+- [x] 2. Side panel shell (left; opens and closes)
 - [ ] 3. Floating toolbar shell (back, side panel, reading/editing switch)
 - [ ] 4. Blocks shown read-only: text and headings
 - [ ] 5. Writing: the page as one text; "#" shortcuts make headings; edit text and headings
