@@ -100,7 +100,9 @@ TeXidian/
 | `src/Navbar/navbar.js` | `createNavbar()`: fixed under the header (layer 60), green gradient bar (mint in light mode), shared `.nav-btn` look (`is-primary`, `is-active`, `is-soon`). Phones: search on its own row. | all Navbar files |
 | `src/Navbar/nav_button.js` | `createNavButton({ iconName, title, soon, primary, onClick })`. | icons, toast |
 | `src/Navbar/view_toggle.js` | `createViewToggle()`, `getCardView()` ('grid'/'list'), `onCardViewChange(fn)`. Key `texidian_card_view`. | icons |
-| `src/Navbar/group_filter.js` | `createGroupFilter()`, `getActiveGroup()` ('ALL' or a folder), `onGroupChange(fn)`. Menu layer 150. | icons, notes_state |
+| `src/Navbar/group_filter.js` | `createGroupFilter()`, `getActiveGroup()` ('ALL' or a folder), `onGroupChange(fn)`. Opens folder_menu.js. | icons, notes_state, folder_menu |
+| `src/Navbar/folder_menu.js` | `openFolderMenu({ button, getActive, onPick })`, `closeFolderMenu()`, `isFolderMenuOpen()`. Tiles, search, columns, drag → `NotesState.folders`. Layer 150. | notes_state |
+| `src/Notes_Card/notes_card_drag.js` | `enableNoteCardDrag(container)`: drag cards (mouse) inside their folder → `NotesState.notes` order. | notes_state |
 | `src/Navbar/search_bar.js` | `createSearchBar()`, `getSearchQuery()`, `onSearchChange(fn)`. | icons |
 | `src/Navbar/graph_button.js`, `delete_button.js`, `library_button.js`, `add_button.js` | One dimmed button each, for now. | nav_button |
 | `src/Navbar/bookmarks_button.js` | `createBookmarksButton()`: toggles the bookmarks panel; pressed look while open. | nav_button, Bookmark/bookmarks_panel |
