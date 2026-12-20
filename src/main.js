@@ -4,9 +4,11 @@
 // modules (notes data, card view, editor …) and start them in order.
 
 import { applyTheme } from './theme.js';
+import { showLoadingScreen, hideLoadingScreen } from './loading_screen.js';
 
 function startApp() {
-  applyTheme(); // colours, fonts, light/dark
+  applyTheme();        // colours, fonts, light/dark
+  showLoadingScreen(); // feather pen page while the app starts
 
   const root = document.getElementById('root');
   if (!root) return; // no box to draw in: nothing to do
@@ -17,6 +19,8 @@ function startApp() {
       <p class="muted">Your notes will appear here.</p>
     </main>
   `;
+
+  hideLoadingScreen(); // app is ready
 }
 
 startApp();

@@ -6,6 +6,8 @@ One line per choice, with the reason. Newest first.
 
 | Date | Decision | Why |
 | :--- | :--- | :--- |
+| 2026-12-20 | Loading page stays at least 1.5 s (`LOADING_MIN_MS`) | Otherwise it would flash too fast to see |
+| 2026-12-20 | Loading art drawn with SVG + CSS, no image files | Works offline and in the one-file HTML |
 | 2026-12-20 | Fonts: the computer's own fonts (no Google Fonts for now) | Work offline; the old EB Garamond needed internet |
 | 2026-12-20 | Colours as CSS variables in `src/theme.js`; green `#3db63f` accent | One place to change the look; same green as the old logo |
 | 2026-12-20 | Theme saved under `lh_theme`, as in the old app | Keeps the old choice |

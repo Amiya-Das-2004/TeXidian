@@ -9,6 +9,7 @@ TeXidian/
 ├── .claude/          ← project memory (this folder)
 └── src/              ← all app code (modules)
     ├── main.js       ← start file: draws the app into #root
+    ├── loading_screen.js ← loading page: feather pen writing in a notebook
     └── theme.js      ← colours, fonts, light/dark mode
 ```
 
@@ -17,5 +18,6 @@ TeXidian/
 | File | Job | Loads |
 | :--- | :--- | :--- |
 | `index.html` | The page the browser opens. Holds no app code. | `src/main.js` |
-| `src/main.js` | Start file. Sets the look, finds `#root` and draws the app. | `src/theme.js` |
+| `src/main.js` | Start file. Sets the look, shows the loading page, draws the app, hides the loading page. | `src/theme.js`, `src/loading_screen.js` |
+| `src/loading_screen.js` | `showLoadingScreen()` puts the animated page on top; `hideLoadingScreen()` fades it out (after at least 1.5 s). | — |
 | `src/theme.js` | Adds the page styles (colours, fonts, spacing). `applyTheme()` starts light/dark; `setTheme(t)` switches and remembers. | — |
