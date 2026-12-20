@@ -5,10 +5,11 @@ One step at a time. Each step ends with a working app. Order can change with the
 Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Phase 0 — Setup
-- [~] Project memory (`.claude/`) and visitor `README.md`
+- [x] Project memory (`.claude/`) and visitor `README.md`
 
 ## Phase 1 — A page that opens
-- [ ] `index.html`: the empty app page, shows on the live site
+- [x] `index.html`: wrapper page (title, tab icon, loads `src/main.js`)
+- [ ] `src/main.js`: the start file that draws the app
 - [ ] Basic look: colours, fonts, light/dark theme
 
 ## Phase 2 — Notes data

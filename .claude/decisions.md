@@ -6,6 +6,8 @@ One line per choice, with the reason. Newest first.
 
 | Date | Decision | Why |
 | :--- | :--- | :--- |
+| 2026-12-20 | `index.html` is only a wrapper; all HTML, CSS and JS are made by modules | One place for code; easy to merge into one file later |
+| 2026-12-20 | Modules live in `src/`; the start file is `src/main.js` | Keeps the root folder clean |
 | 2026-12-20 | JavaScript in modules (many small files that import each other) | Easy to read; works on the hosted site (GitHub Pages) |
 | 2026-12-20 | The one-file HTML is made by merging all modules into one page | Modules don't load from a file opened off the disk; one merged file does |
 | 2026-12-20 | Hand-written CSS, kept inside the app | Works offline and in the downloaded HTML |

@@ -10,6 +10,7 @@ This folder is the project's memory. Claude Code loads this file automatically.
 | `project.md` | What TeXidian is and what it should do |
 | `rules.md` | How the owner wants us to work. **Follow these.** |
 | `plan.md` | The build order, step by step |
+| `files.md` | Every file in the app and its job |
 | `progress.md` | What has been built so far |
 | `decisions.md` | Choices made, and the reasons |
 | `lessons.md` | Problems found in the old version, so we don't repeat them |
@@ -23,6 +24,7 @@ This folder is the project's memory. Claude Code loads this file automatically.
 ## End of every step
 
 - Add a line to `progress.md`.
+- Add or update the file in `files.md`.
 - Tick the step in `plan.md`.
 - Add to `decisions.md` if we chose something new.
 
