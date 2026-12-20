@@ -8,8 +8,8 @@ const LOGO_GREEN = '#22c55e';
 // The picture: the owner's own logo (blue feather quill and pen nib over a closed
 // book with a red bookmark), pasted in as given. Only two small changes:
 //  - the gradient ids got a "logo-" prefix, so they can't clash with other pictures;
-//  - the dark parts (book cover, pen nib) use theme colours (--logo-…, set below),
-//    so they turn light in dark mode and stay visible.
+//  - the book cover and the pen nib use theme colours (--logo-…, set below): in dark
+//    mode the cover is dark grey, the nib light with a black hole and slit.
 // The view is cropped to the drawing.
 const LOGO_MARK_SVG = `
   <svg viewBox="26 6 152 168" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -29,8 +29,8 @@ const LOGO_MARK_SVG = `
     <g transform="rotate(213.7 44.49 58.58)">
       <rect x="-5.5" y="21" width="11" height="4.5" rx="1.5" fill="#23a7da"/>
       <path d="M0 0c2.2 6 6.8 11 7.5 16.5l-2 5h-11l-2-5C-6.8 11-2.2 6 0 0Z" fill="url(#logo-grad-c)" style="stroke: var(--logo-nib-edge)" stroke-width=".6"/>
-      <path stroke="#cfeef3" stroke-linecap="round" d="M0 .8v10.7"/>
-      <circle cy="12.5" r="1.8" fill="#cfeef3"/>
+      <path style="stroke: var(--logo-nib-hole)" stroke-linecap="round" d="M0 .8v10.7"/>
+      <circle cy="12.5" r="1.8" style="fill: var(--logo-nib-hole)"/>
     </g>
   </svg>`;
 
@@ -49,11 +49,11 @@ const LOGO_CSS = `
   /* logo colours that follow the theme: dark parts in light mode, light parts in dark mode */
   :root {
     --logo-cover: #070808;
-    --logo-nib-1: #3b4248; --logo-nib-2: #1c2024; --logo-nib-3: #070808; --logo-nib-edge: #ffffff;
+    --logo-nib-1: #3b4248; --logo-nib-2: #1c2024; --logo-nib-3: #070808; --logo-nib-edge: #ffffff; --logo-nib-hole: #cfeef3;
   }
   :root[data-theme="dark"] {
-    --logo-cover: #e8eaf2;
-    --logo-nib-1: #ffffff; --logo-nib-2: #d5dbe1; --logo-nib-3: #a9b1ba; --logo-nib-edge: #0e1018;
+    --logo-cover: #5a606b;   /* a little dark grey */
+    --logo-nib-1: #ffffff; --logo-nib-2: #d5dbe1; --logo-nib-3: #a9b1ba; --logo-nib-edge: #0e1018; --logo-nib-hole: #070808;
   }
 
   .logo-name { display: flex; flex-direction: column; line-height: 1; text-align: center; }
