@@ -5,12 +5,15 @@
 // The header slides away while scrolling down and has a collapse button (header_hide.js).
 // Going back to the cards: the logo, or the browser's back button (note_route.js).
 // The side panel (left) opens with the round button at the top-left (/Notes/Side_Panel/).
+// The floating toolbar sits at the bottom (/Notes/Floating_Toolbar/).
 
 import { onNotesChange, getNote } from '../../src/Notes_Data/notes_state.js';
 import { icon } from '../../src/Common/icons.js';
 import { startHeaderHide, stopHeaderHide } from './header_hide.js';
 import { setSidePanelNote, closeSidePanel } from '../Side_Panel/side_panel.js';
 import { getSidePanelButton } from '../Side_Panel/side_panel_button.js';
+import { getFloatingToolbar } from '../Floating_Toolbar/floating_toolbar.js';
+import { restoreReadingMode } from './reading_mode.js';
 
 const PAGE_CSS = `
   body.note-open .navbar-wrapper, body.note-open #root > main { display: none; }
@@ -114,6 +117,8 @@ export function openNotePage(note) {
   document.body.classList.add('note-open');
   setSidePanelNote(note);
   document.body.appendChild(getSidePanelButton());
+  document.body.appendChild(getFloatingToolbar());
+  restoreReadingMode();
   if (another) pageEl.scrollTop = 0;
   startHeaderHide(pageEl);
 }
@@ -126,5 +131,7 @@ export function closeNotePage() {
   document.body.classList.remove('note-open');
   closeSidePanel();
   getSidePanelButton().remove();
+  getFloatingToolbar().remove();
+  document.body.classList.remove('note-reading'); // the cards page has no reading mode
   stopHeaderHide();
 }

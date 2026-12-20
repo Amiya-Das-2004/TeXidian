@@ -83,7 +83,7 @@ Order:
       the floating toolbar (step 3) also gets a back button. Notes page: the green navbar may scroll
       away; the bookmarks bar must not.
 - [x] 2. Side panel shell (left; opens and closes)
-- [ ] 3. Floating toolbar shell (back, side panel, reading/editing switch)
+- [x] 3. Floating toolbar shell (back, side panel, reading/editing switch, ? shortcuts)
 - [ ] 4. Blocks shown read-only: text and headings
 - [ ] 5. Writing: the page as one text; "#" shortcuts make headings; edit text and headings
 - [ ] 6. Block frame: add, move, duplicate, delete

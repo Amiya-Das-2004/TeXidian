@@ -25,7 +25,11 @@ TeXidian/
 │   ├── Note_Page/
 │   │   ├── note_route.js    ← address #Notes?id=… → open the note page; back/logo → cards
 │   │   ├── note_page.js     ← the page: title, folder, tags, note space; own scrollbar; openNotePage(note), closeNotePage()
-│   │   └── header_hide.js   ← header slides away when scrolling down; collapse button + "show" tab
+│   │   ├── header_hide.js   ← header slides away when scrolling down; collapse button + "show" tab
+│   │   └── reading_mode.js  ← reading or editing: isReadingMode(), setReadingMode(on), onReadingModeChange(fn); body.note-reading
+│   ├── Floating_Toolbar/
+│   │   ├── floating_toolbar.js ← bottom dock: Back, Side panel, Reading/Editing, (Macros, Font, Size, Library, PDF, Numbering dimmed), ?
+│   │   └── shortcuts_help.js   ← the "?" pop-up: typing shortcuts + moving keys
 │   └── Side_Panel/
 │       ├── side_panel.js        ← left drawer: note title, Outline (empty for now); resizable 260–600 px; open/close/toggleSidePanel(), setSidePanelNote(note)
 │       └── side_panel_button.js ← round button top-left of the note page (moves to the panel edge when open)
@@ -93,7 +97,7 @@ TeXidian/
 | `index.html` | The page the browser opens. Holds no app code. | `src/main.js` |
 | `src/main.js` | Start file: look, loading page, notes inside the HTML, safety copy, header, page body. | `Theme/theme.js`, `loading_screen.js`, `Notes_Data/notes_state.js`, `Notes_Data/browser_backup.js`, `Standalone/embedded_data.js`, `Header/header.js`, `Navbar/navbar.js` |
 | `src/loading_screen.js` | `showLoadingScreen()` / `hideLoadingScreen()` (at least 1.5 s). | — |
-| `src/Common/icons.js` | `icon(name, size)` → SVG string. Names: save, sun, moon, folder, cloud, server, shield, copy, file, code, clipboard, sidebar, external, layers, edit, grid, list, filter, chevronDown, search, graph, trash, book, bookmark, plus, upload, check, close. | — |
+| `src/Common/icons.js` | `icon(name, size)` → SVG string. Names: save, sun, moon, folder, cloud, server, shield, copy, file, code, clipboard, sidebar, arrowLeft, eye, sigma, type, textSize, hash, help, external, layers, edit, grid, list, filter, chevronDown, search, graph, trash, book, bookmark, plus, upload, check, close. | — |
 | `src/Common/dialog.js` | `openDialog({ title, body, buttons, onOpen })`; `copyRow(text)` = code line with Copy button. Layer 200. | `icons.js` |
 | `src/Common/toast.js` | `showToast(message, kind, ms)`; one at a time. Layer 400. | — |
 | `src/Theme/theme.js` | Page styles, same colours as the old app. `applyTheme()`, `getTheme()`, `setTheme(t)`, `toggleTheme()`. | — |

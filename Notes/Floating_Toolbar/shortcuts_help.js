@@ -1,0 +1,56 @@
+// shortcuts_help.js — the pop-up from the floating toolbar's "?" button.
+// Lists the typing shortcuts that make blocks, and the keys for moving between blocks
+// (owner's list, plan.md Phase 4). They start working as each block is built.
+
+import { openDialog } from '../../src/Common/dialog.js';
+
+const HELP_CSS = `
+  .help-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; margin: 4px 0 12px; }
+  .help-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .help-table td:first-child { width: 45%; }
+  .help-table kbd {
+    display: inline-block; padding: 1px 6px; margin: 1px 2px 1px 0; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text);
+    font-family: var(--font-code); font-size: 12px;
+  }
+  .help-head { margin: 14px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+`;
+
+const HELP_TYPING = [
+  ['<kbd>#</kbd> <kbd>Space</kbd>', 'Heading 1'],
+  ['<kbd>##</kbd> … <kbd>######</kbd> <kbd>Space</kbd>', 'Heading 2 … 6'],
+  ['<kbd>$$</kbd>', 'Equation block (the text below goes into a new text block)'],
+  ['<kbd>```</kbd>', 'Code block'],
+  ['<kbd>-</kbd> <kbd>Space</kbd> or <kbd>1.</kbd> <kbd>Space</kbd>', 'Bullet or numbered list'],
+  ['<kbd>&gt;</kbd> <kbd>Space</kbd>', 'Callout box'],
+  ['<kbd>//</kbd>', 'Menu of all blocks (a single / stays text)'],
+  ['Paste a picture', 'Image block'],
+];
+
+const HELP_MOVING = [
+  ['<kbd>Enter</kbd>', 'New line'],
+  ['<kbd>Ctrl</kbd> <kbd>Enter</kbd>', 'Go to the next block (in a text block: a new text block below)'],
+  ['<kbd>Backspace</kbd> at the start of an empty line', 'Join it to the line above'],
+];
+
+function helpRows(rows) {
+  return `<table class="help-table">${rows.map(([keys, what]) => `<tr><td>${keys}</td><td>${what}</td></tr>`).join('')}</table>`;
+}
+
+export function openShortcutsHelp() {
+  if (!document.getElementById('help-style')) {
+    const style = document.createElement('style');
+    style.id = 'help-style';
+    style.textContent = HELP_CSS;
+    document.head.appendChild(style);
+  }
+  openDialog({
+    title: 'Shortcuts',
+    body: `
+      <div class="help-head">Type in a text block</div>
+      ${helpRows(HELP_TYPING)}
+      <div class="help-head">Moving around</div>
+      ${helpRows(HELP_MOVING)}
+      <p class="tx-note">They start working as each block is built.</p>`,
+  });
+}
