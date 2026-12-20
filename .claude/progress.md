@@ -3,6 +3,8 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- Loading text is now "TeXidian is loading…".
+- Decided: one layout for all screens, checked at 3 sizes every step (see `decisions.md`).
 - First push to `main` (owner asked). Live site works: loading page, title, switch button.
 - Added `src/theme_toggle.js`: the sun/moon switch, same look as the old one. Moon = dark, sun = light; click flips and remembers. Shown top-right for now. Tested: click, reload keeps the choice.
 - `src/theme.js` now uses the old app's exact colours and variable names; dark by default; added `getTheme()` and `toggleTheme()` for the switch button. Loading page uses the new names; feather stays logo green.

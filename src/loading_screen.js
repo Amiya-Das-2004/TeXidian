@@ -1,6 +1,6 @@
 // loading_screen.js — the loading page shown while TeXidian starts.
 // Small and quiet: a page icon where a tiny feather pen writes three lines,
-// and the words "Loading your notes…" with a soft shimmer passing over them.
+// and the words "TeXidian is loading…" with a soft shimmer passing over them.
 // Everything is drawn here with SVG and CSS, so it works offline and in the
 // one-file HTML.
 //
@@ -134,7 +134,7 @@ const LOADING_HTML = `
       </svg>
     </div>
   </div>
-  <div class="loading-text">Loading your notes…</div>
+  <div class="loading-text">TeXidian is loading…</div>
 `;
 
 let loadingShownAt = 0;

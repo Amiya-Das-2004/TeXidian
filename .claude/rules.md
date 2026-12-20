@@ -33,5 +33,5 @@ These come from the owner. Follow them in every session.
 
 ## After every step
 
-18. Test it in a browser.
+18. Test it in a browser, at phone (375 px), tablet (768 px) and desktop (1280 px) widths.
 19. Update `progress.md`, `plan.md` and, if needed, `decisions.md`.

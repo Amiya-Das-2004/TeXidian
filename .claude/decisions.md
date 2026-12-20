@@ -25,6 +25,9 @@ Each file has a version number. The same parts can also live inside the one-file
 
 | Date | Decision | Why |
 | :--- | :--- | :--- |
+| 2026-12-20 | One layout that adjusts to any screen (no separate mobile version); desktop first; touch-friendly buttons, nothing hover-only. Every step is checked at phone 375 px, tablet 768 px, desktop 1280 px | Settled once, so we don't need to think about it again |
+| 2026-12-20 | Heavy tools (PDF side panel, TikZ editing) may be simpler on phones | They are mainly used on a computer |
+| 2026-12-20 | Phones can't connect to a folder: there, notes open via Google Drive or download | Browser limit on phones |
 | 2026-12-20 | Loading page stays at least 1.5 s (`LOADING_MIN_MS`) | Otherwise it would flash too fast to see |
 | 2026-12-20 | Loading art drawn with SVG + CSS, no image files | Works offline and in the one-file HTML |
 | 2026-12-20 | Fonts: the computer's own fonts (no Google Fonts for now) | Work offline; the old EB Garamond needed internet |
