@@ -61,8 +61,12 @@ Notes/
 ```
 Cover: each note can have a picture/logo at the top, like a cover. Shown only inside the note
 (top of the note page and the side panel), not on the cards.
-Writing (under discussion): the page should feel like one long text; typing shortcuts turns a line
-into a special block (e.g. "# " → heading 1, "## " → heading 2, "### " → heading 3).
+Writing (agreed): the page looks and feels like one long text; underneath, each paragraph / heading /
+equation is still its own block (old notes keep opening). Typed shortcuts turn a line into a block:
+"# " … "###### " → heading 1–6 (like Obsidian) · "$$" → equation · "```" → code · "- " / "1. " → lists
+(stay text) · "> " → callout · "/" → menu of all blocks · paste a picture → image. Enter = new line;
+Backspace at the start of an empty line joins it to the line above.
+Pace (owner): slow and steady, one block at a time; each block is refined before the next.
 
 Order:
 - [ ] 1. Note page: click a card → the note opens (title, back, empty note space)

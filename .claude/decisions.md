@@ -96,3 +96,6 @@ Owner's design. One folder (Google Drive later) holds 4 separate files: Notes, B
 
 ## 2026-12-20 — Note editor layout
 Owner's choice: the editor goes in `/Notes/` (outside `src/`), split into Note_Page, Side_Panel (left, with the outline, like the old one), Floating_Toolbar, Blocks (one folder per kind), Writing_Engine, Image_Store, Block_Ops. Note cards stay in `src/Notes_Card/`. Each note can have a cover picture/logo at the top, shown only inside the note. The page should feel like one long text, with typed shortcuts making special blocks (details being discussed). Full order in plan.md, Phase 4.
+
+## 2026-12-20 — Writing in a note
+Owner agreed: one continuous page with typed shortcuts (list in plan.md, Phase 4); headings 1–6 like Obsidian (old notes use 1–3). Each block is built and refined one at a time, no rushing.
