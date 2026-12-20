@@ -32,9 +32,10 @@ This folder is the project's memory. Claude Code loads this file automatically.
 
 **Live:** https://amiya-das-2004.github.io/TeXidian/ (GitHub Pages from `main`).
 **Built and working:** wrapper `index.html`, loading page, theme + switch, header (logo, Connect menu
-with linked files, one Save for everything), navbar (layout switch, folder filter, search; other buttons
-dimmed), notes data layer (`src/Notes_Data/`), one-file TeXidian.html save/export (`src/Standalone/`),
-bookmarks side panel with card menu (`/Bookmark/`).
+with linked files, one Save for everything), navbar (layout switch, folder filter, search, graph, delete,
+bookmarks, "+" — only Library is dimmed), notes data layer (`src/Notes_Data/`), note cards + new-note box
+(`src/Notes_Card/`), knowledge graph (`/Graph_View/`), one-file TeXidian.html save/export
+(`src/Standalone/`), bookmarks side panel with card menu (`/Bookmark/`).
 
 **Done in the last session:** note cards, new-note/edit box, delete, knowledge graph (see progress.md).
 **Next steps (ask the owner which first):**
