@@ -64,8 +64,16 @@ Cover: each note can have a picture/logo at the top, like a cover. Shown only in
 Writing (agreed): the page looks and feels like one long text; underneath, each paragraph / heading /
 equation is still its own block (old notes keep opening). Typed shortcuts turn a line into a block:
 "# " … "###### " → heading 1–6 (like Obsidian) · "$$" → equation · "```" → code · "- " / "1. " → lists
-(stay text) · "> " → callout · "/" → menu of all blocks · paste a picture → image. Enter = new line;
-Backspace at the start of an empty line joins it to the line above.
+(stay text) · "> " → callout · "//" → small menu of all blocks (a single "/" stays normal text, it is
+used in maths) · paste a picture → image. Enter = new line; Backspace at the start of an empty line
+joins it to the line above.
+Owner's details (2026-12-20):
+- An empty note shows one blank text block with a grey hint "Type here" (a hint is wanted HERE).
+- Typing "$$" in a text block: an equation block appears there, the text block splits around it, and
+  an empty text block appears below the equation (no need to pick blocks from a menu each time).
+- Ctrl+Enter in any block moves to the next block; in a text block it makes a new text block below
+  and moves the cursor there.
+- The floating toolbar ends with a "?" button: a pop-up listing all these shortcuts.
 Pace (owner): slow and steady, one block at a time; each block is refined before the next.
 
 Order:

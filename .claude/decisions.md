@@ -99,3 +99,6 @@ Owner's choice: the editor goes in `/Notes/` (outside `src/`), split into Note_P
 
 ## 2026-12-20 — Writing in a note
 Owner agreed: one continuous page with typed shortcuts (list in plan.md, Phase 4); headings 1–6 like Obsidian (old notes use 1–3). Each block is built and refined one at a time, no rushing.
+
+## 2026-12-20 — Block shortcuts (owner)
+"//" opens the block menu (a single "/" stays text, used in maths). Empty note = one text block with a grey "Type here" hint. "$$" in text makes an equation block, splits the text, and adds an empty text block below. Ctrl+Enter = next block (new text block after a text block). Toolbar "?" lists the shortcuts.
