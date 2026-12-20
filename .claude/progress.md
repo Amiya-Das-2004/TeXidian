@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- Loading pen is now a small green feather quill with a slight hand wiggle; ink is in the text colour.
 - Redid the loading page in a small, quiet style (owner didn't like the notebook): a page icon where a tiny pen writes three green lines, plus "Loading your notes…" with a soft shimmer. In one row in the middle of the screen.
 - Made the loading picture small, like a logo (about 110×70 px). Size is one number: `LOADING_SCALE` in `src/loading_screen.js`.
 - Added `src/loading_screen.js`: a loading page where a green feather pen writes three lines in an open notebook, the ink fades, and it writes again. Shown for at least 1.5 s, then fades out. Follows light/dark. Still for people who turn off motion. `main.js` shows it at start and hides it when ready.

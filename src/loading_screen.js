@@ -1,5 +1,5 @@
 // loading_screen.js — the loading page shown while TeXidian starts.
-// Small and quiet: a page icon where a tiny pen writes three lines,
+// Small and quiet: a page icon where a tiny feather pen writes three lines,
 // and the words "Loading your notes…" with a soft shimmer passing over them.
 // Everything is drawn here with SVG and CSS, so it works offline and in the
 // one-file HTML.
@@ -33,7 +33,7 @@ const LOADING_CSS = `
   .loading-page { fill: none; stroke: var(--muted); stroke-width: 1.5; }
   .loading-ink {
     fill: none;
-    stroke: var(--accent);
+    stroke: var(--text);
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-dasharray: 1;
@@ -44,19 +44,25 @@ const LOADING_CSS = `
   .loading-ink-2 { animation-name: loading-write-2; }
   .loading-ink-3 { animation-name: loading-write-3; }
 
-  /* Tiny pen: its tip sits on the line being written */
+  /* Tiny feather pen: its tip sits on the line being written */
   .loading-pen {
     position: absolute;
     top: 0;
     left: 0;
-    width: 10px;
-    height: 10px;
+    width: 16px;
+    height: 16px;
     offset-path: path('${LOADING_INK_PATH}');
-    offset-anchor: 1px 9px;     /* the pen tip inside its 10×10 box */
+    offset-anchor: 1px 15px;    /* the pen tip inside its 16×16 box */
     offset-rotate: 0deg;
     animation: loading-pen-move 2.4s linear infinite;
   }
-  .loading-pen line { stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; }
+  .loading-pen svg {
+    display: block;
+    transform-origin: 1px 15px;
+    animation: loading-pen-wiggle 0.2s ease-in-out infinite alternate; /* small hand movement */
+  }
+  .loading-feather { fill: var(--accent); }
+  .loading-shaft   { stroke: var(--text); stroke-width: 1.2; stroke-linecap: round; }
 
   /* Text with a light band sliding across it */
   .loading-text {
@@ -97,6 +103,10 @@ const LOADING_CSS = `
     75%  { offset-distance: 100%; }
     100% { offset-distance: 100%; }
   }
+  @keyframes loading-pen-wiggle {
+    from { transform: rotate(-5deg); }
+    to   { transform: rotate(4deg); }
+  }
   @keyframes loading-shimmer {
     from { background-position: 100% 0; }
     to   { background-position: 0% 0; }
@@ -118,7 +128,10 @@ const LOADING_HTML = `
         `<path class="loading-ink loading-ink-${i + 1}" pathLength="1" d="${d}" />`).join('')}
     </svg>
     <div class="loading-pen">
-      <svg width="10" height="10" viewBox="0 0 10 10"><line x1="1" y1="9" x2="9" y2="1" /></svg>
+      <svg width="16" height="16" viewBox="0 0 16 16">
+        <path class="loading-feather" d="M4 12 C3 7 8 2 15 1 C14 7 9 11 4 12 Z" />
+        <line class="loading-shaft" x1="1" y1="15" x2="13" y2="3" />
+      </svg>
     </div>
   </div>
   <div class="loading-text">Loading your notes…</div>
