@@ -93,3 +93,6 @@ Owner's choice. The old app's combined .json (NotesData, Bookmarks, LandingPageD
 
 ## 2026-12-20 — Connect menu: 4 files, red/green
 Owner's design. One folder (Google Drive later) holds 4 separate files: Notes, Bookmarks, Library, Customization. Names are the owner's choice; Notes.json / Bookmarks.json (Bookmark.json) / Library.json / Customization.json (Customisation.json) connect by themselves. A missing file stays red until the owner clicks it (nothing is created without asking). The header dot is green only when all 4 are connected. Old combined file: a "Connect old file" choice splits it into the 4 files; exact copies are skipped; same name + same group but different → the old one is kept as "name-v2"; it all counts as unsaved changes until Save (library/customization counts come with those steps).
+
+## 2026-12-20 — Note editor layout
+Owner's choice: the editor goes in `/Notes/` (outside `src/`), split into Note_Page, Side_Panel (left, with the outline, like the old one), Floating_Toolbar, Blocks (one folder per kind), Writing_Engine, Image_Store, Block_Ops. Note cards stay in `src/Notes_Card/`. Each note can have a cover picture/logo at the top, shown only inside the note. The page should feel like one long text, with typed shortcuts making special blocks (details being discussed). Full order in plan.md, Phase 4.

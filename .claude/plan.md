@@ -46,16 +46,41 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [ ] New, rename, delete note
 - [ ] Search, folders, tags
 
-## Phase 4 — The editor
-- [ ] Open a note, list of blocks
-- [ ] Text block
-- [ ] Heading block
-- [ ] Add, move, delete blocks
+## Phase 4 — The note editor (agreed with the owner, 2026-12-20)
+Lives in a new `/Notes/` folder at the repo root (outside `src/`). Note cards stay in `src/Notes_Card/`.
+```
+Notes/
+├── Note_Page/         the frame: open a note, back, title + details bar, cover picture, note space
+├── Side_Panel/        LEFT panel like the old one: logo/cover, outline (headings), open/close
+├── Floating_Toolbar/  bottom dock: back, side panel, reading mode, fonts, size, macros, numbering, citation style
+├── Blocks/            Block_Frame/ (shared: hover, select, move/duplicate/delete) + one folder per kind:
+│                      Text/ Heading/ Equation/ Code/ Table/ Image/ Callout/ Columns/ TikZ/ Three_D/
+├── Writing_Engine/    math (KaTeX), formatting (**bold**, lists), numbering, undo
+├── Image_Store/       pictures saved once inside the notes file
+└── Block_Ops/         select several blocks, copy / cut / paste / move to another note
+```
+Cover: each note can have a picture/logo at the top, like a cover. Shown only inside the note
+(top of the note page and the side panel), not on the cards.
+Writing (under discussion): the page should feel like one long text; typing shortcuts turns a line
+into a special block (e.g. "# " → heading 1, "## " → heading 2, "### " → heading 3).
+
+Order:
+- [ ] 1. Note page: click a card → the note opens (title, back, empty note space)
+- [ ] 2. Side panel shell (left; opens and closes)
+- [ ] 3. Floating toolbar shell (back, side panel, reading/editing switch)
+- [ ] 4. Blocks shown read-only: text and headings
+- [ ] 5. Writing: the page as one text; "#" shortcuts make headings; edit text and headings
+- [ ] 6. Block frame: add, move, duplicate, delete
+- [ ] 7. Outline in the side panel (from the headings); cover picture
+- [ ] 8. Math (KaTeX, offline) and the equation block
+- [ ] 9. Image store and image block
+- [ ] 10. Code, table, callout, columns, then TikZ and 3D (one at a time)
+- [ ] 11. Rest of the toolbar: fonts, size, macros, numbering, citations (with the Library)
+- [ ] 12. Undo/redo, select several blocks, copy/paste between notes
+- [ ] 13. Export as HTML / PDF
 
 ## Phase 5 — Writing tools
-- [ ] Math (KaTeX) and macros
-- [ ] Code, table, image blocks
-- [ ] Callouts and numbering
+(Math, code, table, image, callouts are now in Phase 4, steps 8–10.)
 
 ## Phase 6 — Research tools
 - [ ] BibTeX library and `\cite{}`
