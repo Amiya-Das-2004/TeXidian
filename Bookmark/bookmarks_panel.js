@@ -58,6 +58,9 @@ const PANEL_CSS = `
   .bookmarks-panel .app-navbar { position: sticky; top: 0; left: auto; right: auto; z-index: 60; }
   .bookmarks-panel .navbar-inner { max-width: none; }
   .bookmarks-panel .bm-main { padding: 16px 16px 40px; }
+  /* edit / delete are in the card menu (right-click or press and hold), not on the card */
+  .bookmarks-panel .bookmark-card .card-actions { display: none !important; }
+
   /* the old "check links" button had no size on wide screens (showed as a thin line) */
   .bookmarks-panel .toolbar .icon-toolbar-btn { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
   .bookmarks-panel .toolbar .icon-toolbar-btn svg { width: 16px; height: 16px; }

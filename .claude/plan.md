@@ -25,12 +25,16 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [ ] "Restore your unsaved work?" box (uses the safety copy)
 - [x] Navbar look + layout switch, folder filter, search (`src/Navbar/`); other buttons dimmed
 - [x] Bookmarks side panel: old Bookmarks code in `/Bookmark/`, opened from the navbar; saved with the one Save button
+- [x] Bookmark card menu: right-click (laptop) / press and hold (phone, tablet)
+- [ ] Drag to rearrange on phones/tablets (bookmarks + groups; old code uses mouse drag only)
 - [ ] Google Drive (the Connect menu's first choice when hosted)
 - [ ] `Notes*.json` · `Library.json` · `Customization.json` · `Bookmarks.json`
 - [ ] Export / import
 
 ## Phase 3 — Note cards
 - [ ] Card list of notes
+- [ ] Rearrange note cards and folders by dragging (like bookmarks), also on touch screens
+- [ ] Note card menu: right-click / press and hold (same as bookmarks)
 - [ ] New, rename, delete note
 - [ ] Search, folders, tags
 

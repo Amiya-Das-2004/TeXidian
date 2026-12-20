@@ -16,6 +16,7 @@ TeXidian/
 │   ├── 04_Bookmark_Cards.js ← old cards, unchanged
 │   ├── Bookmarks.js         ← REWRITTEN start file: draws bar + cards + box into the panel
 │   ├── bookmarks_panel.js   ← NEW: the right side panel; 3–5 cards per row by panel width
+│   ├── bookmark_context_menu.js ← NEW: card menu (right-click / press and hold)
 │   └── bookmarks_storage.js ← NEW: load/save the linked Bookmarks file; HTML data
 └── src/                  ← all app code (modules)
     ├── main.js           ← start file: header + page, loading page, safety copy
@@ -64,7 +65,7 @@ TeXidian/
 | `index.html` | The page the browser opens. Holds no app code. | `src/main.js` |
 | `src/main.js` | Start file: look, loading page, notes inside the HTML, safety copy, header, page body. | `Theme/theme.js`, `loading_screen.js`, `Notes_Data/notes_state.js`, `Notes_Data/browser_backup.js`, `Standalone/embedded_data.js`, `Header/header.js`, `Navbar/navbar.js` |
 | `src/loading_screen.js` | `showLoadingScreen()` / `hideLoadingScreen()` (at least 1.5 s). | — |
-| `src/Common/icons.js` | `icon(name, size)` → SVG string. Names: save, sun, moon, folder, cloud, server, shield, copy, file, grid, list, filter, chevronDown, search, graph, trash, book, bookmark, plus, upload, check, close. | — |
+| `src/Common/icons.js` | `icon(name, size)` → SVG string. Names: save, sun, moon, folder, cloud, server, shield, copy, file, external, layers, edit, grid, list, filter, chevronDown, search, graph, trash, book, bookmark, plus, upload, check, close. | — |
 | `src/Common/dialog.js` | `openDialog({ title, body, buttons, onOpen })`; `copyRow(text)` = code line with Copy button. Layer 200. | `icons.js` |
 | `src/Common/toast.js` | `showToast(message, kind, ms)`; one at a time. Layer 400. | — |
 | `src/Theme/theme.js` | Page styles, same colours as the old app. `applyTheme()`, `getTheme()`, `setTheme(t)`, `toggleTheme()`. | — |
@@ -91,6 +92,7 @@ TeXidian/
 | `src/Navbar/graph_button.js`, `delete_button.js`, `library_button.js`, `add_button.js` | One dimmed button each, for now. | nav_button |
 | `src/Navbar/bookmarks_button.js` | `createBookmarksButton()`: toggles the bookmarks panel; pressed look while open. | nav_button, Bookmark/bookmarks_panel |
 | `Bookmark/00_State.js` | Old file. `BookmarkState` (+ `window.`), `LoadBookmarkState()` (once, from `#BookmarksData`), `SaveBookmarkState()`, `GetBookmarksUnsavedChangesCount()`, `CaptureBookmarkBaseline()`, NEW `ApplyBookmarksData(json)`. | — |
-| `Bookmark/Bookmarks.js` | `initBookmarksApp(container)` (also `window.`): bar + cards + add/edit box inside the panel. | 00_State, 02_Navbar, 03_Add_Edit_Delete, 04_Bookmark_Cards, src/Common/toast |
+| `Bookmark/Bookmarks.js` | `initBookmarksApp(container)` (also `window.`): bar + cards + add/edit box inside the panel; attaches the card menu once. | 00_State, 02_Navbar, 03_Add_Edit_Delete, 04_Bookmark_Cards, bookmark_context_menu, src/Common/toast |
 | `Bookmark/bookmarks_panel.js` | `openBookmarksPanel()`, `closeBookmarksPanel()`, `toggleBookmarksPanel()`, `isBookmarksPanelOpen()`, `onBookmarksPanelChange(fn)`. Panel: right side, under header + navbar, width min(780 px, screen − 40 px), layers 90/95; title "Bookmarks"; container queries: 3 cols (<560 px), 4, 5 (≥700 px). Esc / click outside closes. | Bookmarks.js |
+| `Bookmark/bookmark_context_menu.js` | `attachBookmarkContextMenu(container, { getBookmark, getGroup, onEdit, onDelete })`: menu on right-click, or press and hold 0.5 s on touch; Open in new tab · Open all in group · Copy link · Edit · Delete. Layer 150. | src/Common/icons, toast |
 | `Bookmark/bookmarks_storage.js` | `getBookmarksData()`, `markBookmarksSaved()`, `saveBookmarksToConnectedFolder()`; loads the linked bookmarks file on connect/link; warns before closing with unsaved bookmarks. | 00_State, src/Notes_Data/folder_storage |

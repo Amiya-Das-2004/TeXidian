@@ -25,6 +25,8 @@ Each file has a version number. The same parts can also live inside the one-file
 
 | Date | Decision | Why |
 | :--- | :--- | :--- |
+| 2026-12-20 | Bookmark actions live in a card menu (right-click / press and hold 0.5 s); no buttons on the cards | Owner's design; cleaner cards |
+| 2026-12-20 | Note cards will get the same: drag to rearrange (cards + folders) and the same kind of card menu | Owner wants the same as bookmarks |
 | 2026-12-20 | The header's Save button saves ALL files (notes, bookmarks, later library + customization). No other Save buttons | Owner's rule |
 | 2026-12-20 | Bookmarks code lives in `/Bookmark/` (outside `src/`), copied from the old tab; only start + data files adapted | Owner's choice; keep the old code as it was |
 | 2026-12-20 | Bookmarks panel: right side, under header + navbar (navbar button can close it); width follows the screen up to 780 px; 3–5 cards per row; starts empty | Owner's design |
@@ -72,6 +74,8 @@ Each file has a version number. The same parts can also live inside the one-file
 | 2026-12-20 | Plain HTML/CSS/JS, no build step | Easy to understand and to keep working |
 
 ## Open (to decide with the owner)
+
+- Bookmark menu "Open in group": built as "Open all in this group" (opens every bookmark of the group in new tabs). Owner to confirm, or meant "Move to group".
 
 
 - Should `[[links]]` between notes work across different notes files?

@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- Bookmark cards: the edit/delete buttons on each card are hidden; a menu opens on right-click (laptop) or press and hold (phone/tablet): Open in new tab, Open all in this group, Copy link, Edit, Delete. Fixed: a quick second right-click was ignored. Tested with mouse and touch.
 - Bookmarks merged in: the old Bookmarks modules copied into `/Bookmark/` (bar, cards, add/edit box unchanged). New right side panel under the navbar: title "Bookmarks", red bar, then bookmarks (empty at first). Panel width follows the screen (max 780 px); 3 cards per row when narrow (smaller logos), 4, then 5 at full size. One Save saves notes AND bookmarks (HTML, or linked Notes/Bookmarks files). Connecting a folder loads its Bookmarks file. Tested: 3 sizes, both themes, add + save + reopen, folder save.
 - Added the navbar (`src/Navbar/`), copied from the old green bar (dark + light). Working: layout switch (grid/list), "ALL ▾" folder list with counts, search box (events ready for the note cards). Dimmed with "coming soon": graph, delete, library, new note, and a new Bookmarks button (owner's idea: a large side panel from the right). Tested at 3 sizes, both themes; the one-file build still works.
 - Logo dark mode: book cover is now a little dark grey (#5a606b) instead of light; the nib's hole and slit are black.

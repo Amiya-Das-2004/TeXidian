@@ -4,7 +4,9 @@
 //  - no own header or footer: TeXidian's header (Save, theme) is used;
 //  - no page-wide colours: TeXidian's theme is used (bookmark-only colours live in
 //    bookmarks_panel.js);
-//  - messages use TeXidian's toast.
+//  - messages use TeXidian's toast;
+//  - edit / delete / open … are in a menu: right-click a card, or press and hold on touch
+//    screens (bookmark_context_menu.js); the small buttons on each card are hidden.
 // The old bookmark bar, cards and add/edit box are used unchanged.
 
 import { BookmarkState, LoadBookmarkState } from './00_State.js';
@@ -12,8 +14,11 @@ import { GetNavbarHTML, InitNavbar, RenderSectionsDropdownGrid } from './02_Navb
 import { GetModalHTML, InitModal, OpenBookmarkModal, DeleteBookmark } from './03_Add_Edit_Delete.js';
 import { GetBookmarkCardsContainerHTML, RenderBookmarksGrid } from './04_Bookmark_Cards.js';
 import { showToast } from '../src/Common/toast.js';
+import { attachBookmarkContextMenu } from './bookmark_context_menu.js';
 
 let bookmarksBox = null; // the panel's content box
+let bookmarksRefresh = () => {}; // redraws the cards (set by initBookmarksApp)
+let bookmarksMenuAttached = false;
 
 function ShowBookmarkToast(msg) {
   showToast(msg);
@@ -51,6 +56,18 @@ export function initBookmarksApp(container = null) {
   InitModal(BookmarkState, () => RefreshView(), ShowBookmarkToast);
 
   RefreshView();
+  bookmarksRefresh = RefreshView;
+
+  // the card menu (attached once to the panel box; it works for redrawn cards too)
+  if (!bookmarksMenuAttached) {
+    bookmarksMenuAttached = true;
+    attachBookmarkContextMenu(bookmarksBox, {
+      getBookmark: (id) => BookmarkState.bookmarks.find(x => String(x.id) === String(id)),
+      getGroup: (b) => ({ name: b.group, items: BookmarkState.bookmarks.filter(x => x.group === b.group) }),
+      onEdit: (b) => OpenBookmarkModal(b, BookmarkState),
+      onDelete: (id) => DeleteBookmark(id, BookmarkState, () => bookmarksRefresh(), ShowBookmarkToast),
+    });
+  }
 }
 
 if (typeof window !== 'undefined') {
