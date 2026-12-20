@@ -14,6 +14,7 @@ import { getConnection, saveToConnectedFolder, onConnectionChange } from '../Not
 import { saveHtmlFile } from '../Standalone/html_save.js';
 import { GetBookmarksUnsavedChangesCount } from '../../Bookmark/00_State.js';
 import { saveBookmarksToConnectedFolder } from '../../Bookmark/bookmarks_storage.js';
+import { openLinkFileDialog } from './link_file_dialog.js';
 
 const SAVE_CSS = `
   .save-btn {
@@ -61,10 +62,20 @@ async function saveNow() {
   saveBusy = true;
   try {
     let names = [];
-    if (getConnection().folder) {
-      names.push(await saveToConnectedFolder());              // the linked notes file
-      const bm = await saveBookmarksToConnectedFolder();      // the linked bookmarks file, if bookmarks changed
+    const c = getConnection();
+    if (c.folder) {
+      if (c.links.notes) names.push(await saveToConnectedFolder()); // the linked notes file
+      const bm = await saveBookmarksToConnectedFolder();             // the linked bookmarks file, if bookmarks changed
       if (bm) names.push(bm);
+      // changes with no file to go to: ask to connect one (nothing is made without asking)
+      const missing = [];
+      if (!c.links.notes && GetNotesUnsavedChangesCount() > 0) missing.push('notes');
+      if (!c.links.bookmarks && GetBookmarksUnsavedChangesCount() > 0) missing.push('bookmarks');
+      if (missing.length) {
+        showToast(`Not saved yet: connect a ${missing.join(' and a ')} file first`, 'error', 5000);
+        openLinkFileDialog(missing[0]);
+        return;
+      }
     } else {
       names.push(await saveHtmlFile());                       // TeXidian.html with everything inside
     }
@@ -88,7 +99,8 @@ function saveShowCount(btn) {
   const count = saveTotalCount();
   btn.classList.toggle('has-unsaved', count > 0);
   btn.querySelector('.save-badge').textContent = count > 99 ? '99+' : String(count);
-  const where = getConnection().folder ? getConnection().notesFile : 'TeXidian.html (notes inside)';
+  const c = getConnection();
+  const where = c.folder ? (c.links.notes || 'the connected files') : 'TeXidian.html (notes inside)';
   btn.title = count > 0 ? `Save to ${where} — ${count} unsaved change${count === 1 ? '' : 's'} (Ctrl+S)` : `Save to ${where} (Ctrl+S)`;
 }
 

@@ -8,7 +8,7 @@
 // - Each export is remembered in this browser, so the choice doesn't come back.
 
 import { readEmbedded, hasEmbedded, embeddedFingerprint } from './embedded_data.js';
-import { getConnection, listJsonFiles, writeJsonFile, linkFile } from '../Notes_Data/folder_storage.js';
+import { getConnection, listJsonFiles, writeJsonFile, linkFile, freeFileName } from '../Notes_Data/folder_storage.js';
 
 const EXPORT_KEY = 'texidian_exported::';
 
@@ -31,14 +31,6 @@ export function kindsToExport() {
   });
 }
 
-// "Notes-from-HTML.json", or "Notes-from-HTML-2.json" if that is taken too
-function exportFreeName(base, taken) {
-  const stem = base.replace(/\.json$/i, '');
-  let name = `${stem}-from-HTML.json`;
-  for (let n = 2; taken.includes(name); n++) name = `${stem}-from-HTML-${n}.json`;
-  return name;
-}
-
 // Export one kind into the connected folder. Returns the file name written, or '' if cancelled.
 export async function exportEmbedded(kind) {
   const c = getConnection();
@@ -48,7 +40,7 @@ export async function exportEmbedded(kind) {
 
   const taken = await listJsonFiles(c.folder);
   const wanted = c.links[kind] || EXPORT_DEFAULT_NAMES[kind];
-  const target = taken.includes(wanted) ? exportFreeName(wanted, taken) : wanted;
+  const target = freeFileName(taken, wanted, 'HTML'); // e.g. Notes-from-HTML.json if Notes.json is there
 
   await writeJsonFile(c.folder, target, data);
   if (!(await linkFile(kind, target))) return ''; // user kept their unsaved changes

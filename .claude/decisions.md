@@ -90,3 +90,6 @@ Owner's order: Export as HTML, Export as PDF, Copy note, Duplicate. No Move (Edi
 
 ## 2026-12-20 — Notes and bookmarks stay in separate files
 Owner's choice. The old app's combined .json (NotesData, Bookmarks, LandingPageData…) is only read: linking it as the notes file loads its notes into `Notes.json` (or `Notes-from-<old name>.json` if Notes.json exists); as the bookmarks file, into `Bookmarks.json`. `writeJsonFile` refuses to write into such a file, so its other parts are never lost. A new notes or bookmarks file is created in the folder as soon as it is chosen, and starts empty.
+
+## 2026-12-20 — Connect menu: 4 files, red/green
+Owner's design. One folder (Google Drive later) holds 4 separate files: Notes, Bookmarks, Library, Customization. Names are the owner's choice; Notes.json / Bookmarks.json (Bookmark.json) / Library.json / Customization.json (Customisation.json) connect by themselves. A missing file stays red until the owner clicks it (nothing is created without asking). The header dot is green only when all 4 are connected. Old combined file: a "Connect old file" choice splits it into the 4 files; exact copies are skipped; same name + same group but different → the old one is kept as "name-v2"; it all counts as unsaved changes until Save (library/customization counts come with those steps).

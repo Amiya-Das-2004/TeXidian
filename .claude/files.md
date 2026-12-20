@@ -34,7 +34,7 @@ TeXidian/
     ├── Header/           ← the bar at the top
     │   ├── header.js         ← puts the pieces together (fixed at the top)
     │   ├── logo.js           ← the owner's SVG logo (quill + nib over a book; dark parts follow the theme), "TeXidian", "PERSONAL NOTES"
-    │   ├── connect_button.js ← red/green dot "Connect" + its menu
+    │   ├── connect_button.js ← "Connect" button (green only when all 4 files are connected) + menu: 4 file rows with red/green dots
     │   ├── connect_help.js   ← help boxes: Brave folder access, host locally, Google Drive, no folder access
     │   ├── link_file_dialog.js ← choose which file is the Notes / Library / Customization / Bookmarks file
     │   ├── save_button.js    ← Save with unsaved number; glows only when there are unsaved changes; Ctrl+S

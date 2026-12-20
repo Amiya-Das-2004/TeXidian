@@ -5,9 +5,11 @@
 //      - opened as a file (Chrome, or Brave with access on) → "Host this page locally"
 //      - opened from a web address (localhost or the GitHub site) → "Connect to Google Drive"
 //   2. always → "Select a folder on this computer"
-// Once a folder is connected, the dot turns green, the label says "Connected", and the
-// menu also lists the linked files (Notes file, Library.json, Customization.json, Bookmarks.json);
-// clicking one lets you pick another file. Google Drive will show the same list later.
+// At the top the menu always lists the 4 files — Notes, Bookmarks, Library, Customization —
+// each with a dot: green = connected, red = not connected. Clicking one lets you choose its file
+// in the folder (if no folder is connected yet, you pick the folder first). Files named
+// Notes.json, Bookmarks.json, Library.json, Customization.json connect by themselves.
+// The header dot is green only when all 4 are connected. Google Drive will show the same list later.
 // If this HTML still holds data (a saved TeXidian.html), "Export … from this HTML"
 // items appear at the top of that list.
 
@@ -49,6 +51,8 @@ const CONNECT_CSS = `
   .connect-item-text { display: block; font-size: 11.5px; color: var(--text-dim); margin-top: 2px; line-height: 1.4; }
   .connect-head { padding: 6px 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
   .connect-sep { height: 1px; margin: 6px 4px; background: var(--border); }
+  .connect-file-dot { width: 9px; height: 9px; margin: 4px 3px 0; border-radius: 50%; flex-shrink: 0; background: #ef4444; }
+  .connect-file-dot.is-on { background: #22c55e; }
 
   @media (max-width: 440px) {
     .connect-chip { height: 32px; padding: 0 9px; font-size: 11.5px; }
@@ -81,7 +85,8 @@ async function connectSecondChoice() {
       try {
         if (await connectFolder()) {
           const c = getConnection();
-          showToast(`Connected to ${c.folderName} — saving to ${c.notesFile}`);
+          const n = Object.values(c.connected).filter(Boolean).length;
+          showToast(`Connected to ${c.folderName} — ${n} of 4 files found`);
         }
       } catch (e) {
         console.error(e);
@@ -108,14 +113,30 @@ function connectEscape(e) {
   if (e.key === 'Escape') connectCloseMenu();
 }
 
-// The linked files, shown only when a folder is connected
+// Choose the file for a role; connects a folder first if none is connected
+async function connectChooseFile(role) {
+  if (!getConnection().folder) {
+    if (!isFolderSupported()) { showNoFolderHelp(); return; }
+    try {
+      if (!(await connectFolder())) return;
+    } catch (e) {
+      console.error(e);
+      showToast(`Could not connect the folder: ${e.message || e}`, 'error', 4000);
+      return;
+    }
+    const c = getConnection();
+    if (c.connected[role]) { showToast(`Connected ${c.links[role]}`); return; } // found by its default name
+  }
+  openLinkFileDialog(role);
+}
+
+// The 4 files (always shown) and, with a folder, the "Export … from this HTML" choices
 function connectFileItems() {
   const c = getConnection();
-  if (!c.folder) return [];
-  const row = (role, label, name) => ({
-    iconName: 'file', title: label,
-    text: name || 'Not linked — click to choose',
-    run: () => openLinkFileDialog(role),
+  const row = (role, label) => ({
+    dot: c.connected[role], title: label,
+    text: c.connected[role] ? c.links[role] : 'Not connected — click to choose',
+    run: () => connectChooseFile(role),
   });
   const exportLabels = { notes: 'notes', library: 'library', bookmarks: 'bookmarks', customization: 'customization' };
   const exports = kindsToExport().map(kind => ({
@@ -132,11 +153,11 @@ function connectFileItems() {
     },
   }));
   return [
-    ...exports,
-    row('notes', 'Notes file', c.links.notes),
-    row('library', 'Library', c.links.library),
-    row('customization', 'Customization', c.links.customization),
-    row('bookmarks', 'Bookmarks', c.links.bookmarks),
+    row('notes', 'Notes file'),
+    row('bookmarks', 'Bookmarks file'),
+    row('library', 'Library file'),
+    row('customization', 'Customization file'),
+    ...(c.folder ? exports : []),
   ];
 }
 
@@ -150,19 +171,18 @@ export async function openConnectMenu(chip) {
   const items = [...fileItems, await connectFirstChoice(), await connectSecondChoice()];
   const button = (it, i) => `
     <button type="button" class="connect-item" role="menuitem" data-i="${i}">
-      ${icon(it.iconName, 16)}
+      ${'dot' in it ? `<span class="connect-file-dot${it.dot ? ' is-on' : ''}" aria-label="${it.dot ? 'connected' : 'not connected'}"></span>` : icon(it.iconName, 16)}
       <span><span class="connect-item-title">${connectEscapeHtml(it.title)}</span><span class="connect-item-text">${connectEscapeHtml(it.text)}</span></span>
     </button>`;
 
   const menu = document.createElement('div');
   menu.className = 'connect-menu';
   menu.setAttribute('role', 'menu');
-  menu.innerHTML = fileItems.length
-    ? `<div class="connect-head">Folder: ${connectEscapeHtml(getConnection().folderName)}</div>
+  const folderName = getConnection().folderName;
+  menu.innerHTML = `<div class="connect-head">${folderName ? `Folder: ${connectEscapeHtml(folderName)}` : 'Files'}</div>
        ${fileItems.map(button).join('')}
        <div class="connect-sep"></div>
-       ${items.slice(fileItems.length).map((it, i) => button(it, i + fileItems.length)).join('')}`
-    : items.map(button).join('');
+       ${items.slice(fileItems.length).map((it, i) => button(it, i + fileItems.length)).join('')}`;
   menu.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-i]');
     if (!btn) return;
@@ -183,11 +203,13 @@ export async function openConnectMenu(chip) {
 
 // ---------- the button ----------
 
+// Green dot only when all 4 files are connected
 function connectShowState(chip) {
   const c = getConnection();
-  chip.classList.toggle('is-connected', Boolean(c.folder));
-  chip.querySelector('.connect-label').textContent = c.folder ? 'Connected' : 'Connect';
-  chip.title = c.folder ? `Folder: ${c.folderName} — saving to ${c.notesFile}` : 'Choose where your notes are saved';
+  const count = Object.values(c.connected).filter(Boolean).length;
+  chip.classList.toggle('is-connected', c.allConnected);
+  chip.querySelector('.connect-label').textContent = !c.folder ? 'Connect' : (c.allConnected ? 'Connected' : `Connected ${count}/4`);
+  chip.title = c.folder ? `Folder: ${c.folderName} — ${count} of 4 files connected` : 'Choose where your notes are saved';
 }
 
 export function createConnectButton() {

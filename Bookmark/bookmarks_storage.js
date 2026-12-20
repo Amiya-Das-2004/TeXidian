@@ -2,8 +2,8 @@
 // - Nothing connected: they are inside TeXidian.html (BookmarksData section, read by 00_State.js
 //   when the page opens; written by Save → html_save.js).
 // - Folder connected: the linked Bookmarks file (Connect menu). When a bookmarks file is
-//   linked, it is loaded; Save writes the bookmarks there if they changed. If none is linked
-//   yet and there are changes, Save links "Bookmarks.json".
+//   linked, it is loaded; Save writes the bookmarks there if they changed. If none is linked,
+//   Save asks you to choose one (Connect menu).
 // - linkBookmarksFile(name) (Connect menu → Bookmarks): an existing file is loaded; a new name
 //   starts an empty bookmarks file, written to the folder right away.
 // - The old app's combined file (notes + bookmarks in one .json): its "Bookmarks" part is read
@@ -83,16 +83,12 @@ async function bookmarksLoadLinked() {
 }
 onConnectionChange(() => { bookmarksLoadLinked(); });
 
-// Save the bookmarks into the connected folder, if they changed. Returns the file name or ''.
+// Save the bookmarks into the linked bookmarks file, if they changed. Returns the file name or ''.
+// No file linked: nothing is written (the Save button asks you to choose one).
 export async function saveBookmarksToConnectedFolder() {
   const c = getConnection();
-  if (!c.folder || GetBookmarksUnsavedChangesCount() === 0) return '';
-  let name = c.links.bookmarks;
-  if (!name) {
-    name = 'Bookmarks.json';
-    storageLoadedKey = c.folderName + '::' + name; // don't reload what we are about to write
-    await linkFile('bookmarks', name);
-  }
+  if (!c.folder || !c.links.bookmarks || GetBookmarksUnsavedChangesCount() === 0) return '';
+  const name = c.links.bookmarks;
   await writeJsonFile(c.folder, name, getBookmarksData());
   markBookmarksSaved();
   return name;

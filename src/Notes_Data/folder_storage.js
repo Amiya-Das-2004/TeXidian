@@ -143,6 +143,7 @@ export async function writeJsonFile(dir, name, data) {
   const writable = await handle.createWritable();
   await writable.write(JSON.stringify(data, null, 2));
   await writable.close();
+  if (dir === storageFolder) storagePresent.add(name);
 }
 
 // ---------- notes files ----------
@@ -180,27 +181,47 @@ export async function saveNotesFile(dir, name) {
 }
 
 // ---------- the connected folder and its linked files ----------
-// Four files are "linked" in the connected folder (names can be anything):
+// Four files are "linked" (connected) in the connected folder (names can be anything):
 //   notes         — the notes file that is open (Save writes here)
 //   library       — citations and PDF links (used from the Library step on)
 //   customization — your colours and look (used from the Customization step on)
-//   bookmarks     — saved web links (used from the Bookmarks step on)
+//   bookmarks     — saved web links
+// A file connects by itself only when it has the default name (STORAGE_DEFAULT_NAMES);
+// otherwise it stays "not connected" (red in the Connect menu) until you choose one.
 // The links are remembered per folder in this browser (localStorage).
 
 const STORAGE_LINKS_KEY = 'texidian_links::';
 let storageFolder = null; // the connected folder, or null
-let storageLinks = { notes: 'Notes.json', library: '', customization: '', bookmarks: '' };
+let storageLinks = { notes: '', library: '', customization: '', bookmarks: '' };
 const STORAGE_ROLES = ['notes', 'library', 'customization', 'bookmarks'];
+const STORAGE_DEFAULT_NAMES = {
+  notes: ['Notes.json'],
+  bookmarks: ['Bookmarks.json', 'Bookmark.json'],
+  library: ['Library.json'],
+  customization: ['Customization.json', 'Customisation.json'],
+};
+const storagePresent = new Set(); // names of the .json files known to be in the folder
 const storageListeners = new Set();
 
-// { folder, folderName, notesFile, links: { notes, library, customization, bookmarks } }
+// { folder, folderName, notesFile, links: {…}, connected: { notes, library, customization, bookmarks }, allConnected }
+// connected[role] is true when a file is linked for it AND that file is in the folder.
 export function getConnection() {
+  const connected = {};
+  STORAGE_ROLES.forEach((r) => { connected[r] = Boolean(storageFolder && storageLinks[r] && storagePresent.has(storageLinks[r])); });
   return {
     folder: storageFolder,
     folderName: storageFolder ? storageFolder.name : '',
     notesFile: storageLinks.notes,
     links: { ...storageLinks },
+    connected,
+    allConnected: STORAGE_ROLES.every(r => connected[r]),
   };
+}
+
+// The default-named file for a role in this list of files, or ''
+function storageDefaultFile(role, files) {
+  const wanted = STORAGE_DEFAULT_NAMES[role].map(n => n.toLowerCase());
+  return files.find(f => wanted.includes(f.toLowerCase())) || '';
 }
 
 // fn() runs whenever the connection or a linked file changes
@@ -242,9 +263,9 @@ function storageOkToReplace(fileName) {
 }
 
 // Connect a folder: the one used last time (one "Allow" click), else the folder picker.
-// Links its files: the ones linked last time, else Notes*.json / Library.json /
-// Customization.json / Bookmarks.json.
-// Opens the notes file if it exists; if not, the open notes will be saved under that name.
+// Links its files: the ones linked last time (if still there), else the default names
+// (Notes.json, Bookmarks.json, Library.json, Customization.json). Missing ones stay unlinked.
+// Opens the notes file if one is linked.
 // Must be called from a click. Returns true when connected.
 export async function connectFolder() {
   let dir = await reconnectFolder({ ask: true });
@@ -253,27 +274,27 @@ export async function connectFolder() {
 
   const files = await listJsonFiles(dir);
   const saved = storageSavedLinks(dir);
-  const has = (name) => Boolean(name) && files.includes(name);
-  const firstNotes = files.find(n => /^notes.*\.json$/i.test(n));
-  const links = {
-    notes: has(saved.notes) ? saved.notes : (firstNotes || saved.notes || 'Notes.json'),
-    library: has(saved.library) ? saved.library : (files.includes('Library.json') ? 'Library.json' : (saved.library || '')),
-    customization: has(saved.customization) ? saved.customization : (files.includes('Customization.json') ? 'Customization.json' : (saved.customization || '')),
-    bookmarks: has(saved.bookmarks) ? saved.bookmarks : (files.includes('Bookmarks.json') ? 'Bookmarks.json' : (saved.bookmarks || '')),
-  };
+  const links = {};
+  STORAGE_ROLES.forEach((r) => {
+    links[r] = saved[r] && files.includes(saved[r]) ? saved[r] : storageDefaultFile(r, files);
+  });
 
-  if (files.includes(links.notes)) {
+  if (links.notes) {
     if (!storageOkToReplace(links.notes)) return false;
     links.notes = await storageOpenNotes(dir, links.notes);
   }
   storageFolder = dir;
   storageLinks = links;
+  storagePresent.clear();
+  (await listJsonFiles(dir)).forEach(n => storagePresent.add(n));
   storageChanged();
   return true;
 }
 
 // Link a file in the connected folder. role: 'notes' | 'library' | 'customization' | 'bookmarks'.
 // For notes: an existing file is opened; a new name starts an empty notes file there.
+// A new name for library / customization makes an empty file there right away.
+// (Bookmarks: use linkBookmarksFile in Bookmark/bookmarks_storage.js, which loads them.)
 // Returns false if the user cancelled.
 export async function linkFile(role, name) {
   if (!storageFolder) throw new Error('No folder is connected.');
@@ -289,7 +310,12 @@ export async function linkFile(role, name) {
       loadNotes(null);                            // a new, empty notes file…
       await saveNotesFile(storageFolder, fileName); // …made in the folder right away
     }
+  } else if (role === 'library' || role === 'customization') {
+    if (!(await listJsonFiles(storageFolder)).includes(fileName)) {
+      await writeJsonFile(storageFolder, fileName, {}); // empty for now; filled in by later steps
+    }
   }
+  storagePresent.add(fileName);
   storageLinks = { ...storageLinks, [role]: fileName };
   storageChanged();
   return true;
@@ -298,6 +324,7 @@ export async function linkFile(role, name) {
 // Save the open notes into the connected folder. Returns the file name.
 export async function saveToConnectedFolder() {
   if (!storageFolder) throw new Error('No folder is connected.');
+  if (!storageLinks.notes) throw new Error('No notes file is connected.');
   await saveNotesFile(storageFolder, storageLinks.notes);
   return storageLinks.notes;
 }
