@@ -1,6 +1,6 @@
 // loading_screen.js — the loading page shown while TeXidian starts.
 // Small and quiet: a page icon where a tiny feather pen writes three lines,
-// and the words "TeXidian is loading…" with a soft shimmer passing over them.
+// and below it the words "TeXidian is loading…" with a soft shimmer passing over them.
 // Everything is drawn here with SVG and CSS, so it works offline and in the
 // one-file HTML.
 //
@@ -19,9 +19,10 @@ const LOADING_CSS = `
     inset: 0;
     z-index: 500;               /* above everything else */
     display: flex;
+    flex-direction: column;     /* icon on top, text below */
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: 12px;
     background: var(--bg);
     font-family: var(--font-ui);
     transition: opacity 0.3s ease;
