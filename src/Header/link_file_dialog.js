@@ -1,0 +1,97 @@
+// link_file_dialog.js — "which file should be used?" box, opened from the Connect menu.
+// Lists the .json files in the connected folder. Click one to link it, or type a
+// new name to start a new file. Used for the Notes file, Library.json, Customization.json
+// and Bookmarks.json.
+
+import { openDialog } from '../Common/dialog.js';
+import { showToast } from '../Common/toast.js';
+import { getConnection, listJsonFiles, linkFile } from '../Notes_Data/folder_storage.js';
+
+const LINK_ROLES = {
+  notes:         { title: 'Choose the notes file',          newName: 'Notes.json' },
+  library:       { title: 'Choose the library file',        newName: 'Library.json' },
+  customization: { title: 'Choose the customization file',  newName: 'Customization.json' },
+  bookmarks:     { title: 'Choose the bookmarks file',      newName: 'Bookmarks.json' },
+};
+
+const LINK_CSS = `
+  .link-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; max-height: 240px; overflow: auto; }
+  .link-file {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+  }
+  .link-file:hover { border-color: var(--accent); }
+  .link-file.is-current { border-color: var(--accent); background: var(--accent-soft); }
+  .link-file small { color: var(--text-dim); font-size: 11px; }
+  .link-new { display: flex; gap: 8px; }
+  .link-new input {
+    flex: 1; min-width: 0; height: 32px; padding: 0 10px;
+    border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--bg-secondary); color: var(--text); font: inherit; font-size: 13px;
+  }
+  .link-new input:focus { outline: none; border-color: var(--accent); }
+`;
+
+function linkEscape(text) {
+  return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+async function linkChoose(role, name, close) {
+  try {
+    if (await linkFile(role, name)) {
+      close();
+      showToast(`Linked ${getConnection().links[role]}`);
+    }
+  } catch (e) {
+    console.error(e);
+    showToast(`Could not link the file: ${e.message || e}`, 'error', 4000);
+  }
+}
+
+// role: 'notes' | 'library' | 'customization' | 'bookmarks'
+export async function openLinkFileDialog(role) {
+  const def = LINK_ROLES[role];
+  const c = getConnection();
+  if (!def || !c.folder) return;
+
+  if (!document.getElementById('link-file-style')) {
+    const style = document.createElement('style');
+    style.id = 'link-file-style';
+    style.textContent = LINK_CSS;
+    document.head.appendChild(style);
+  }
+
+  const files = await listJsonFiles(c.folder);
+  const current = c.links[role];
+  const list = files.length
+    ? files.map(f => `<button type="button" class="link-file${f === current ? ' is-current' : ''}" data-file="${linkEscape(f)}">
+        <span>${linkEscape(f)}</span>${f === current ? '<small>linked</small>' : ''}</button>`).join('')
+    : '<p class="tx-note">No .json files in this folder yet.</p>';
+
+  openDialog({
+    title: def.title,
+    body: `
+      <p class="tx-note">Folder: <strong>${linkEscape(c.folderName)}</strong></p>
+      <div class="link-list">${list}</div>
+      <p class="tx-note">Or start a new file:</p>
+      <div class="link-new">
+        <input type="text" value="${linkEscape(files.includes(def.newName) ? '' : def.newName)}" placeholder="name.json" aria-label="New file name">
+        <button type="button" class="tx-btn" data-new>Create</button>
+      </div>`,
+    buttons: [{ label: 'Cancel' }],
+    onOpen: (box, close) => {
+      box.addEventListener('click', (e) => {
+        const fileBtn = e.target.closest('[data-file]');
+        if (fileBtn) { linkChoose(role, fileBtn.getAttribute('data-file'), close); return; }
+        if (e.target.closest('[data-new]')) {
+          const name = box.querySelector('.link-new input').value.trim();
+          if (name) linkChoose(role, name, close);
+        }
+      });
+      box.querySelector('.link-new input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.value.trim()) linkChoose(role, e.target.value.trim(), close);
+      });
+    },
+  });
+}

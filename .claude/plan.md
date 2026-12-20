@@ -20,7 +20,10 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [x] Notes state: the list of notes in memory, unsaved count (`notes_state.js`)
 - [x] Safety copy in the browser tab (`browser_backup.js`)
 - [x] Pick the TeXidian folder; read/write the JSON files (`folder_storage.js`)
-- [ ] Buttons/screens for these: open folder, choose notes file, Save, "restore your unsaved work?"
+- [x] Header: logo, Connect (menu + linked files), Save (unsaved number), theme switch — `src/Header/`
+- [ ] "Restore your unsaved work?" box (uses the safety copy)
+- [ ] Navbar (same as the old green bar)
+- [ ] Google Drive (the Connect menu's first choice when hosted)
 - [ ] `Notes*.json` · `Library.json` · `Customization.json` · `Bookmarks.json`
 - [ ] Export / import
 

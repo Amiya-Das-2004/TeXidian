@@ -25,6 +25,13 @@ Each file has a version number. The same parts can also live inside the one-file
 
 | Date | Decision | Why |
 | :--- | :--- | :--- |
+| 2026-12-20 | No Import/Export buttons in the header | Files are linked through Connect instead |
+| 2026-12-20 | Connect menu, 1st choice: file + Brave without folder access → "Allow folder access in Brave"; file otherwise → "Host this page locally" (commands for the user's OS, port 8080); web address → "Connect to Google Drive". 2nd choice always: "Select a folder on this computer" | Owner's design: show only the step that fits |
+| 2026-12-20 | Brave's settings page can't be opened by a web page: the help box gives the address with a Copy button | Browser security rule |
+| 2026-12-20 | Once connected, the menu lists 4 linked files (any names): Notes, Library, Customization, Bookmarks. Links are remembered per folder in this browser | Owner's design; names don't matter |
+| 2026-12-20 | Save glows (accent colour + glow) only while there are unsaved changes; amber number on it. Not connected → opens the Connect menu | Owner's design |
+| 2026-12-20 | Shared small pieces live in `src/Common/` (icons, dialog, toast) | One home for helpers |
+| 2026-12-20 | Layers: header 70 · menus 150 · dialogs 200 · toasts 400 · loading page 500 | Same order as the old app |
 | 2026-12-20 | Notes files get `formatVersion: 2` (old app files = 1) | Future versions know how to update them |
 | 2026-12-20 | Old files' `bibliography` / `citationStyle` stay in the notes file until the Library step moves them to `Library.json` | Don't lose citations before the library exists |
 | 2026-12-20 | Keep the old global names `window.NotesState`, `SaveNotesState`, `GetNotesUnsavedChangesCount` | The texidian-notes Claude skill uses them |

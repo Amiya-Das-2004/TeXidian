@@ -3,12 +3,14 @@
 //
 // - You pick the folder once. The browser remembers it (IndexedDB) and next
 //   time only asks "Allow?" with one click.
+// - getConnection() tells which folder is connected and which files are linked
+//   (notes, library, customization); Save writes to the linked notes file.
 // - The folder holds Notes*.json, Library.json, Customization.json, Bookmarks.json.
 //   Reading and writing any of them goes through readJsonFile / writeJsonFile.
 // - Works in Chrome and Edge (computer). Other browsers (Firefox, Safari, phones)
 //   can't do this: there, use openJsonByUpload and downloadJson instead.
 
-import { NotesState, loadNotes, markNotesSaved } from './notes_state.js';
+import { NotesState, loadNotes, markNotesSaved, GetNotesUnsavedChangesCount } from './notes_state.js';
 import { parseNotesText } from './notes_format.js';
 
 const FOLDER_DB_NAME = 'texidian-folder';
@@ -137,6 +139,125 @@ export async function saveNotesFile(dir, name) {
   const savedAt = Date.now();
   await writeJsonFile(dir, name, { ...NotesState, vaultMeta: { ...NotesState.vaultMeta, lastSaved: savedAt } });
   markNotesSaved(savedAt); // only after the write worked: unsaved count -> 0
+}
+
+// ---------- the connected folder and its linked files ----------
+// Four files are "linked" in the connected folder (names can be anything):
+//   notes         — the notes file that is open (Save writes here)
+//   library       — citations and PDF links (used from the Library step on)
+//   customization — your colours and look (used from the Customization step on)
+//   bookmarks     — saved web links (used from the Bookmarks step on)
+// The links are remembered per folder in this browser (localStorage).
+
+const STORAGE_LINKS_KEY = 'texidian_links::';
+let storageFolder = null; // the connected folder, or null
+let storageLinks = { notes: 'Notes.json', library: '', customization: '', bookmarks: '' };
+const STORAGE_ROLES = ['notes', 'library', 'customization', 'bookmarks'];
+const storageListeners = new Set();
+
+// { folder, folderName, notesFile, links: { notes, library, customization, bookmarks } }
+export function getConnection() {
+  return {
+    folder: storageFolder,
+    folderName: storageFolder ? storageFolder.name : '',
+    notesFile: storageLinks.notes,
+    links: { ...storageLinks },
+  };
+}
+
+// fn() runs whenever the connection or a linked file changes
+export function onConnectionChange(fn) {
+  storageListeners.add(fn);
+  return () => storageListeners.delete(fn);
+}
+
+function storageChanged() {
+  if (storageFolder) {
+    try { localStorage.setItem(STORAGE_LINKS_KEY + storageFolder.name, JSON.stringify(storageLinks)); } catch (_) {}
+  }
+  storageListeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+}
+
+function storageSavedLinks(dir) {
+  try { return JSON.parse(localStorage.getItem(STORAGE_LINKS_KEY + dir.name)) || {}; } catch (_) { return {}; }
+}
+
+// Names of every .json file in the folder
+export async function listJsonFiles(dir) {
+  const names = [];
+  for await (const [name, handle] of dir.entries()) {
+    if (handle.kind === 'file' && /\.json$/i.test(name)) names.push(name);
+  }
+  return names.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+// Name of the folder used last time (or '' if none), without asking for permission
+export async function getRememberedFolderName() {
+  const dir = await folderRecall();
+  return dir ? dir.name : '';
+}
+
+// If there are unsaved changes, ask before replacing them. Returns true to go on.
+function storageOkToReplace(fileName) {
+  const unsaved = GetNotesUnsavedChangesCount();
+  return unsaved === 0 || window.confirm(`Open ${fileName}? Your ${unsaved} unsaved change(s) here will be replaced.`);
+}
+
+// Connect a folder: the one used last time (one "Allow" click), else the folder picker.
+// Links its files: the ones linked last time, else Notes*.json / Library.json /
+// Customization.json / Bookmarks.json.
+// Opens the notes file if it exists; if not, the open notes will be saved under that name.
+// Must be called from a click. Returns true when connected.
+export async function connectFolder() {
+  let dir = await reconnectFolder({ ask: true });
+  if (!dir) dir = await pickFolder();
+  if (!dir) return false;
+
+  const files = await listJsonFiles(dir);
+  const saved = storageSavedLinks(dir);
+  const has = (name) => Boolean(name) && files.includes(name);
+  const firstNotes = files.find(n => /^notes.*\.json$/i.test(n));
+  const links = {
+    notes: has(saved.notes) ? saved.notes : (firstNotes || saved.notes || 'Notes.json'),
+    library: has(saved.library) ? saved.library : (files.includes('Library.json') ? 'Library.json' : (saved.library || '')),
+    customization: has(saved.customization) ? saved.customization : (files.includes('Customization.json') ? 'Customization.json' : (saved.customization || '')),
+    bookmarks: has(saved.bookmarks) ? saved.bookmarks : (files.includes('Bookmarks.json') ? 'Bookmarks.json' : (saved.bookmarks || '')),
+  };
+
+  if (files.includes(links.notes)) {
+    if (!storageOkToReplace(links.notes)) return false;
+    await openNotesFile(dir, links.notes);
+  }
+  storageFolder = dir;
+  storageLinks = links;
+  storageChanged();
+  return true;
+}
+
+// Link a file in the connected folder. role: 'notes' | 'library' | 'customization' | 'bookmarks'.
+// For notes: an existing file is opened; a new name starts an empty notes file there.
+// Returns false if the user cancelled.
+export async function linkFile(role, name) {
+  if (!storageFolder) throw new Error('No folder is connected.');
+  if (!STORAGE_ROLES.includes(role)) throw new Error(`Unknown file role: ${role}`);
+  const fileName = /\.json$/i.test(name) ? name : `${name}.json`;
+
+  if (role === 'notes') {
+    if (!storageOkToReplace(fileName)) return false;
+    const exists = (await listJsonFiles(storageFolder)).includes(fileName);
+    if (exists) await openNotesFile(storageFolder, fileName);
+    else loadNotes(null); // new, empty notes file; it is written on the next Save
+  }
+  storageLinks = { ...storageLinks, [role]: fileName };
+  storageChanged();
+  return true;
+}
+
+// Save the open notes into the connected folder. Returns the file name.
+export async function saveToConnectedFolder() {
+  if (!storageFolder) throw new Error('No folder is connected.');
+  await saveNotesFile(storageFolder, storageLinks.notes);
+  return storageLinks.notes;
 }
 
 // ---------- for browsers without folder access ----------
