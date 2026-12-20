@@ -1,0 +1,6 @@
+# Test screenshots and recordings never belong in the repo
+*.png
+*.gif
+*.jpg
+*.jpeg
+*.webm
