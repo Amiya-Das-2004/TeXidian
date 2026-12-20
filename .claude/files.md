@@ -27,6 +27,10 @@ TeXidian/
 │   │   ├── note_page.js     ← the page: title, folder, tags, note space; own scrollbar; openNotePage(note), closeNotePage()
 │   │   ├── header_hide.js   ← header slides away when scrolling down; collapse button + "show" tab
 │   │   └── reading_mode.js  ← reading or editing: isReadingMode(), setReadingMode(on), onReadingModeChange(fn); body.note-reading
+│   ├── Blocks/
+│   │   ├── block_list.js    ← renderBlockList(note): all blocks in order; later kinds = dashed label; empty note = "Type here"
+│   │   ├── Text/text_block.js       ← renderTextBlock(block): plain text, line breaks kept (TEXT_CSS)
+│   │   └── Heading/heading_block.js ← renderHeadingBlock(block), headingLevel(level) → 'h1'…'h6' (HEADING_CSS)
 │   ├── Floating_Toolbar/
 │   │   ├── floating_toolbar.js ← bottom dock: Back, Side panel, Reading/Editing, (Macros, Font, Size, Library, PDF, Numbering dimmed), ?
 │   │   └── shortcuts_help.js   ← the "?" pop-up: typing shortcuts + moving keys

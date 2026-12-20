@@ -22,12 +22,13 @@ const SIDE_CSS = `
     width: min(var(--side-panel-width, ${SIDE_WIDTH.start}px), calc(100vw - 48px));
     display: flex; flex-direction: column;
     background: var(--surface); color: var(--text);
-    border-right: 1px solid var(--border); box-shadow: 18px 0 48px rgba(0, 0, 0, 0.3);
-    transform: translateX(-105%); transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), top 0.25s ease;
+    border-right: 1px solid var(--border);
+    transform: translateX(-105%); visibility: hidden; /* closed: no shadow peeking in at the left edge */
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), top 0.25s ease, visibility 0s linear 0.25s;
   }
   body.header-hidden .side-panel, body.header-collapsed .side-panel,
   body.header-hidden .side-panel-backdrop, body.header-collapsed .side-panel-backdrop { top: 0; }
-  body.side-panel-open .side-panel { transform: none; }
+  body.side-panel-open .side-panel { transform: none; visibility: visible; box-shadow: 18px 0 48px rgba(0, 0, 0, 0.3); transition-delay: 0s; }
   body.side-panel-open .side-panel-backdrop { opacity: 1; pointer-events: auto; }
 
   .side-panel-body {

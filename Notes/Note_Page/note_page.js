@@ -1,7 +1,8 @@
 // note_page.js — the page of one open note (step 1 of the note editor).
 // It covers the cards page (the green navbar and the cards are hidden), under the header.
-// From the top: the note's title, its folder and tags, then the note space (empty for now;
-// the blocks come in step 4). The page scrolls on its own, with its scrollbar on the right.
+// From the top: the note's title, its folder and tags, then the note space with the note's
+// blocks (/Notes/Blocks/block_list.js; read-only until step 5).
+// The page scrolls on its own, with its scrollbar on the right.
 // The header slides away while scrolling down and has a collapse button (header_hide.js).
 // Going back to the cards: the logo, or the browser's back button (note_route.js).
 // The floating toolbar sits at the bottom (/Notes/Floating_Toolbar/); its side panel button
@@ -13,6 +14,7 @@ import { startHeaderHide, stopHeaderHide } from './header_hide.js';
 import { setSidePanelNote, closeSidePanel } from '../Side_Panel/side_panel.js';
 import { getFloatingToolbar } from '../Floating_Toolbar/floating_toolbar.js';
 import { restoreReadingMode } from './reading_mode.js';
+import { renderBlockList } from '../Blocks/block_list.js';
 
 const PAGE_CSS = `
   body.note-open .navbar-wrapper, body.note-open #root > main { display: none; }
@@ -51,7 +53,6 @@ const PAGE_CSS = `
   }
   .note-page-line { height: 1px; margin: 22px 0 18px; background: var(--border); }
   .note-page-space { min-height: 50vh; }
-  .note-page-soon { font-size: 13px; color: var(--text-dim); }
 `;
 
 let pageEl = null;
@@ -87,7 +88,6 @@ function pageBuild() {
 function pageFill(note) {
   if (!note) return;
   const tags = (note.tags || []).filter(Boolean);
-  const blocks = (note.blocks || []).length;
   pageEl.innerHTML = `
     <div class="note-page-inner">
       <h1 class="note-page-title">${pageEscape(note.title || 'Untitled Note')}</h1>
@@ -96,10 +96,9 @@ function pageFill(note) {
         ${tags.map(t => `<span class="note-page-tag">${pageEscape(t)}</span>`).join('')}
       </div>
       <div class="note-page-line"></div>
-      <div class="note-page-space">
-        <p class="note-page-soon">${blocks} block${blocks === 1 ? '' : 's'} in this note — they will show here in a later step.</p>
-      </div>
+      <div class="note-page-space"></div>
     </div>`;
+  pageEl.querySelector('.note-page-space').appendChild(renderBlockList(note));
 }
 
 export function isNotePageOpen() {
