@@ -81,3 +81,6 @@ Each file has a version number. The same parts can also live inside the one-file
 
 ## 2026-12-20 — Empty "new" boxes
 Owner's choice: the new-note and new-bookmark boxes have no grey hint text and nothing typed in advance. A new note with no folder still goes to "General".
+
+## 2026-12-20 — Notes folder list like bookmarks
+Owner's choice: the notes "ALL ▾" folder list works like the bookmark group list (tiles, search, column count, drag to reorder), not a plain list. Card and folder dragging is mouse only for now; touch comes later. A new order of notes or folders counts as an unsaved change so it is never lost.

@@ -42,7 +42,8 @@ TeXidian/
     │   ├── navbar.js          ← the bar + the look of all its buttons; sets --navbar-height
     │   ├── nav_button.js      ← makes one button; "soon" = dimmed, click says "coming in a later step"
     │   ├── view_toggle.js     ← grid / list layout (remembered)          [works]
-    │   ├── group_filter.js    ← "ALL ▾" folder list with note counts      [works]
+    │   ├── group_filter.js    ← "ALL ▾" button; remembers the chosen folder [works]
+    │   ├── folder_menu.js     ← its window: folder tiles, search, columns, drag to reorder [works]
     │   ├── search_bar.js      ← search box, 180 ms wait, Esc clears       [works]
     │   ├── graph_button.js    ← cards ⇄ knowledge graph                  [works]
     │   ├── delete_button.js   ← delete ticked note cards (red + count)   [works]

@@ -36,7 +36,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [ ] Library button (needs the BibTeX library step)
 - [x] New-note and new-bookmark boxes open empty (no grey hints, nothing pre-filled)
 - [x] Drag note cards to rearrange within a folder (mouse, like bookmarks)
-- [ ] Rearrange folders by dragging in the "ALL ▾" list (like bookmark groups) — next
+- [x] Folder list like the bookmark group list: tiles, search, columns, drag folders to rearrange
 - [ ] Dragging on touch screens (note cards, folders, bookmarks)
 - [ ] Note card menu: replace the old "⋯" with right-click / press and hold (same as bookmarks)
 - [ ] New, rename, delete note
