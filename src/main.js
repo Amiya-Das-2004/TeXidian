@@ -6,10 +6,13 @@
 import { applyTheme } from './Theme/theme.js';
 import { showLoadingScreen, hideLoadingScreen } from './loading_screen.js';
 import { createThemeToggle } from './Theme/theme_toggle.js';
+import './Notes_Data/notes_state.js';              // the open notes (window.NotesState)
+import { startBrowserBackup } from './Notes_Data/browser_backup.js';
 
 function startApp() {
   applyTheme();        // colours, fonts, light/dark
   showLoadingScreen(); // feather pen page while the app starts
+  startBrowserBackup(); // keep a safety copy of unsaved work
 
   const root = document.getElementById('root');
   if (!root) return; // no box to draw in: nothing to do

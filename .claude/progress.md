@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- Added `src/Notes_Data/` with 4 files: notes file format, notes in memory, browser safety copy, TeXidian folder. No buttons yet (they come later). Tested with the old app's demo note (42 blocks) and broken files: old notes load, unknown fields kept, unsaved count right, safety copy works, save + reopen gives the same notes.
 - Moved `theme.js` and `theme_toggle.js` into a new `src/Theme/` folder. Loading screen stays in `src/`.
 - Loading text is now "TeXidian is loading…", shown below the writing animation.
 - Decided: one layout for all screens, checked at 3 sizes every step (see `decisions.md`).

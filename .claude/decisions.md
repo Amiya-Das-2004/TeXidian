@@ -25,6 +25,11 @@ Each file has a version number. The same parts can also live inside the one-file
 
 | Date | Decision | Why |
 | :--- | :--- | :--- |
+| 2026-12-20 | Notes files get `formatVersion: 2` (old app files = 1) | Future versions know how to update them |
+| 2026-12-20 | Old files' `bibliography` / `citationStyle` stay in the notes file until the Library step moves them to `Library.json` | Don't lose citations before the library exists |
+| 2026-12-20 | Keep the old global names `window.NotesState`, `SaveNotesState`, `GetNotesUnsavedChangesCount` | The texidian-notes Claude skill uses them |
+| 2026-12-20 | Notes files in the folder are any `Notes*.json` (e.g. `Notes.json`, `Notes1.json`) | Simple rule to find them |
+| 2026-12-20 | Safety copy in the tab's sessionStorage, without images; asked before restoring | Same as the old app; can't mix with other files |
 | 2026-12-20 | Code in `src/` is grouped in folders by job, named like `Theme/`; folders are made only when needed. `main.js` and `loading_screen.js` stay in `src/` | Easier to find files as the app grows |
 | 2026-12-20 | One layout that adjusts to any screen (no separate mobile version); desktop first; touch-friendly buttons, nothing hover-only. Every step is checked at phone 375 px, tablet 768 px, desktop 1280 px | Settled once, so we don't need to think about it again |
 | 2026-12-20 | Heavy tools (PDF side panel, TikZ editing) may be simpler on phones | They are mainly used on a computer |

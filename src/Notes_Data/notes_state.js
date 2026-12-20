@@ -1,0 +1,152 @@
+// notes_state.js — the notes that are open right now (in memory).
+// Based on the old app's 00_State.js.
+//
+// - NotesState holds the open notes file. It keeps the old global name
+//   window.NotesState, because the texidian-notes Claude skill uses it.
+// - Helpers to add, change and delete notes.
+// - Counts unsaved changes (for the Save button later): each changed, added or
+//   removed block counts 1, and each note whose title/folder/tags/settings changed counts 1.
+// - Other files can listen for changes with onNotesChange(fn).
+
+import { newNotesFile, newNote, normalizeNotesFile, normalizeNote } from './notes_format.js';
+
+export const NotesState = newNotesFile();
+window.NotesState = NotesState;
+
+const stateListeners = new Set();
+let stateBaselineBlocks = new Map(); // blockId -> { noteId, fp }
+let stateBaselineNotes = new Map();  // noteId  -> fingerprint of everything except blocks
+
+// ---------- change listeners ----------
+
+// fn(reason) runs after every change. reason: 'load' | 'change' | 'saved'
+export function onNotesChange(fn) {
+  stateListeners.add(fn);
+  return () => stateListeners.delete(fn);
+}
+
+function stateNotify(reason) {
+  stateListeners.forEach((fn) => {
+    try { fn(reason); } catch (e) { console.error('[notes] listener failed:', e); }
+  });
+}
+
+// ---------- fingerprints (to see what changed) ----------
+
+function stateBlockFp(block) {
+  const copy = { ...block };
+  delete copy._isEditing; // screen-only flags, not real changes
+  delete copy._temp;
+  try { return JSON.stringify(copy); } catch (_) { return String(block.id); }
+}
+
+function stateNoteFp(note) {
+  const copy = { ...note, blocks: (note.blocks || []).map(b => b && b.id) }; // block order counts, content is checked per block
+  try { return JSON.stringify(copy); } catch (_) { return String(note.id); }
+}
+
+// Remember the current notes as "saved" (unsaved count becomes 0)
+function stateCaptureBaseline() {
+  stateBaselineBlocks = new Map();
+  stateBaselineNotes = new Map();
+  NotesState.notes.forEach((note) => {
+    stateBaselineNotes.set(note.id, stateNoteFp(note));
+    note.blocks.forEach((b) => {
+      if (b && b.id) stateBaselineBlocks.set(b.id, { noteId: note.id, fp: stateBlockFp(b) });
+    });
+  });
+}
+
+// ---------- loading ----------
+
+// Replace everything with a notes file (parsed JSON, old or new). Returns false if it isn't one.
+export function loadNotes(parsed) {
+  const file = parsed ? normalizeNotesFile(parsed) : newNotesFile();
+  if (!file) return false;
+  Object.keys(NotesState).forEach(k => delete NotesState[k]);
+  Object.assign(NotesState, file);
+  stateCaptureBaseline();
+  stateNotify('load');
+  return true;
+}
+
+// ---------- reading ----------
+
+export function getNote(id) {
+  return NotesState.notes.find(n => n.id === id) || null;
+}
+
+// ---------- changing ----------
+
+// Call after ANY change to NotesState (also used by outside scripts, like the old app).
+export function SaveNotesState() {
+  // keep the folder/tag lists in step with the notes (order kept, new ones added at the end)
+  const folders = NotesState.notes.map(n => n.folder).filter(Boolean);
+  const tags = NotesState.notes.flatMap(n => n.tags || []).filter(Boolean);
+  NotesState.folders = [...NotesState.folders, ...folders.filter((f, i) => !NotesState.folders.includes(f) && folders.indexOf(f) === i)];
+  NotesState.tags = [...NotesState.tags, ...tags.filter((t, i) => !NotesState.tags.includes(t) && tags.indexOf(t) === i)];
+  stateNotify('change');
+}
+window.SaveNotesState = SaveNotesState;
+
+export function addNote(fields = {}) {
+  const note = newNote(fields);
+  NotesState.notes.push(note);
+  SaveNotesState();
+  return note;
+}
+
+// changes: an object of fields to set, e.g. { title: 'New title' }
+export function updateNote(id, changes) {
+  const idx = NotesState.notes.findIndex(n => n.id === id);
+  if (idx === -1) return null;
+  NotesState.notes[idx] = normalizeNote({ ...NotesState.notes[idx], ...changes }, idx);
+  SaveNotesState();
+  return NotesState.notes[idx];
+}
+
+export function deleteNote(id) {
+  const before = NotesState.notes.length;
+  NotesState.notes = NotesState.notes.filter(n => n.id !== id);
+  if (NotesState.notes.length === before) return false;
+  SaveNotesState();
+  return true;
+}
+
+// ---------- unsaved changes ----------
+
+export function GetNotesUnsavedChangesCount() {
+  let count = 0;
+  const seenBlocks = new Set();
+
+  NotesState.notes.forEach((note) => {
+    const oldFp = stateBaselineNotes.get(note.id);
+    if (oldFp === undefined || oldFp !== stateNoteFp(note)) count++; // new note, or its details changed
+    note.blocks.forEach((b) => {
+      if (!b || !b.id) return;
+      seenBlocks.add(b.id);
+      const old = stateBaselineBlocks.get(b.id);
+      if (!old || old.fp !== stateBlockFp(b)) count++; // new or changed block
+    });
+  });
+
+  stateBaselineBlocks.forEach((_, id) => { if (!seenBlocks.has(id)) count++; });                     // removed blocks
+  stateBaselineNotes.forEach((_, id) => { if (!NotesState.notes.some(n => n.id === id)) count++; }); // removed notes
+  return count;
+}
+window.GetNotesUnsavedChangesCount = GetNotesUnsavedChangesCount;
+
+// Call after the notes were written to their file
+export function markNotesSaved(savedAt = Date.now()) {
+  NotesState.vaultMeta = { ...NotesState.vaultMeta, lastSaved: savedAt };
+  stateCaptureBaseline();
+  stateNotify('saved');
+}
+
+// Ask before closing the tab if there are unsaved changes
+window.addEventListener('beforeunload', (e) => {
+  if (GetNotesUnsavedChangesCount() > 0) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});

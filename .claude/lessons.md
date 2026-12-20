@@ -29,3 +29,8 @@ Things that went wrong or were tricky on the `Notes` branch. Check this before b
 - Test with the same Tailwind version the app uses (v3 and v4 lay out pages differently).
 - Headless Chromium needs `--use-angle=swiftshader --enable-unsafe-swiftshader` for 3D,
   and `{ channel: 'chromium' }` to show real PDFs.
+
+## Not yet carried over (do when the block exists)
+- Old Columns blocks stored children inside `cols`; the old app moved them out (`members`/`rows`). Do this in the Columns block step.
+- Old heading levels could be numbers; the old app changed them to `h1`–`h3`. Do this in the Heading block step.
+- Old images were stored inside blocks; the old app moved them to `assets`. Do this in the Image block step.

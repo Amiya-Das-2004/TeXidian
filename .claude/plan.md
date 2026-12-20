@@ -16,8 +16,11 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [x] Light/dark switch button (sun/moon, like the old app) — `src/Theme/theme_toggle.js`
 
 ## Phase 2 — Notes data
-- [ ] Notes state: the list of notes in memory
-- [ ] Pick the TeXidian folder; read/write the JSON files
+- [x] Notes file format: fill missing fields, keep unknown ones (`notes_format.js`)
+- [x] Notes state: the list of notes in memory, unsaved count (`notes_state.js`)
+- [x] Safety copy in the browser tab (`browser_backup.js`)
+- [x] Pick the TeXidian folder; read/write the JSON files (`folder_storage.js`)
+- [ ] Buttons/screens for these: open folder, choose notes file, Save, "restore your unsaved work?"
 - [ ] `Notes*.json` · `Library.json` · `Customization.json` · `Bookmarks.json`
 - [ ] Export / import
 
