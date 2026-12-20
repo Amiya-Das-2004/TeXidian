@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- Moved `theme.js` and `theme_toggle.js` into a new `src/Theme/` folder. Loading screen stays in `src/`.
 - Loading text is now "TeXidian is loading…", shown below the writing animation.
 - Decided: one layout for all screens, checked at 3 sizes every step (see `decisions.md`).
 - First push to `main` (owner asked). Live site works: loading page, title, switch button.

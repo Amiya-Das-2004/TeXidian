@@ -3,9 +3,9 @@
 // page, draws the app inside the empty #root box, then hides the loading page.
 // Later it will load the other modules (notes data, card view, editor …).
 
-import { applyTheme } from './theme.js';
+import { applyTheme } from './Theme/theme.js';
 import { showLoadingScreen, hideLoadingScreen } from './loading_screen.js';
-import { createThemeToggle } from './theme_toggle.js';
+import { createThemeToggle } from './Theme/theme_toggle.js';
 
 function startApp() {
   applyTheme();        // colours, fonts, light/dark

@@ -10,10 +10,10 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 ## Phase 1 — A page that opens
 - [x] `index.html`: wrapper page (title, tab icon, loads `src/main.js`)
 - [x] `src/main.js`: the start file that draws the app
-- [x] Basic look: colours, fonts, light/dark theme (`src/theme.js`)
+- [x] Basic look: colours, fonts, light/dark theme (`src/Theme/theme.js`)
 - [x] Loading page: small page icon + feather pen writing, shimmering text (`src/loading_screen.js`)
 - [x] Theme colours same as the old app (dark default)
-- [x] Light/dark switch button (sun/moon, like the old app) — `src/theme_toggle.js`
+- [x] Light/dark switch button (sun/moon, like the old app) — `src/Theme/theme_toggle.js`
 
 ## Phase 2 — Notes data
 - [ ] Notes state: the list of notes in memory
