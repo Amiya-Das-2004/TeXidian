@@ -28,9 +28,12 @@ TeXidian/
 │   │   ├── header_hide.js   ← header slides away when scrolling down; collapse button + "show" tab
 │   │   └── reading_mode.js  ← reading or editing: isReadingMode(), setReadingMode(on), onReadingModeChange(fn); body.note-reading
 │   ├── Blocks/
-│   │   ├── block_list.js    ← renderBlockList(note): all blocks in order; later kinds = dashed label; empty note = "Type here"
-│   │   ├── Text/text_block.js       ← renderTextBlock(block): plain text, line breaks kept (TEXT_CSS)
-│   │   └── Heading/heading_block.js ← renderHeadingBlock(block), headingLevel(level) → 'h1'…'h6' (HEADING_CSS)
+│   │   ├── block_editor.js  ← typing across blocks: mountBlockEditor(holder, note, {editable}), joins, splits, "#" → heading, save (0.3 s)
+│   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); later kinds = dashed label
+│   │   ├── Text/text_block.js       ← renderTextBlock(block, ctx): one .blk-line per line; Enter, Ctrl+Enter, Backspace/Delete join, ↑↓, paste; "Type here" hint
+│   │   └── Heading/heading_block.js ← renderHeadingBlock(block, ctx): "## " marks shown while editing; headingLevel(), headingRaw()
+│   ├── Writing_Engine/
+│   │   └── caret.js         ← readLines(el), getSelectionOffsets(el), setCaret(el, pos), caretOnEdgeRow(el, edge)
 │   ├── Floating_Toolbar/
 │   │   ├── floating_toolbar.js ← bottom dock: Back, Side panel, Reading/Editing, (Macros, Font, Size, Library, PDF, Numbering dimmed), ?
 │   │   └── shortcuts_help.js   ← the "?" pop-up: typing shortcuts + moving keys

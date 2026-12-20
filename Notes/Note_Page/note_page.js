@@ -1,7 +1,7 @@
 // note_page.js — the page of one open note (step 1 of the note editor).
 // It covers the cards page (the green navbar and the cards are hidden), under the header.
 // From the top: the note's title, its folder and tags, then the note space with the note's
-// blocks (/Notes/Blocks/block_list.js; read-only until step 5).
+// blocks (/Notes/Blocks/: typed in through block_editor.js; read-only in reading mode).
 // The page scrolls on its own, with its scrollbar on the right.
 // The header slides away while scrolling down and has a collapse button (header_hide.js).
 // Going back to the cards: the logo, or the browser's back button (note_route.js).
@@ -13,8 +13,8 @@ import { icon } from '../../src/Common/icons.js';
 import { startHeaderHide, stopHeaderHide } from './header_hide.js';
 import { setSidePanelNote, closeSidePanel } from '../Side_Panel/side_panel.js';
 import { getFloatingToolbar } from '../Floating_Toolbar/floating_toolbar.js';
-import { restoreReadingMode } from './reading_mode.js';
-import { renderBlockList } from '../Blocks/block_list.js';
+import { restoreReadingMode, isReadingMode, onReadingModeChange } from './reading_mode.js';
+import { mountBlockEditor, unmountBlockEditor, setBlockEditorEditable, isEditorWriting, flushBlockEditor } from '../Blocks/block_editor.js';
 
 const PAGE_CSS = `
   body.note-open .navbar-wrapper, body.note-open #root > main { display: none; }
@@ -76,13 +76,16 @@ function pageBuild() {
   pageEl.hidden = true;
   document.body.appendChild(pageEl);
 
-  // keep the page in step with the note (e.g. renamed in the edit box)
+  // keep the page in step with the note (e.g. renamed in the edit box) — but not while you type
   onNotesChange(() => {
-    if (!pageNoteId || pageEl.hidden) return;
+    if (!pageNoteId || pageEl.hidden || isEditorWriting()) return;
     const note = getNote(pageNoteId);
+    if (!note) return; // note_route.js goes back to the cards
     pageFill(note);
     setSidePanelNote(note);
   });
+  // reading ↔ editing
+  onReadingModeChange((reading) => { if (pageNoteId && !pageEl.hidden) setBlockEditorEditable(!reading); });
 }
 
 function pageFill(note) {
@@ -98,7 +101,7 @@ function pageFill(note) {
       <div class="note-page-line"></div>
       <div class="note-page-space"></div>
     </div>`;
-  pageEl.querySelector('.note-page-space').appendChild(renderBlockList(note));
+  mountBlockEditor(pageEl.querySelector('.note-page-space'), note, { editable: !isReadingMode() });
 }
 
 export function isNotePageOpen() {
@@ -109,13 +112,14 @@ export function isNotePageOpen() {
 export function openNotePage(note) {
   pageBuild();
   const another = pageNoteId !== note.id;
+  flushBlockEditor();
   pageNoteId = note.id;
+  restoreReadingMode();
   pageFill(note);
   pageEl.hidden = false;
   document.body.classList.add('note-open');
   setSidePanelNote(note);
   document.body.appendChild(getFloatingToolbar());
-  restoreReadingMode();
   if (another) pageEl.scrollTop = 0;
   startHeaderHide(pageEl);
 }
@@ -123,6 +127,7 @@ export function openNotePage(note) {
 // Back to the cards
 export function closeNotePage() {
   if (!pageEl || pageEl.hidden) return;
+  unmountBlockEditor(); // saves what was typed
   pageEl.hidden = true;
   pageNoteId = '';
   document.body.classList.remove('note-open');

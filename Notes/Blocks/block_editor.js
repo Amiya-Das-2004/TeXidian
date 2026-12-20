@@ -1,0 +1,246 @@
+// block_editor.js — typing in a note: connects the blocks to each other and to the notes data.
+// The page should feel like one long text (owner's design), so this file handles everything
+// that crosses from one block to another:
+//   - Ctrl+Enter in a text block → a new text block below (cursor goes there);
+//     in a heading → the next block (or a new text block if there is none)
+//   - Backspace at the start of a block → joins it to the end of the block above
+//   - Delete at the end of a text block → joins the text block below
+//   - ↑ / ↓ at the edge of a block → the block above / below
+//   - "#"…"######" + Space at the start of a line → that line becomes a heading
+//   - Enter in a heading → what follows the cursor goes into a new text block below
+//   - removing a heading's "#" marks → it becomes text again
+// An empty note gets one empty text block with the grey hint "Type here"; it is only added to
+// the note once you type in it.
+// Typing is saved into the notes (and counted on the Save button) a moment after you stop;
+// changes to the blocks' order or number are saved at once.
+
+import { SaveNotesState } from '../../src/Notes_Data/notes_state.js';
+import { makeBlockId } from '../../src/Notes_Data/notes_format.js';
+import { setCaret } from '../Writing_Engine/caret.js';
+import { renderBlockList, isTypingBlock } from './block_list.js';
+import { headingRaw } from './Heading/heading_block.js';
+
+const EDITOR_SAVE_DELAY_MS = 300;
+
+let edNote = null;        // the open note (the object inside NotesState)
+let edHolder = null;      // where the blocks are drawn
+let edBlocks = [];        // the blocks shown (the note's own list, or one waiting empty block)
+let edEditable = false;
+let edWriting = false;    // true while this file saves (so the page doesn't redraw itself)
+let edTimer = null;
+
+// ---------- saving ----------
+
+function edCommit() {
+  clearTimeout(edTimer);
+  edTimer = null;
+  edWriting = true;
+  try { SaveNotesState(); } finally { edWriting = false; }
+}
+
+// Save typing now (e.g. before leaving the note)
+export function flushBlockEditor() {
+  if (edTimer) edCommit();
+}
+
+// True while the editor itself is saving (note_page.js then skips redrawing)
+export function isEditorWriting() {
+  return edWriting;
+}
+
+// The waiting empty block becomes part of the note when it is first typed in
+function edEnsureInNote(block) {
+  if (!edNote.blocks.includes(block)) {
+    if (!block.id) block.id = makeBlockId();
+    edNote.blocks.push(block);
+    edBlocks = edNote.blocks;
+  }
+}
+
+// ---------- drawing ----------
+
+function edHint() {
+  if (!edHolder) return;
+  const only = edBlocks.length === 1 && edBlocks[0].type === 'text' && !edBlocks[0].content;
+  const first = edHolder.querySelector('.blk-text');
+  if (first) first.classList.toggle('show-hint', only);
+}
+
+function edElementOf(block) {
+  return edHolder ? edHolder.querySelector(`[data-block-id="${CSS.escape(block.id || '')}"]`) : null;
+}
+
+function edDraw() {
+  if (!edHolder) return;
+  edHolder.innerHTML = '';
+  if (!edNote.blocks.length) {
+    edBlocks = [{ id: makeBlockId(), type: 'text', content: '' }]; // waiting: not in the note yet
+  } else {
+    edBlocks = edNote.blocks;
+  }
+  edHolder.appendChild(renderBlockList(edBlocks, edContext));
+  edHint();
+}
+
+// Put the cursor in a block: where = 'start' | 'end' | a raw-text position
+function edFocus(block, where) {
+  const el = edElementOf(block);
+  if (!el || el.contentEditable !== 'true') return;
+  el.focus({ preventScroll: true });
+  const raw = block.type === 'heading' ? headingRaw(block) : String(block.content || '');
+  const markLen = block.type === 'heading' ? headingRaw({ ...block, title: '' }).length : 0;
+  const pos = where === 'end' ? raw.length : (where === 'start' ? markLen : Math.min(where, raw.length));
+  setCaret(el, pos);
+  el.scrollIntoView({ block: 'nearest' });
+}
+
+// After the blocks' order or number changed: save, redraw, put the cursor back
+function edRestructure(focusBlock, where) {
+  edCommit();
+  edDraw();
+  if (focusBlock) edFocus(focusBlock, where);
+}
+
+function edNeighbour(block, step) {
+  const list = edBlocks;
+  for (let i = list.indexOf(block) + step; i >= 0 && i < list.length; i += step) {
+    if (isTypingBlock(list[i])) return list[i];
+  }
+  return null;
+}
+
+function edNewText(content = '') {
+  return { id: makeBlockId(), type: 'text', content };
+}
+
+// ---------- what the blocks ask for ----------
+
+const edContext = {
+  get editable() { return edEditable; },
+
+  changed(block) {
+    edEnsureInNote(block);
+    edHint();
+    clearTimeout(edTimer);
+    edTimer = setTimeout(edCommit, EDITOR_SAVE_DELAY_MS);
+  },
+
+  newBlockAfter(block) {
+    edEnsureInNote(block);
+    const fresh = edNewText();
+    edNote.blocks.splice(edNote.blocks.indexOf(block) + 1, 0, fresh);
+    edRestructure(fresh, 'start');
+  },
+
+  goNextOrNew(block) {
+    edEnsureInNote(block);
+    const next = edNote.blocks[edNote.blocks.indexOf(block) + 1];
+    if (next && isTypingBlock(next)) { edFocus(next, 'start'); return; }
+    this.newBlockAfter(block);
+  },
+
+  goPrev(block) {
+    const prev = edNeighbour(block, -1);
+    if (prev) edFocus(prev, 'end');
+  },
+
+  goNext(block) {
+    const next = edNeighbour(block, 1);
+    if (next) edFocus(next, 'start');
+  },
+
+  // Backspace at the start of a text block
+  joinPrevious(block) {
+    const list = edBlocks;
+    const prev = list[list.indexOf(block) - 1];
+    if (!prev) return;
+    if (prev.type === 'text' || !prev.type) {
+      const at = String(prev.content || '').length;
+      prev.content = String(prev.content || '') + String(block.content || '');
+      edNote.blocks.splice(edNote.blocks.indexOf(block), 1);
+      edRestructure(prev, at);
+    } else if (prev.type === 'heading') {
+      const lines = String(block.content || '').split('\n');
+      const at = headingRaw(prev).length;
+      prev.title = (prev.title || '') + lines.shift();
+      if (lines.length) block.content = lines.join('\n');
+      else edNote.blocks.splice(edNote.blocks.indexOf(block), 1);
+      edRestructure(prev, at);
+    } else if (!block.content && edNote.blocks.includes(block)) {
+      // an empty text block after a block that can't be typed in yet: remove it
+      const before = edNeighbour(block, -1);
+      edNote.blocks.splice(edNote.blocks.indexOf(block), 1);
+      edRestructure(before, 'end');
+    }
+  },
+
+  // Delete at the end of a text block
+  joinNext(block) {
+    const next = edBlocks[edBlocks.indexOf(block) + 1];
+    if (!next || !(next.type === 'text' || !next.type)) return;
+    const at = String(block.content || '').length;
+    block.content = String(block.content || '') + String(next.content || '');
+    edNote.blocks.splice(edNote.blocks.indexOf(next), 1);
+    edRestructure(block, at);
+  },
+
+  // "#…" + Space at the start of line `lineIndex` of a text block
+  lineToHeading(block, lineIndex, level, rest) {
+    edEnsureInNote(block);
+    const lines = String(block.content || '').split('\n');
+    const before = lines.slice(0, lineIndex);
+    const after = lines.slice(lineIndex + 1);
+    const heading = { id: makeBlockId(), type: 'heading', level: `h${level}`, title: rest };
+    const pieces = [];
+    if (before.length) { block.content = before.join('\n'); pieces.push(block); }
+    pieces.push(heading);
+    if (after.length) pieces.push(edNewText(after.join('\n')));
+    edNote.blocks.splice(edNote.blocks.indexOf(block), 1, ...pieces);
+    edRestructure(heading, 'start');
+  },
+
+  // Enter in a heading: keep `keep`, move `rest` into a new text block below
+  splitHeading(block, keep, rest) {
+    block.title = keep;
+    const fresh = edNewText(rest);
+    edNote.blocks.splice(edNote.blocks.indexOf(block) + 1, 0, fresh);
+    edRestructure(fresh, 'start');
+  },
+
+  // The "#" marks were removed: the heading becomes a text block with this text
+  headingToText(block, raw, caret) {
+    const text = edNewText(raw);
+    edNote.blocks.splice(edNote.blocks.indexOf(block), 1, text);
+    edRestructure(text, caret);
+  },
+};
+
+// ---------- start / stop ----------
+
+// Show (and edit, if `editable`) the blocks of `note` inside `holder`
+export function mountBlockEditor(holder, note, { editable }) {
+  flushBlockEditor();
+  edHolder = holder;
+  edNote = note;
+  edEditable = Boolean(editable);
+  if (!Array.isArray(edNote.blocks)) edNote.blocks = [];
+  edDraw();
+}
+
+// Reading ↔ editing changed: draw again (typing is saved first)
+export function setBlockEditorEditable(editable) {
+  flushBlockEditor();
+  edEditable = Boolean(editable);
+  edDraw();
+}
+
+export function unmountBlockEditor() {
+  flushBlockEditor();
+  edHolder = null;
+  edNote = null;
+  edBlocks = [];
+}
+
+window.addEventListener('pagehide', flushBlockEditor);
+document.addEventListener('focusout', () => { if (edTimer) edCommit(); }); // leaving a block saves at once
+window.addEventListener('beforeunload', flushBlockEditor);

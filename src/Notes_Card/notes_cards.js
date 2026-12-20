@@ -1,7 +1,8 @@
 // notes_cards.js — the main page area: the note cards, or the knowledge graph.
 // Replaces the old A_Notes_Card_View.js (which also built its own navbar). Uses the old
 // card code (02_Notes_Card.js) and the old new-note box (06_Add_Edit_Button.js) as they were.
-// - Redraws when notes change, or when the navbar's layout / folder / search change.
+// - Redraws when notes change, or when the navbar's layout / folder / search change
+//   (not while a note page covers the cards: then once you come back).
 // - The navbar's graph button switches between cards and graph (setGraphMode).
 // - Cards can be dragged to a new place in their folder (notes_card_drag.js).
 // - Card menu: "⋯", right-click or press and hold (note_card_menu.js); Paste in the "+" box.
@@ -89,11 +90,16 @@ export function createNotesArea() {
   cardsEnsureModal();
 
   let pending = false;
+  let missed = false; // changes while a note page covers the cards (e.g. typing): redraw on return
   const later = () => {
+    if (document.body.classList.contains('note-open')) { missed = true; return; }
     if (pending) return;
     pending = true;
     requestAnimationFrame(() => { pending = false; if (!cardsGraphMode) cardsRender(); });
   };
+  window.addEventListener('hashchange', () => requestAnimationFrame(() => {
+    if (missed && !document.body.classList.contains('note-open')) { missed = false; later(); }
+  }));
   onNotesChange(later);
   onCardViewChange(later);
   onGroupChange(later);

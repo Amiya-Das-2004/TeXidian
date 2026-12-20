@@ -1,8 +1,9 @@
 // block_list.js — draws all the blocks of a note, in order, into the note space.
 // Each kind of block has its own folder (Text/, Heading/, …). Kinds not built yet show a small
 // label with their name, so nothing in the note goes missing from view (and nothing is changed).
-// An empty note shows one blank text line with the grey hint "Type here" (owner's design).
-// Read-only for now: editing comes in step 5.
+// Text and heading blocks can be typed in (step 5); `ctx` (from block_editor.js) says whether
+// editing is on and receives what the blocks ask for (new block, join, go to the next one …).
+// An empty note shows one blank text block with the grey hint "Type here" (owner's design).
 
 import { renderTextBlock, TEXT_CSS } from './Text/text_block.js';
 import { renderHeadingBlock, HEADING_CSS } from './Heading/heading_block.js';
@@ -15,7 +16,6 @@ const LIST_CSS = `
     font-family: var(--font-ui); font-size: 12.5px; color: var(--text-dim);
   }
   .blk-soon strong { color: var(--text-secondary); font-weight: 700; }
-  .blk-empty-hint { color: var(--text-dim); font-style: italic; }
   @media (max-width: 520px) { .blk-list { font-size: 16px; } }
 `;
 
@@ -44,29 +44,26 @@ function listLater(block) {
   const el = document.createElement('div');
   el.className = 'blk-soon';
   const name = LIST_LATER[block.type] || `"${block.type}"`;
+  el.contentEditable = 'false';
   el.innerHTML = `<strong></strong><span>block — shown in a later step</span>`;
   el.querySelector('strong').textContent = name;
   return el;
 }
 
-// Returns an element holding the note's blocks
-export function renderBlockList(note) {
+// Can the cursor go into this block? (text and headings, for now)
+export function isTypingBlock(block) {
+  return Boolean(block) && (block.type === 'text' || block.type === 'heading' || !block.type);
+}
+
+// Returns an element holding these blocks (each element gets data-block-id)
+export function renderBlockList(blocks, ctx) {
   listEnsureStyle();
   const list = document.createElement('div');
   list.className = 'blk-list';
-  const blocks = (note && Array.isArray(note.blocks)) ? note.blocks : [];
-
-  if (!blocks.length) {
-    const hint = document.createElement('div');
-    hint.className = 'blk-text blk-empty-hint';
-    hint.textContent = 'Type here';
-    list.appendChild(hint);
-    return list;
-  }
   blocks.forEach((block) => {
     if (!block || typeof block !== 'object') return;
     const draw = LIST_RENDERERS[block.type || 'text'];
-    const el = draw ? draw(block) : listLater(block);
+    const el = draw ? draw(block, ctx) : listLater(block);
     el.dataset.blockId = block.id || '';
     list.appendChild(el);
   });

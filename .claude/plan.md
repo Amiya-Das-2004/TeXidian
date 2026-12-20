@@ -85,7 +85,7 @@ Order (engines placed by the owner, 2026-12-20):
 - [x] 2. Side panel shell (left; opens and closes)
 - [x] 3. Floating toolbar shell (back, side panel, reading/editing switch, ? shortcuts)
 - [x] 4. Blocks shown read-only: text and headings
-- [ ] 5. Typing: edit text; "#"…"######" + space → headings; Enter, Ctrl+Enter, Backspace join;
+- [x] 5. Typing: edit text; "#"…"######" + space → headings; Enter, Ctrl+Enter, Backspace join;
       changes count on Save
 - [ ] 6. Formatting engine: **bold**, *italic*, <u>underline</u>, ==highlight==, ~~strike~~, `code`,
       lists, links. Shown formatted like Obsidian: the raw markdown is visible only on the line where
