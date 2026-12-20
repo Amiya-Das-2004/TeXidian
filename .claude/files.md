@@ -9,7 +9,7 @@ TeXidian/
 ├── .claude/          ← project memory (this folder)
 └── src/              ← all app code (modules)
     ├── main.js       ← start file: draws the app into #root
-    ├── loading_screen.js ← loading page: feather pen writing in a notebook
+    ├── loading_screen.js ← loading page: small page icon with a pen writing + shimmering text
     └── theme.js      ← colours, fonts, light/dark mode
 ```
 

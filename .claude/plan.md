@@ -11,7 +11,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [x] `index.html`: wrapper page (title, tab icon, loads `src/main.js`)
 - [x] `src/main.js`: the start file that draws the app
 - [x] Basic look: colours, fonts, light/dark theme (`src/theme.js`)
-- [x] Loading page: feather pen writing in a notebook (`src/loading_screen.js`)
+- [x] Loading page: small page icon + pen writing, shimmering text (`src/loading_screen.js`)
 - [ ] Light/dark switch button
 
 ## Phase 2 — Notes data
