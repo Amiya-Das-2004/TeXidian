@@ -1,7 +1,9 @@
 // bookmark_context_menu.js — the menu on a bookmark card (TeXidian addition).
 // - Laptop: right-click a card.
 // - Phone / tablet: press and hold a card (about half a second).
-// Choices: Open in new tab · Open all in this group · Copy link · Edit · Delete.
+// Choices: Open in new tab · Copy link · Edit · Delete.
+// Shift + right-click shows the browser's own menu instead (e.g. Chrome's
+// "Open link in new tab in group" — a web page can't put tabs into tab groups itself).
 // The small edit/delete buttons that used to sit on every card are hidden (bookmarks_panel.js).
 
 import { icon } from '../src/Common/icons.js';
@@ -61,12 +63,10 @@ async function menuCopy(text) {
 }
 
 // Open the menu for bookmark b at screen point (x, y)
-function menuOpen(b, x, y, { getGroup, onEdit, onDelete }) {
+function menuOpen(b, x, y, { onEdit, onDelete }) {
   menuClose();
-  const group = getGroup(b);
   const items = [
     { key: 'open', iconName: 'external', label: 'Open in new tab' },
-    { key: 'group', iconName: 'layers', label: `Open all in “${group.name || 'this group'}” (${group.items.length})` },
     { key: 'copy', iconName: 'copy', label: 'Copy link' },
     'sep',
     { key: 'edit', iconName: 'edit', label: 'Edit' },
@@ -85,10 +85,6 @@ function menuOpen(b, x, y, { getGroup, onEdit, onDelete }) {
     menuClose();
     const key = btn.getAttribute('data-key');
     if (key === 'open') window.open(b.url, '_blank', 'noopener');
-    if (key === 'group') {
-      // browsers may block all but the first new tab; they then show a "pop-ups blocked" notice
-      group.items.forEach(item => window.open(item.url, '_blank', 'noopener'));
-    }
     if (key === 'copy') menuCopy(b.url);
     if (key === 'edit') onEdit(b);
     if (key === 'delete') onDelete(b.id);
@@ -108,7 +104,7 @@ function menuOpen(b, x, y, { getGroup, onEdit, onDelete }) {
 }
 
 // Turn on the menu for every card inside container (call once; works for redrawn cards too).
-// options: { getBookmark(id), getGroup(b) → { name, items }, onEdit(b), onDelete(id) }
+// options: { getBookmark(id), onEdit(b), onDelete(id) }
 export function attachBookmarkContextMenu(container, options) {
   if (!document.getElementById('bm-menu-style')) {
     const style = document.createElement('style');
@@ -131,7 +127,7 @@ export function attachBookmarkContextMenu(container, options) {
   // right-click (laptop) — Android also sends this on a long press
   container.addEventListener('contextmenu', (e) => {
     const card = e.target.closest('.bookmark-card');
-    if (!card) return;
+    if (!card || e.shiftKey) return; // Shift + right-click: the browser's own menu
     e.preventDefault();
     if (Date.now() - lastHoldAt < 800) return; // Android: the touch hold already opened it
     clearTimeout(holdTimer);

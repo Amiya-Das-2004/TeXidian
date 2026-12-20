@@ -63,7 +63,6 @@ export function initBookmarksApp(container = null) {
     bookmarksMenuAttached = true;
     attachBookmarkContextMenu(bookmarksBox, {
       getBookmark: (id) => BookmarkState.bookmarks.find(x => String(x.id) === String(id)),
-      getGroup: (b) => ({ name: b.group, items: BookmarkState.bookmarks.filter(x => x.group === b.group) }),
       onEdit: (b) => OpenBookmarkModal(b, BookmarkState),
       onDelete: (id) => DeleteBookmark(id, BookmarkState, () => bookmarksRefresh(), ShowBookmarkToast),
     });
