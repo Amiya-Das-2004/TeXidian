@@ -376,7 +376,7 @@ export function GetNoteModalHTML() {
           <!-- 1. Title -->
           <div class="notes-form-group">
             <label for="notes-modal-title-input">Title</label>
-            <input type="text" id="notes-modal-title-input" class="notes-form-control" placeholder="e.g. Reaction-Diffusion Equations" required autocomplete="off" />
+            <input type="text" id="notes-modal-title-input" class="notes-form-control" required autocomplete="off" />
           </div>
 
           <!-- 2. Folder / Group & Tags in 2 Columns -->
@@ -384,14 +384,14 @@ export function GetNoteModalHTML() {
             <div class="notes-form-group">
               <label for="notes-modal-folder-input">Groups</label>
               <div class="notes-folder-combo-wrapper">
-                <input type="text" id="notes-modal-folder-input" class="notes-form-control" placeholder="e.g. Mathematics" autocomplete="off" />
+                <input type="text" id="notes-modal-folder-input" class="notes-form-control" autocomplete="off" />
                 <div class="notes-folder-dropdown-list hidden" id="notes-modal-folder-dropdown"></div>
               </div>
             </div>
 
             <div class="notes-form-group">
               <label for="notes-modal-tags-input">Tags (comma separated)</label>
-              <input type="text" id="notes-modal-tags-input" class="notes-form-control" placeholder="pde, math, fem" autocomplete="off" />
+              <input type="text" id="notes-modal-tags-input" class="notes-form-control" autocomplete="off" />
             </div>
           </div>
 
@@ -468,11 +468,11 @@ function renderModalProperties() {
     row.innerHTML = isCheck ? `
       <button type="button" class="note-prop-type-chip" title="Property type (${meta.label})">${meta.icon}<span class="note-prop-type-caret">▾</span></button>
       <input type="checkbox" class="note-prop-value-cb" ${(p.value === true || p.value === 'true') ? 'checked' : ''} title="Task done?" />
-      <input type="text" class="note-prop-text-input note-prop-value-input" placeholder="task — $math$, links…" value="${escapeHtml(p.text || '')}" autocomplete="off" />
+      <input type="text" class="note-prop-text-input note-prop-value-input" value="${escapeHtml(p.text || '')}" autocomplete="off" />
       <button type="button" class="note-prop-remove-btn" title="Remove task">${Icon('x', { size: 12 })}</button>
     ` : `
       <button type="button" class="note-prop-type-chip" title="Property type (${meta.label})">${meta.icon}<span class="note-prop-type-caret">▾</span></button>
-      <input type="text" class="note-prop-key-input" placeholder="Name" value="${escapeHtml(p.key)}" autocomplete="off" />
+      <input type="text" class="note-prop-key-input" value="${escapeHtml(p.key)}" autocomplete="off" />
       <div class="note-prop-value-host"></div>
       <button type="button" class="note-prop-remove-btn" title="Remove property">${Icon('x', { size: 12 })}</button>
     `;
@@ -497,7 +497,6 @@ function buildPropertyValueControl(p) {
     const txt = document.createElement('input');
     txt.type = 'text';
     txt.className = 'note-prop-text-input note-prop-value-input';
-    txt.placeholder = 'note — $math$, links…';
     txt.value = (p.text === undefined || p.text === null) ? '' : p.text;
     wrap.appendChild(txt);
     return wrap;
@@ -506,8 +505,6 @@ function buildPropertyValueControl(p) {
   inp.type = p.type === 'number' ? 'number' : (p.type === 'date' ? 'date' : (p.type === 'datetime' ? 'datetime-local' : 'text'));
   inp.className = 'note-prop-value-input';
   inp.autocomplete = 'off';
-  if (p.type === 'automatic') inp.placeholder = 'value — $math$, links…';
-  if (p.type === 'list') inp.placeholder = 'comma, separated, values';
   inp.value = (p.value === undefined || p.value === null) ? '' : p.value;
   wrap.appendChild(inp);
   return wrap;
@@ -594,7 +591,7 @@ export function OpenNoteModal(note = null) {
     titleInput.style.borderColor = '';
   }
   if (folderInput) {
-    folderInput.value = note ? (note.folder || 'General') : 'General';
+    folderInput.value = note ? (note.folder || 'General') : ''; // new note: empty box (saved as General if left empty)
     renderFolderComboDropdown(folderInput.value);
   }
   if (tagsInput) tagsInput.value = note ? (note.tags || []).join(', ') : '';

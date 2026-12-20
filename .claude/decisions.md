@@ -78,3 +78,6 @@ Each file has a version number. The same parts can also live inside the one-file
 
 
 - Should `[[links]]` between notes work across different notes files?
+
+## 2026-12-20 — Empty "new" boxes
+Owner's choice: the new-note and new-bookmark boxes have no grey hint text and nothing typed in advance. A new note with no folder still goes to "General".

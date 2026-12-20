@@ -1,5 +1,4 @@
 import { SaveBookmarkState } from './00_State.js';
-import { GetActiveSection } from './02_Navbar/02_Sort_Groups.js';
 
 let EditingId = null;
 let OnModalUpdate = null;
@@ -330,17 +329,17 @@ export function GetModalHTML() {
         <div class="modal-body">
           <div class="form-group">
             <label for="bm-name">Title</label>
-            <input type="text" id="bm-name" class="form-control" placeholder="e.g. Overleaf" required />
+            <input type="text" id="bm-name" class="form-control" required />
           </div>
 
           <div class="form-group">
             <label for="bm-url">URL</label>
-            <input type="url" id="bm-url" class="form-control" placeholder="https://..." required />
+            <input type="url" id="bm-url" class="form-control" required />
           </div>
 
           <div class="form-group" style="position:relative;" id="bm-section-combobox">
             <label for="bm-section">Group</label>
-            <input type="text" id="bm-section" class="form-control" placeholder="e.g. Writing" autocomplete="off" />
+            <input type="text" id="bm-section" class="form-control" autocomplete="off" />
             <div class="combobox-dropdown hidden" id="bm-section-dropdown" style="position:absolute; top:calc(100% + 3px); left:0; right:0; z-index:100; background:var(--surface, #181b27); border:1px solid var(--border, #2a2e40); border-radius:7px; max-height:140px; overflow-y:auto; box-shadow:0 8px 24px rgba(0,0,0,0.4);"></div>
           </div>
 
@@ -352,7 +351,7 @@ export function GetModalHTML() {
 
           <div class="form-group" id="bm-icon-url-group">
             <label for="bm-icon-url">Icon URL</label>
-            <input type="url" id="bm-icon-url" class="form-control" placeholder="https://.../favicon.ico" />
+            <input type="url" id="bm-icon-url" class="form-control" />
           </div>
 
           <div class="form-group" id="bm-custom-palette-group">
@@ -444,11 +443,9 @@ function SetLetterLogoActiveState(isLetterLogo) {
       iconIn.disabled = true;
       iconIn.classList.add('disabled-icon-input');
       iconIn.value = '';
-      iconIn.placeholder = 'Letter logo enabled';
     } else {
       iconIn.disabled = false;
       iconIn.classList.remove('disabled-icon-input');
-      iconIn.placeholder = 'https://.../favicon.ico';
       iconIn.value = StoredIconUrl || '';
     }
   }
@@ -507,9 +504,8 @@ export function OpenBookmarkModal(b = null, state) {
   if (nameIn) nameIn.value = b ? b.name : '';
   if (urlIn) urlIn.value = b ? b.url : '';
 
-  const activeSec = GetActiveSection();
   if (secIn) {
-    secIn.value = b ? b.group : (activeSec !== 'ALL' ? activeSec : '');
+    secIn.value = b ? b.group : ''; // new bookmark: empty box
   }
 
   const useTitle = b ? (b.useTitleLogo === true) : false;

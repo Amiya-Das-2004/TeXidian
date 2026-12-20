@@ -34,9 +34,10 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 ## Phase 3 — Note cards
 - [x] Note cards, new-note/edit box, select + delete, knowledge graph (old code wired in)
 - [ ] Library button (needs the BibTeX library step)
-- [ ] Note card menu (replace the old "⋯" with right-click / press and hold), drag to rearrange
-- [ ] Rearrange note cards and folders by dragging (like bookmarks), also on touch screens
-- [ ] Note card menu: right-click / press and hold (same as bookmarks)
+- [x] New-note and new-bookmark boxes open empty (no grey hints, nothing pre-filled)
+- [ ] Drag note cards to rearrange within a folder (mouse, like bookmarks) — next
+- [ ] Rearrange folders by dragging; dragging on touch screens
+- [ ] Note card menu: replace the old "⋯" with right-click / press and hold (same as bookmarks)
 - [ ] New, rename, delete note
 - [ ] Search, folders, tags
 
