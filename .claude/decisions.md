@@ -25,6 +25,7 @@ Each file has a version number. The same parts can also live inside the one-file
 
 | Date | Decision | Why |
 | :--- | :--- | :--- |
+| 2026-12-20 | Logo = the owner's own SVG, without its white background; faint light edge in dark mode | Owner's design; black book would vanish on the dark header |
 | 2026-12-20 | No Import/Export buttons in the header | Files are linked through Connect instead |
 | 2026-12-20 | Connect menu, 1st choice: file + Brave without folder access → "Allow folder access in Brave"; file otherwise → "Host this page locally" (commands for the user's OS, port 8080); web address → "Connect to Google Drive". 2nd choice always: "Select a folder on this computer" | Owner's design: show only the step that fits |
 | 2026-12-20 | Brave's settings page can't be opened by a web page: the help box gives the address with a Copy button | Browser security rule |

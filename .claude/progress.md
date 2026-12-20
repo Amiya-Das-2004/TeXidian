@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- Logo is now the owner's own SVG (blue feather quill on a black book with a blue bookmark). Its white background square was removed and the view cropped. Dark mode adds a faint light edge so the black book shows. 37×40 px (30×32 on phones).
 - Logo redrawn from the owner's picture: green line drawing of an open book (curved pages, page edges, cover) with a striped feather quill standing on the right page. 45×30 px.
 - Logo quill redrawn like the owner's picture: solid feather on the left page, thin see-through shaft line and notches, small ink line at the nib.
 - Added the header (`src/Header/`): new logo (notebook + feather quill with fountain-pen nib, smaller), "TeXidian / PERSONAL NOTES", Connect (red dot; menu changes with the situation; once a folder is connected it lists the Notes, Library, Customization and Bookmarks files), Save (unsaved number, glows only then, Ctrl+S), sun/moon switch. Moved the switch into `Header/`. Added `src/Common/` (icons, dialog, toast). Tested at 3 sizes and with a test folder: connect, link a file, save.
