@@ -3,6 +3,7 @@
 // card code (02_Notes_Card.js) and the old new-note box (06_Add_Edit_Button.js) as they were.
 // - Redraws when notes change, or when the navbar's layout / folder / search change.
 // - The navbar's graph button switches between cards and graph (setGraphMode).
+// - Cards can be dragged to a new place in their folder (notes_card_drag.js).
 
 import { NotesState, onNotesChange } from '../Notes_Data/notes_state.js';
 import { onCardViewChange } from '../Navbar/view_toggle.js';
@@ -10,6 +11,7 @@ import { onGroupChange } from '../Navbar/group_filter.js';
 import { onSearchChange } from '../Navbar/search_bar.js';
 import { GetNotesCardsContainerHTML, RenderNotesGrid } from './02_Notes_Card.js';
 import { GetNoteModalHTML, InitNoteModal, OpenNoteModal } from './06_Add_Edit_Button.js';
+import { enableNoteCardDrag } from './notes_card_drag.js';
 import { createGraphPage } from '../../Graph_View/graph_page.js';
 
 const CARDS_CSS = `
@@ -51,6 +53,7 @@ function cardsRender() {
     container = cardsArea.querySelector('#notes-cards-container');
   }
   RenderNotesGrid(container, NotesState);
+  enableNoteCardDrag(container);
 }
 
 export function isGraphMode() {

@@ -6,6 +6,7 @@
 // - Helpers to add, change and delete notes.
 // - Counts unsaved changes (for the Save button later): each changed, added or
 //   removed block counts 1, and each note whose title/folder/tags/settings changed counts 1.
+//   A new order of the notes (cards dragged) counts 1.
 // - Other files can listen for changes with onNotesChange(fn).
 
 import { newNotesFile, newNote, normalizeNotesFile, normalizeNote } from './notes_format.js';
@@ -16,6 +17,7 @@ window.NotesState = NotesState;
 const stateListeners = new Set();
 let stateBaselineBlocks = new Map(); // blockId -> { noteId, fp }
 let stateBaselineNotes = new Map();  // noteId  -> fingerprint of everything except blocks
+let stateBaselineOrder = [];         // note ids in their saved order
 
 // ---------- change listeners ----------
 
@@ -49,6 +51,7 @@ function stateNoteFp(note) {
 function stateCaptureBaseline() {
   stateBaselineBlocks = new Map();
   stateBaselineNotes = new Map();
+  stateBaselineOrder = NotesState.notes.map(n => n.id);
   NotesState.notes.forEach((note) => {
     stateBaselineNotes.set(note.id, stateNoteFp(note));
     note.blocks.forEach((b) => {
@@ -132,6 +135,12 @@ export function GetNotesUnsavedChangesCount() {
 
   stateBaselineBlocks.forEach((_, id) => { if (!seenBlocks.has(id)) count++; });                     // removed blocks
   stateBaselineNotes.forEach((_, id) => { if (!NotesState.notes.some(n => n.id === id)) count++; }); // removed notes
+
+  // notes put in a new order (only notes that are in both the saved and the current list)
+  const nowIds = NotesState.notes.map(n => n.id);
+  const nowKept = nowIds.filter(id => stateBaselineNotes.has(id)).join('|');
+  const savedKept = stateBaselineOrder.filter(id => nowIds.includes(id)).join('|');
+  if (nowKept !== savedKept) count++;
   return count;
 }
 window.GetNotesUnsavedChangesCount = GetNotesUnsavedChangesCount;

@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- Note cards can be dragged (mouse) to a new place inside their folder, like bookmarks: other cards slide aside, the order is kept and Save lights up (a new order now counts as 1 unsaved change). Cards can't be dragged into another folder; with a search on, hidden notes keep their places. New file `src/Notes_Card/notes_card_drag.js`. Tested at 3 sizes.
 - New-note and new-bookmark boxes now open empty: no grey hints, no pre-filled "General" folder, no pre-filled bookmark group. An empty folder still saves as "General". The edit boxes still show the saved values. The logo box still fills itself in after a link is typed. Tested at 3 sizes; one-file build OK.
 - Note cards working (old code via `src/Notes_Card/notes_bridge.js`): cards by folder, grid/list, folder filter, search, "+" new-note box, edit box, tick + delete. Knowledge graph copied to `/Graph_View/` and opened by the navbar graph button. Card "⋯" and opening a note say "coming later"; descriptions show math as plain text for now. Library button still dimmed. Tested; one-file build OK.
 - Pasted the old note cards, new-note box, delete/selection, note menu and helpers into `src/Notes_Card/` (unchanged, not wired). Wrote a handoff in `CLAUDE.md` for the next session.

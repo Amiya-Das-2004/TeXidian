@@ -52,6 +52,7 @@ TeXidian/
     ├── Notes_Card/       ← note cards + new-note box (old code, wired in through a bridge)
     │   ├── notes_cards.js       ← NEW: the page area — cards or graph; redraws on changes; createNotesArea(), openNewNoteBox(), setGraphMode()
     │   ├── notes_bridge.js      ← NEW: old names → our navbar (view, folder, search), FilterNotesByQuery, plain-text formatRichTextWithMath stand-in, "editor coming" message
+    │   ├── notes_card_drag.js   ← NEW: drag cards (mouse) to a new place in their folder; enableNoteCardDrag(container)
     │   ├── 02_Notes_Card.js     ← old cards (only imports changed)
     │   ├── 06_Add_Edit_Button.js ← old new-note / edit-note box (imports changed; OnModalUpdate → OnNoteModalUpdate)
     │   ├── 05_Delete_Button.js  ← old selection + delete (import changed; uses the navbar button id notes-delete-btn)
