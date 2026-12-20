@@ -31,8 +31,7 @@ TeXidian/
 │   │   ├── floating_toolbar.js ← bottom dock: Back, Side panel, Reading/Editing, (Macros, Font, Size, Library, PDF, Numbering dimmed), ?
 │   │   └── shortcuts_help.js   ← the "?" pop-up: typing shortcuts + moving keys
 │   └── Side_Panel/
-│       ├── side_panel.js        ← left drawer: note title, Outline (empty for now); resizable 260–600 px; open/close/toggleSidePanel(), setSidePanelNote(note)
-│       └── side_panel_button.js ← round button top-left of the note page (moves to the panel edge when open)
+│       └── side_panel.js        ← left drawer: note title, Outline (empty for now); resizable 260–600 px; open/close/toggleSidePanel(), setSidePanelNote(note)
 └── src/                  ← all app code (modules)
     ├── main.js           ← start file: header + page, loading page, safety copy
     ├── loading_screen.js ← loading page: page icon with a feather pen writing + shimmering text

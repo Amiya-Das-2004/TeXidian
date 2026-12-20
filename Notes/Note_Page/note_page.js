@@ -4,14 +4,13 @@
 // the blocks come in step 4). The page scrolls on its own, with its scrollbar on the right.
 // The header slides away while scrolling down and has a collapse button (header_hide.js).
 // Going back to the cards: the logo, or the browser's back button (note_route.js).
-// The side panel (left) opens with the round button at the top-left (/Notes/Side_Panel/).
-// The floating toolbar sits at the bottom (/Notes/Floating_Toolbar/).
+// The floating toolbar sits at the bottom (/Notes/Floating_Toolbar/); its side panel button
+// opens the side panel on the left (/Notes/Side_Panel/).
 
 import { onNotesChange, getNote } from '../../src/Notes_Data/notes_state.js';
 import { icon } from '../../src/Common/icons.js';
 import { startHeaderHide, stopHeaderHide } from './header_hide.js';
 import { setSidePanelNote, closeSidePanel } from '../Side_Panel/side_panel.js';
-import { getSidePanelButton } from '../Side_Panel/side_panel_button.js';
 import { getFloatingToolbar } from '../Floating_Toolbar/floating_toolbar.js';
 import { restoreReadingMode } from './reading_mode.js';
 
@@ -35,7 +34,7 @@ const PAGE_CSS = `
 
   .note-page-inner {
     max-width: 860px; margin: 0 auto;
-    padding: 60px clamp(16px, 4vw, 48px) 140px; /* room above the title for the side panel button */
+    padding: 36px clamp(16px, 4vw, 48px) 140px;
   }
   .note-page-title {
     margin: 0; font-size: clamp(24px, 4vw, 34px); font-weight: 800; line-height: 1.2;
@@ -116,7 +115,6 @@ export function openNotePage(note) {
   pageEl.hidden = false;
   document.body.classList.add('note-open');
   setSidePanelNote(note);
-  document.body.appendChild(getSidePanelButton());
   document.body.appendChild(getFloatingToolbar());
   restoreReadingMode();
   if (another) pageEl.scrollTop = 0;
@@ -130,7 +128,6 @@ export function closeNotePage() {
   pageNoteId = '';
   document.body.classList.remove('note-open');
   closeSidePanel();
-  getSidePanelButton().remove();
   getFloatingToolbar().remove();
   document.body.classList.remove('note-reading'); // the cards page has no reading mode
   stopHeaderHide();

@@ -5,7 +5,8 @@
 // - Width: 300 px at first; drag its right edge to make it 260–600 px wide (remembered);
 //   double-click the edge to go back to 300. On phones it is never wider than the screen
 //   minus a strip, so there is always somewhere to tap to close it.
-// - Closes with a click outside it, Esc, or the side panel button again.
+// - Opens and closes with the floating toolbar's side panel button; a click outside it or Esc
+//   closes it too.
 
 const SIDE_WIDTH_KEY = 'texidian_side_panel_width';
 const SIDE_WIDTH = { start: 300, min: 260, max: 600 };
