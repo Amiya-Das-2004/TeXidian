@@ -177,6 +177,8 @@ function formatMergeNoteMacros(file) {
 // untouched here; the Library step will move them into Library.json.
 export function normalizeNotesFile(parsed) {
   if (!formatIsObject(parsed)) return null;
+  // The old app's combined file keeps the notes under "NotesData" (and bookmarks under "Bookmarks")
+  if (formatIsObject(parsed.NotesData) && !Array.isArray(parsed.notes)) parsed = parsed.NotesData;
 
   const notes = Array.isArray(parsed.notes) ? parsed.notes.map(normalizeNote) : [];
   const file = {

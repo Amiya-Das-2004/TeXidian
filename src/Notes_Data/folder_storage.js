@@ -7,6 +7,8 @@
 //   (notes, library, customization); Save writes to the linked notes file.
 // - The folder holds Notes*.json, Library.json, Customization.json, Bookmarks.json.
 //   Reading and writing any of them goes through readJsonFile / writeJsonFile.
+// - The old app's combined file (notes + bookmarks + more in one .json) can be read, but is
+//   never written: its notes go to Notes.json and its bookmarks to Bookmarks.json (kept separate).
 // - Works in Chrome and Edge (computer). Other browsers (Firefox, Safari, phones)
 //   can't do this: there, use openJsonByUpload and downloadJson instead.
 
@@ -115,8 +117,28 @@ export async function readJsonFile(dir, name) {
   }
 }
 
+// The old app's combined file: notes, bookmarks and other tabs in one .json
+export function isOldCombinedFile(parsed) {
+  const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  return isObj(parsed) && ['NotesData', 'Bookmarks', 'LandingPageData', 'ProfessorsData', 'RDData'].some(k => isObj(parsed[k]));
+}
+
+// A file name that isn't used yet: preferred, else e.g. "Notes-from-Old.json", "Notes-from-Old-2.json"
+export function freeFileName(files, preferred, fromName) {
+  if (!files.includes(preferred)) return preferred;
+  const base = `${preferred.replace(/\.json$/i, '')}-from-${String(fromName).replace(/\.json$/i, '')}`;
+  let name = `${base}.json`;
+  for (let n = 2; files.includes(name); n++) name = `${base}-${n}.json`;
+  return name;
+}
+
 // Write data (an object) to a JSON file, creating it if needed.
+// Never writes over an old combined file (so its other parts can't be lost).
 export async function writeJsonFile(dir, name, data) {
+  const before = await readJsonFile(dir, name);
+  let combined = false;
+  try { combined = Boolean(before) && isOldCombinedFile(JSON.parse(before)); } catch (_) { combined = false; }
+  if (combined) throw new Error(`${name} is an old file with notes and bookmarks together. TeXidian only reads it; choose another file to save in.`);
   const handle = await dir.getFileHandle(name, { create: true });
   const writable = await handle.createWritable();
   await writable.write(JSON.stringify(data, null, 2));
@@ -132,6 +154,22 @@ export async function openNotesFile(dir, name) {
   const result = parseNotesText(text);
   if (!result.ok) throw new Error(`${name}: ${result.error}`);
   loadNotes(result.file);
+}
+
+// Open the notes file `name` to be the linked notes file. Returns the name to link:
+// the same name, or (for an old combined file) a separate notes file that now holds its notes.
+async function storageOpenNotes(dir, name) {
+  const text = await readJsonFile(dir, name);
+  let parsed = null;
+  try { parsed = JSON.parse(text); } catch (_) { parsed = null; }
+  if (!isOldCombinedFile(parsed)) {
+    await openNotesFile(dir, name);
+    return name;
+  }
+  await openNotesFile(dir, name); // reads its "NotesData" part
+  const separate = freeFileName(await listJsonFiles(dir), 'Notes.json', name);
+  await saveNotesFile(dir, separate);
+  return separate;
 }
 
 // Save the open notes into a file in the folder.
@@ -226,7 +264,7 @@ export async function connectFolder() {
 
   if (files.includes(links.notes)) {
     if (!storageOkToReplace(links.notes)) return false;
-    await openNotesFile(dir, links.notes);
+    links.notes = await storageOpenNotes(dir, links.notes);
   }
   storageFolder = dir;
   storageLinks = links;
@@ -240,13 +278,17 @@ export async function connectFolder() {
 export async function linkFile(role, name) {
   if (!storageFolder) throw new Error('No folder is connected.');
   if (!STORAGE_ROLES.includes(role)) throw new Error(`Unknown file role: ${role}`);
-  const fileName = /\.json$/i.test(name) ? name : `${name}.json`;
+  let fileName = /\.json$/i.test(name) ? name : `${name}.json`;
 
   if (role === 'notes') {
     if (!storageOkToReplace(fileName)) return false;
     const exists = (await listJsonFiles(storageFolder)).includes(fileName);
-    if (exists) await openNotesFile(storageFolder, fileName);
-    else loadNotes(null); // new, empty notes file; it is written on the next Save
+    if (exists) {
+      fileName = await storageOpenNotes(storageFolder, fileName);
+    } else {
+      loadNotes(null);                            // a new, empty notes file…
+      await saveNotesFile(storageFolder, fileName); // …made in the folder right away
+    }
   }
   storageLinks = { ...storageLinks, [role]: fileName };
   storageChanged();

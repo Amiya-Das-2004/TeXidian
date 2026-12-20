@@ -26,7 +26,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [x] Navbar look + layout switch, folder filter, search (`src/Navbar/`); other buttons dimmed
 - [x] Bookmarks side panel: old Bookmarks code in `/Bookmark/`, opened from the navbar; saved with the one Save button
 - [x] Bookmark card menu: right-click (laptop) / press and hold (phone, tablet)
-- [ ] Drag to rearrange on phones/tablets (bookmarks + groups; old code uses mouse drag only)
+- [ ] Check drag on real phones/tablets (bookmarks, note cards, folder tiles)
 - [ ] Google Drive (the Connect menu's first choice when hosted)
 - [ ] `Notes*.json` · `Library.json` · `Customization.json` · `Bookmarks.json`
 - [ ] Export / import
@@ -37,7 +37,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [x] New-note and new-bookmark boxes open empty (no grey hints, nothing pre-filled)
 - [x] Drag note cards to rearrange within a folder (mouse, like bookmarks)
 - [x] Folder list like the bookmark group list: tiles, search, columns, drag folders to rearrange
-- [ ] Dragging on touch screens (note cards, folders, bookmarks)
+- [x] Note cards can be dragged on touch screens (like bookmark cards)
 - [x] Note card menu ("⋯", right-click, press and hold): Export HTML/PDF (dimmed), Copy note, Duplicate; Paste in the "+" box
 - [ ] Export as HTML / PDF (needs the note editor to draw the note)
 - [ ] New, rename, delete note

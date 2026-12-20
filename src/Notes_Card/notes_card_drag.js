@@ -1,7 +1,7 @@
 // notes_card_drag.js — drag note cards to rearrange them inside their folder.
 // Works like the bookmark cards (Bookmark/04_Bookmark_Cards.js): while you drag, the other
 // cards slide out of the way; when you let go, the new order is kept (and Save lights up).
-// - Mouse only for now (browser drag and drop). Touch comes in a later step.
+// - Mouse, and touch screens whose browser supports drag and drop (like bookmark cards).
 // - Only inside one folder: a card can't be dragged into another folder.
 // - With a search active, only the cards shown move; hidden notes keep their places.
 
@@ -77,10 +77,10 @@ export function enableNoteCardDrag(container) {
   if (container.dataset.cardDrag) return; // the listeners below are added once per container
   container.dataset.cardDrag = '1';
 
-  // A card becomes draggable when the mouse presses it (so cards redrawn by the old code,
-  // e.g. after ticking one, work too). Touch screens don't start a drag here.
+  // A card becomes draggable when it is pressed (mouse or finger), so cards redrawn by the
+  // old code (e.g. after ticking one) work too. On touch screens the browser starts the drag
+  // after a press and hold, the same as bookmark cards.
   container.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse') return;
     const card = e.target.closest && e.target.closest('.notes-grid > .note-card');
     if (card) card.draggable = true;
   });

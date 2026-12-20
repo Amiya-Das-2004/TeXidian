@@ -20,7 +20,7 @@ TeXidian/
 │   ├── Bookmarks.js         ← REWRITTEN start file: draws bar + cards + box into the panel
 │   ├── bookmarks_panel.js   ← NEW: the right side panel; 3–5 cards per row by panel width
 │   ├── bookmark_context_menu.js ← NEW: card menu (right-click / press and hold); uses src/Common/popup_menu.js
-│   └── bookmarks_storage.js ← NEW: load/save the linked Bookmarks file; HTML data
+│   └── bookmarks_storage.js ← NEW: load/save the linked Bookmarks file; HTML data; linkBookmarksFile(name); reads old combined files
 └── src/                  ← all app code (modules)
     ├── main.js           ← start file: header + page, loading page, safety copy
     ├── loading_screen.js ← loading page: page icon with a feather pen writing + shimmering text
@@ -72,7 +72,7 @@ TeXidian/
         ├── notes_format.js   ← what a notes file looks like; fixes old/broken files
         ├── notes_state.js    ← the open notes (window.NotesState), add/change/delete, unsaved count
         ├── browser_backup.js ← safety copy of unsaved work in the browser tab
-        └── folder_storage.js ← the TeXidian folder: connect, linked files, read/write JSON, save
+        └── folder_storage.js ← the TeXidian folder: connect, linked files, read/write JSON, save; never writes an old combined file
 ```
 
 ## Files

@@ -87,3 +87,6 @@ Owner's choice: the notes "ALL ▾" folder list works like the bookmark group li
 
 ## 2026-12-20 — Note card menu
 Owner's order: Export as HTML, Export as PDF, Copy note, Duplicate. No Move (Edit does it). Export items stay dimmed until the note editor exists, because drawing a note needs it. Copy note = the whole note as JSON on the clipboard (with its pictures), pasted with a Paste button in the "+" box, so a note can be moved between notes files. One shared menu file (`src/Common/popup_menu.js`) for notes and bookmarks (rule: no copies of helpers).
+
+## 2026-12-20 — Notes and bookmarks stay in separate files
+Owner's choice. The old app's combined .json (NotesData, Bookmarks, LandingPageData…) is only read: linking it as the notes file loads its notes into `Notes.json` (or `Notes-from-<old name>.json` if Notes.json exists); as the bookmarks file, into `Bookmarks.json`. `writeJsonFile` refuses to write into such a file, so its other parts are never lost. A new notes or bookmarks file is created in the folder as soon as it is chosen, and starts empty.

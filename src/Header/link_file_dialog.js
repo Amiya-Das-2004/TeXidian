@@ -1,11 +1,12 @@
 // link_file_dialog.js — "which file should be used?" box, opened from the Connect menu.
 // Lists the .json files in the connected folder. Click one to link it, or type a
-// new name to start a new file. Used for the Notes file, Library.json, Customization.json
+// new name to start a new file (made in the folder right away). Used for the Notes file, Library.json, Customization.json
 // and Bookmarks.json.
 
 import { openDialog } from '../Common/dialog.js';
 import { showToast } from '../Common/toast.js';
 import { getConnection, listJsonFiles, linkFile } from '../Notes_Data/folder_storage.js';
+import { linkBookmarksFile } from '../../Bookmark/bookmarks_storage.js';
 
 const LINK_ROLES = {
   notes:         { title: 'Choose the notes file',          newName: 'Notes.json' },
@@ -39,9 +40,17 @@ function linkEscape(text) {
 
 async function linkChoose(role, name, close) {
   try {
-    if (await linkFile(role, name)) {
+    const done = role === 'bookmarks' ? await linkBookmarksFile(name) : await linkFile(role, name);
+    if (done) {
       close();
-      showToast(`Linked ${getConnection().links[role]}`);
+      const linked = getConnection().links[role];
+      const chosen = /\.json$/i.test(name) ? name : `${name}.json`;
+      if (linked !== chosen) {
+        // an old file with notes + bookmarks together: read, then kept in a separate file
+        showToast(`Read ${role} from ${chosen}. They are saved in ${linked} (${chosen} is not changed).`, 'ok', 6000);
+      } else {
+        showToast(`Linked ${linked}`);
+      }
     }
   } catch (e) {
     console.error(e);
