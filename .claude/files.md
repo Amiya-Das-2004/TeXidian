@@ -21,6 +21,11 @@ TeXidian/
 │   ├── bookmarks_panel.js   ← NEW: the right side panel; 3–5 cards per row by panel width
 │   ├── bookmark_context_menu.js ← NEW: card menu (right-click / press and hold); uses src/Common/popup_menu.js
 │   └── bookmarks_storage.js ← NEW: load/save the linked Bookmarks file; HTML data; linkBookmarksFile(name); reads old combined files
+├── Notes/                ← the note editor (built step by step, see plan.md Phase 4)
+│   └── Note_Page/
+│       ├── note_route.js    ← address #Notes?id=… → open the note page; back/logo → cards
+│       ├── note_page.js     ← the page: title, folder, tags, note space; own scrollbar; openNotePage(note), closeNotePage()
+│       └── header_hide.js   ← header slides away when scrolling down; collapse button + "show" tab
 └── src/                  ← all app code (modules)
     ├── main.js           ← start file: header + page, loading page, safety copy
     ├── loading_screen.js ← loading page: page icon with a feather pen writing + shimmering text
@@ -53,7 +58,7 @@ TeXidian/
     │   └── add_button.js      ← "+" new-note box                         [works]
     ├── Notes_Card/       ← note cards + new-note box (old code, wired in through a bridge)
     │   ├── notes_cards.js       ← NEW: the page area — cards or graph; redraws on changes; createNotesArea(), openNewNoteBox(), setGraphMode()
-    │   ├── notes_bridge.js      ← NEW: old names → our navbar (view, folder, search), FilterNotesByQuery, plain-text formatRichTextWithMath stand-in, "editor coming" message
+    │   ├── notes_bridge.js      ← NEW: old names → our navbar (view, folder, search), FilterNotesByQuery, plain-text formatRichTextWithMath stand-in
     │   ├── notes_card_drag.js   ← NEW: drag cards (mouse) to a new place in their folder; enableNoteCardDrag(container)
     │   ├── note_card_menu.js    ← NEW: card menu (⋯ / right-click / hold): Export HTML/PDF (dimmed), Copy note, Duplicate
     │   ├── note_copies.js       ← NEW: copy a whole note to the clipboard, paste it, duplicate it

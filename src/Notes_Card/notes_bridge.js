@@ -5,13 +5,12 @@
 // - OpenNoteActionsMenu: the card's "⋯" menu, now in note_card_menu.js (passed on from here).
 // - formatRichTextWithMath: the old math/markdown formatter (old Writing_Engine) isn't built
 //   yet; this stand-in shows the text safely as plain text (window.formatRichTextWithMath too).
-// - Opening a note (card click, graph click → #Notes?id=…): the editor isn't built yet, so a
-//   message says so and the address goes back.
+// - Opening a note (card click, graph click → #Notes?id=…) is handled by
+//   /Notes/Note_Page/note_route.js.
 
 import { getCardView } from '../Navbar/view_toggle.js';
 import { getActiveGroup } from '../Navbar/group_filter.js';
 import { getSearchQuery } from '../Navbar/search_bar.js';
-import { showToast } from '../Common/toast.js';
 export { OpenNoteActionsMenu } from './note_card_menu.js';
 
 // old names: 'Grid_Card_View' | 'List_Card_View'
@@ -50,14 +49,6 @@ export function FilterNotesByQuery(notes = [], query = null) {
     return titleMatch || folderMatch || tagsMatch || descMatch || flashcardMatch || contentMatch;
   });
 }
-
-// The old code opens a note by setting the address to #Notes?id=…
-window.addEventListener('hashchange', () => {
-  if (location.hash.startsWith('#Notes?id=')) {
-    showToast('The note editor is coming in a later step');
-    history.replaceState(null, '', location.pathname + location.search);
-  }
-});
 
 // Stand-in for the old formatter: plain, safe text (math rendering comes in the math step)
 export function formatRichTextWithMath(text) {

@@ -2,7 +2,7 @@
 // index.html (or a saved TeXidian.html) loads only this file. It sets up the look,
 // shows the loading page, loads notes kept inside the HTML, draws the app inside the
 // empty #root box, then hides the loading page.
-// Later it will load the other modules (navbar, note cards, editor …).
+// It also loads the note page (/Notes/), which opens when a note card is clicked.
 
 import { applyTheme } from './Theme/theme.js';
 import { showLoadingScreen, hideLoadingScreen } from './loading_screen.js';
@@ -12,6 +12,7 @@ import { loadEmbeddedNotes } from './Standalone/embedded_data.js';
 import { createHeader } from './Header/header.js';
 import { createNavbar } from './Navbar/navbar.js';
 import { createNotesArea } from './Notes_Card/notes_cards.js';
+import '../Notes/Note_Page/note_route.js';           // a note card opens the note page (#Notes?id=…)
 
 function startApp() {
   applyTheme();         // colours, fonts, light/dark

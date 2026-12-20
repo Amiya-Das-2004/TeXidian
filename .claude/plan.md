@@ -69,7 +69,7 @@ Backspace at the start of an empty line joins it to the line above.
 Pace (owner): slow and steady, one block at a time; each block is refined before the next.
 
 Order:
-- [ ] 1. Note page: click a card → the note opens (title, back, empty note space). Owner's details: the
+- [x] 1. Note page: click a card → the note opens (title, back, empty note space). Owner's details: the
       header hides itself while scrolling down (comes back scrolling up) and has a collapse button;
       the note has its own scrollbar on the right; clicking the logo goes back to the cards;
       the floating toolbar (step 3) also gets a back button. Notes page: the green navbar may scroll
