@@ -54,8 +54,10 @@ const PANEL_CSS = `
   }
   .bookmarks-panel-title svg { width: 22px; height: 22px; }
 
-  /* the old bookmark bar: fixed to the page → stuck to the top of the panel */
-  .bookmarks-panel .app-navbar { position: sticky; top: 0; left: auto; right: auto; z-index: 60; }
+  /* the old bookmark bar: fixed to the page → stays at the top of the panel while the bookmarks scroll.
+     Its wrapper is the one that sticks (the bar alone has no room to stick inside it). */
+  .bookmarks-panel .bm-navbar-mount { position: sticky; top: 0; z-index: 60; background: var(--bg); }
+  .bookmarks-panel .app-navbar { position: relative; top: 0; left: auto; right: auto; z-index: 60; }
   .bookmarks-panel .navbar-inner { max-width: none; }
   .bookmarks-panel .bm-main { padding: 16px 16px 40px; }
   /* edit / delete are in the card menu (right-click or press and hold), not on the card */
@@ -64,8 +66,8 @@ const PANEL_CSS = `
   /* the old "check links" button had no size on wide screens (showed as a thin line) */
   .bookmarks-panel .toolbar .icon-toolbar-btn { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
   .bookmarks-panel .toolbar .icon-toolbar-btn svg { width: 16px; height: 16px; }
-  /* group titles stick under the bookmark bar (not under the page header) */
-  .bookmarks-panel .section-title { top: var(--bm-navbar-height); }
+  /* group titles stick right under the bookmark bar (its real height is measured: --bm-navbar-height) */
+  .bookmarks-panel .section-title { top: var(--bm-navbar-height); margin-top: 0; box-shadow: 0 6px 8px -6px rgba(0, 0, 0, 0.25); }
 
   /* ---------- cards per row follow the PANEL width (min 3, max 5) ---------- */
   .bookmarks-panel .group-grid.view-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -131,11 +133,25 @@ function panelBuild() {
   });
 }
 
+// Keep --bm-navbar-height equal to the bar's real height (it differs on phones and laptops,
+// and the bar can be redrawn), so the group titles stop right under it.
+function panelWatchBarHeight() {
+  const update = () => {
+    const mount = panelEl.querySelector('.bm-navbar-mount');
+    if (mount && mount.offsetHeight) panelEl.style.setProperty('--bm-navbar-height', `${mount.offsetHeight}px`);
+  };
+  const watcher = new ResizeObserver(update);
+  const watchMount = () => { const m = panelEl.querySelector('.bm-navbar-mount'); if (m) watcher.observe(m); update(); };
+  watchMount();
+  new MutationObserver(watchMount).observe(panelEl.querySelector('.bookmarks-panel-body'), { childList: true });
+}
+
 export function openBookmarksPanel() {
   panelBuild();
   if (!panelStarted) {
     panelStarted = true;
     initBookmarksApp(panelEl.querySelector('.bookmarks-panel-body'));
+    panelWatchBarHeight();
   }
   panelEl.classList.add('is-open');
   panelBackdrop.classList.add('is-open');
