@@ -32,7 +32,9 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [ ] Export / import
 
 ## Phase 3 — Note cards
-- [~] Card list of notes + new-note box: old code pasted into `src/Notes_Card/`; adapt + wire next
+- [x] Note cards, new-note/edit box, select + delete, knowledge graph (old code wired in)
+- [ ] Library button (needs the BibTeX library step)
+- [ ] Note card menu (replace the old "⋯" with right-click / press and hold), drag to rearrange
 - [ ] Rearrange note cards and folders by dragging (like bookmarks), also on touch screens
 - [ ] Note card menu: right-click / press and hold (same as bookmarks)
 - [ ] New, rename, delete note

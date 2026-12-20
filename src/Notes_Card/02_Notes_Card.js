@@ -1,12 +1,11 @@
-import { SaveNotesState } from '../00_State.js';
-import { escapeHtml, toggleTaskInRawText, getNoteRawDescription, formatNoteProperties } from '../02_Utils.js';
-import { GetCurrentView } from './01_Navbar/01_Card_View_Toggle.js';
-import { GetActiveGroup } from './01_Navbar/02_Group_Filter.js';
-import { GetSearchQuery, FilterNotesByQuery } from './01_Navbar/03_Search_Bar.js';
-import { DeleteNoteById, GetSelectedNoteIds, ToggleNoteSelection } from './01_Navbar/05_Delete_Button.js';
-import { OpenNoteModal } from './01_Navbar/06_Add_Edit_Button.js';
-import { OpenNoteActionsMenu } from '../E_Note_Ops/05_Note_Menu.js';
-import { Icon } from '../04_Icons.js';
+// Old file from the Notes branch (A_Notes_Card_View/02_Notes_Card.js). TeXidian change:
+// only these import lines point to TeXidian's files (see notes_bridge.js).
+import { SaveNotesState } from '../Notes_Data/notes_state.js';
+import { escapeHtml, toggleTaskInRawText, getNoteRawDescription, formatNoteProperties } from './02_Utils.js';
+import { GetCurrentView, GetActiveGroup, GetSearchQuery, FilterNotesByQuery, OpenNoteActionsMenu } from './notes_bridge.js';
+import { DeleteNoteById, GetSelectedNoteIds, ToggleNoteSelection } from './05_Delete_Button.js';
+import { OpenNoteModal } from './06_Add_Edit_Button.js';
+import { Icon } from './04_Icons.js';
 
 // Returns complete stylesheet for cards container, group titles, card items, and empty state
 export function GetNotesCardsContainerStyles() {

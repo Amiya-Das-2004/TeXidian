@@ -36,23 +36,14 @@ with linked files, one Save for everything), navbar (layout switch, folder filte
 dimmed), notes data layer (`src/Notes_Data/`), one-file TeXidian.html save/export (`src/Standalone/`),
 bookmarks side panel with card menu (`/Bookmark/`).
 
-**Next step: note cards + new-note box.** The old code is already pasted, UNCHANGED, into
-`src/Notes_Card/` (not imported anywhere yet, so it does nothing). The job is to adapt it like the
-bookmarks were adapted, one file at a time, with the owner's OK:
-1. `02_Utils.js` → keep only the helpers the cards need (`escapeHtml`, `getNoteRawDescription`,
-   `formatNoteProperties`, `toggleTaskInRawText`, `getAvailableFolders`); `escapeHtml` may clash
-   with other files' names → rename or share from `src/Common/`.
-2. `02_Notes_Card.js` → the cards. Replace old imports with ours: `SaveNotesState` / `NotesState`
-   (`src/Notes_Data/notes_state.js`), `getCardView`, `getActiveGroup`, `getSearchQuery` and their
-   `on…Change` events (`src/Navbar/`), `icon()` (`src/Common/icons.js`; old used `Icon()`).
-   Search filtering: old `FilterNotesByQuery` lived in the old search bar file — bring it in.
-3. `06_Add_Edit_Button.js` → the new-note / edit-note box; wire the navbar "+" (`src/Navbar/add_button.js`).
-4. `05_Delete_Button.js` → selection + delete; wire `src/Navbar/delete_button.js`.
-5. `05_Note_Menu.js` → the old "⋯" note menu needs many old parts (duplicate/move/merge, share, PDF);
-   owner wants instead a right-click / press-and-hold menu like the bookmarks
-   (`Bookmark/bookmark_context_menu.js`), and drag to rearrange note cards and folders.
-6. `A_Notes_Card_View.js` → old page assembler; mostly replaced by `src/main.js` + our navbar.
-Show the cards in `src/main.js` (replace "Your notes will appear here.").
+**Done in the last session:** note cards, new-note/edit box, delete, knowledge graph (see progress.md).
+**Next steps (ask the owner which first):**
+- Note card menu: replace the old "⋯" (now says "coming soon") with right-click / press-and-hold like
+  `Bookmark/bookmark_context_menu.js`; drag to rearrange note cards and folders (also on touch).
+- Library (BibTeX) so the navbar's Library button works (old `03_Library.js`, `K_References/`, `J_Paper_PDFs/`).
+- Note editor (old `B_Editor_View/` — the biggest part): opening a note currently shows "coming later"
+  (`src/Notes_Card/notes_bridge.js`).
+- Math rendering (KaTeX, offline): `formatRichTextWithMath` is a plain-text stand-in in notes_bridge.js.
 
 **Owner's working rules (short):** see `rules.md`. Go slowly, explain in plain words, wait for OK.
 Keep chat replies short; details go in this folder. **Push only when the owner says "push"**

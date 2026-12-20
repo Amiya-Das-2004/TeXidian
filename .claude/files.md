@@ -8,6 +8,9 @@ TeXidian/
 ├── README.md             ← for visitors
 ├── .gitignore            ← keeps images (test screenshots) out of the repo
 ├── .claude/              ← project memory (this folder)
+├── Graph_View/           ← knowledge graph (old C_Graph_View, only imports changed)
+│   ├── Graph_Data.js, Graph_Physics.js, Graph_View.js ← old
+│   └── graph_page.js        ← NEW: createGraphPage(); styles for the old Tailwind class names
 ├── Bookmark/             ← the old Bookmarks tab, copied from the Notes branch, shown in a side panel
 │   ├── 00_State.js          ← bookmarks in memory (window.BookmarkState); ADAPTED: reads BookmarksData, ApplyBookmarksData(), loads once
 │   ├── 02_Navbar.js         ← the red bookmark bar (old, unchanged except: its height goes on the panel)
@@ -41,18 +44,19 @@ TeXidian/
     │   ├── view_toggle.js     ← grid / list layout (remembered)          [works]
     │   ├── group_filter.js    ← "ALL ▾" folder list with note counts      [works]
     │   ├── search_bar.js      ← search box, 180 ms wait, Esc clears       [works]
-    │   ├── graph_button.js    ← knowledge graph                          [dimmed]
-    │   ├── delete_button.js   ← delete selected notes                    [dimmed]
+    │   ├── graph_button.js    ← cards ⇄ knowledge graph                  [works]
+    │   ├── delete_button.js   ← delete ticked note cards (red + count)   [works]
     │   ├── library_button.js  ← BibTeX library                           [dimmed]
     │   ├── bookmarks_button.js ← opens/closes the bookmarks side panel   [works]
-    │   └── add_button.js      ← "+" new note                             [dimmed]
-    ├── Notes_Card/       ← OLD code pasted unchanged from the Notes branch — NOT wired in yet
-    │   ├── A_Notes_Card_View.js ← old: card page assembler
-    │   ├── 02_Notes_Card.js     ← old: note cards (grid/list, tags, description, task boxes)
-    │   ├── 06_Add_Edit_Button.js ← old: new-note / edit-note box (title, folder, tags, properties)
-    │   ├── 05_Delete_Button.js  ← old: card selection + delete
-    │   ├── 05_Note_Menu.js      ← old: "⋯" note menu (needs old parts we don't have yet)
-    │   └── 02_Utils.js          ← old: helpers the cards use
+    │   └── add_button.js      ← "+" new-note box                         [works]
+    ├── Notes_Card/       ← note cards + new-note box (old code, wired in through a bridge)
+    │   ├── notes_cards.js       ← NEW: the page area — cards or graph; redraws on changes; createNotesArea(), openNewNoteBox(), setGraphMode()
+    │   ├── notes_bridge.js      ← NEW: old names → our navbar (view, folder, search), FilterNotesByQuery, plain-text formatRichTextWithMath stand-in, "editor coming" message
+    │   ├── 02_Notes_Card.js     ← old cards (only imports changed)
+    │   ├── 06_Add_Edit_Button.js ← old new-note / edit-note box (imports changed; OnModalUpdate → OnNoteModalUpdate)
+    │   ├── 05_Delete_Button.js  ← old selection + delete (import changed; uses the navbar button id notes-delete-btn)
+    │   ├── 02_Utils.js          ← old helpers (import added)
+    │   └── 04_Icons.js          ← old icon set Icon(name, {size}) (ICON_PATHS → NOTE_ICON_PATHS)
     ├── Standalone/       ← the one-file TeXidian.html (app + data inside)
     │   ├── embedded_data.js   ← the 4 data sections inside the HTML; loads notes on start
     │   ├── build_standalone.js ← builds TeXidian.html: follows imports from main.js, joins all files
@@ -103,4 +107,4 @@ TeXidian/
 | `Bookmark/bookmarks_panel.js` | `openBookmarksPanel()`, `closeBookmarksPanel()`, `toggleBookmarksPanel()`, `isBookmarksPanelOpen()`, `onBookmarksPanelChange(fn)`. Panel: right side, under header + navbar, width min(780 px, screen − 40 px), layers 90/95; title "Bookmarks"; container queries: 3 cols (<560 px), 4, 5 (≥700 px). Esc / click outside closes. | Bookmarks.js |
 | `Bookmark/bookmark_context_menu.js` | `attachBookmarkContextMenu(container, { getBookmark, onEdit, onDelete })`: menu on right-click, or press and hold 0.5 s on touch; Open in new tab · Copy link · Edit · Delete. Shift + right-click = browser's own menu. Layer 150. | src/Common/icons, toast |
 | `Bookmark/bookmarks_storage.js` | `getBookmarksData()`, `markBookmarksSaved()`, `saveBookmarksToConnectedFolder()`; loads the linked bookmarks file on connect/link; warns before closing with unsaved bookmarks. | 00_State, src/Notes_Data/folder_storage |
-| `src/Notes_Card/*` | OLD code from `Notes:03_Notes/A_Notes_Card_View/` (+ `02_Utils.js`, `E_Note_Ops/05_Note_Menu.js`), pasted unchanged. Its imports point to old paths, so nothing imports it yet. See CLAUDE.md "Next step". | (old paths) |
+| `src/Notes_Card/*` | (see tree) Old code from `Notes:03_Notes/A_Notes_Card_View/` (+ `02_Utils.js`, `E_Note_Ops/05_Note_Menu.js`), pasted unchanged. Its imports point to old paths, so nothing imports it yet. See CLAUDE.md "Next step". | (old paths) |

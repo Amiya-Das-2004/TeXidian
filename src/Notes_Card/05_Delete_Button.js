@@ -1,4 +1,7 @@
-import { NotesState, SaveNotesState } from '../../00_State.js';
+// Old file from the Notes branch (A_Notes_Card_View/01_Navbar/05_Delete_Button.js): card
+// selection + delete. TeXidian change: the import line. Its own button HTML is not used —
+// the navbar's delete button (src/Navbar/delete_button.js) has the same id, notes-delete-btn.
+import { NotesState, SaveNotesState } from '../Notes_Data/notes_state.js';
 
 let SelectedNoteIds = new Set();
 

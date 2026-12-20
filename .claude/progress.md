@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-20
+- Note cards working (old code via `src/Notes_Card/notes_bridge.js`): cards by folder, grid/list, folder filter, search, "+" new-note box, edit box, tick + delete. Knowledge graph copied to `/Graph_View/` and opened by the navbar graph button. Card "⋯" and opening a note say "coming later"; descriptions show math as plain text for now. Library button still dimmed. Tested; one-file build OK.
 - Pasted the old note cards, new-note box, delete/selection, note menu and helpers into `src/Notes_Card/` (unchanged, not wired). Wrote a handoff in `CLAUDE.md` for the next session.
 - Bookmark menu: removed "Open all in this group". Shift + right-click now shows the browser's own menu (Chrome: "Open link in new tab in group"), since pages can't use tab groups.
 - Bookmark cards: the edit/delete buttons on each card are hidden; a menu opens on right-click (laptop) or press and hold (phone/tablet): Open in new tab, Open all in this group, Copy link, Edit, Delete. Fixed: a quick second right-click was ignored. Tested with mouse and touch.

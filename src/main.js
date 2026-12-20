@@ -11,6 +11,7 @@ import { startBrowserBackup } from './Notes_Data/browser_backup.js';
 import { loadEmbeddedNotes } from './Standalone/embedded_data.js';
 import { createHeader } from './Header/header.js';
 import { createNavbar } from './Navbar/navbar.js';
+import { createNotesArea } from './Notes_Card/notes_cards.js';
 
 function startApp() {
   applyTheme();         // colours, fonts, light/dark
@@ -23,9 +24,9 @@ function startApp() {
 
   root.innerHTML = `
     <main style="padding: calc(var(--header-height) + var(--navbar-height) + 24px) clamp(12px, 3vw, 36px) 40px;">
-      <p class="muted">Your notes will appear here.</p>
     </main>
   `;
+  root.querySelector('main').appendChild(createNotesArea()); // note cards (or the graph)
   root.prepend(createHeader(), createNavbar());
 
   hideLoadingScreen(); // app is ready

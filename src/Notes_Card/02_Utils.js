@@ -1,3 +1,5 @@
+// Old file from the Notes branch (02_Utils.js). TeXidian change: the import line below.
+import { formatRichTextWithMath } from './notes_bridge.js';
 /**
  * 03_Notes/02_Utils.js
  * Universal utilities for 03_Notes:

@@ -1,9 +1,11 @@
-import { NotesState, SaveNotesState } from '../../00_State.js';
-import { escapeHtml, getAvailableFolders } from '../../02_Utils.js';
-import { Icon } from '../../04_Icons.js';
+// Old file from the Notes branch (A_Notes_Card_View/01_Navbar/06_Add_Edit_Button.js): the
+// new-note / edit-note box. TeXidian change: only the import lines.
+import { NotesState, SaveNotesState } from '../Notes_Data/notes_state.js';
+import { escapeHtml, getAvailableFolders } from './02_Utils.js';
+import { Icon } from './04_Icons.js';
 
 let EditingNoteId = null;
-let OnModalUpdate = null;
+let OnNoteModalUpdate = null;
 let ModalProperties = [];
 
 // Property types (Obsidian-style). 'automatic' infers number/checkbox/date on save.
@@ -711,11 +713,11 @@ function saveNoteFromModal() {
 
   SaveNotesState();
   CloseNoteModal();
-  if (OnModalUpdate) OnModalUpdate();
+  if (OnNoteModalUpdate) OnNoteModalUpdate();
 }
 
 export function InitNoteModal(onUpdate) {
-  OnModalUpdate = onUpdate;
+  OnNoteModalUpdate = onUpdate;
   if (NoteModalDelegated) return;
   NoteModalDelegated = true;
 
