@@ -308,6 +308,32 @@ const edContext = {
     edRestructure(fresh, 'start');
   },
 
+  // Pasted Markdown / LaTeX split into pieces (paste_split.js) replacing raw[start…end] of a text block:
+  // the text before the cursor joins the first piece, the text after joins the last (or follows it)
+  pasteBlocks(block, start, end, pieces) {
+    edBefore();
+    edEnsureInNote(block);
+    const raw = String(block.content || '');
+    const before = raw.slice(0, start);
+    const after = raw.slice(end);
+    const made = pieces.map((p) => (p.type === 'heading' ? { id: makeBlockId(), type: 'heading', level: `h${p.level}`, title: p.title }
+      : p.type === 'equation' ? { id: makeBlockId(), type: 'equation', tex: p.tex }
+        : { id: makeBlockId(), type: 'text', content: p.content }));
+    const out = [];
+    if (made[0].type === 'text') made[0].content = before + made[0].content;
+    else if (before.trim()) out.push(edNewText(before.replace(/\n$/, '')));
+    out.push(...made);
+    const last = made[made.length - 1];
+    let focus = last;
+    let where = 'end';
+    if (last.type === 'text') { where = last.content.length; last.content += after; }
+    else { focus = edNewText(after.replace(/^\n/, '')); where = 'start'; out.push(focus); }
+    block.content = out[0].type === 'text' ? out[0].content : block.content;
+    if (out[0].type === 'text') out[0] = Object.assign(block, { content: out[0].content }); // keep the block's id
+    edNote.blocks.splice(edNote.blocks.indexOf(block), 1, ...out);
+    edRestructure(focus === made[0] && out[0] === block ? block : focus, where);
+  },
+
   // "+ Add block" in the gap before block number `index`: the picker row opens in that gap
   openMenuAt(index, gapEl) {
     const picker = createBlockPicker({ onPick: (fresh) => {

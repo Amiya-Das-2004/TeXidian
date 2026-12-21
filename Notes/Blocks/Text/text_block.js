@@ -16,11 +16,13 @@
 //   "//" = the block picker row (pick a block; it goes in here and the text splits around it)
 //   "$" = "$|$" inline maths ready · "\" (outside maths) = "$\|$" · "$" again in an empty "$$" = an
 //   equation block (the text splits around it) · "$" just before a closing "$" steps over it
-// Paste puts in plain text only. A task's checkbox ("- [ ] ") can be clicked to tick it.
+// Paste puts in plain text; pasted Markdown / LaTeX with headings or equations is split into blocks
+// (Writing_Engine/paste_split.js). A task's checkbox ("- [ ] ") can be clicked to tick it.
 
 import { readLines, getSelectionOffsets, setCaret, caretOnEdgeRow } from '../../Writing_Engine/caret.js';
 import { showToast } from '../../../src/Common/toast.js';
-import { formatLine, lineShape, inlineSpanAt, numberLabel } from '../../Writing_Engine/inline_format.js';
+import { splitPastedText } from '../../Writing_Engine/paste_split.js';
+import { formatLine, formatCodeLine, lineShape, inlineSpanAt, numberLabel } from '../../Writing_Engine/inline_format.js';
 import { formatForKey, toggleFormat, toggleLineFormat, FORMAT_TOOLS } from '../../Writing_Engine/format_keys.js';
 
 export const TEXT_CSS = `
@@ -34,15 +36,15 @@ export const TEXT_CSS = `
 
 // ---------- drawing ----------
 
-// One line: raw (the cursor's line) or formatted (the others)
-function textLineEl(line, raw) {
+// One line: raw (the cursor's line) or formatted (the others). code = inside ``` fences: shown as typed
+function textLineEl(line, raw, code = false) {
   const div = document.createElement('div');
   div.className = 'blk-line';
   if (raw) {
     if (line) div.textContent = line; else div.appendChild(document.createElement('br'));
     return div;
   }
-  const f = formatLine(line);
+  const f = code ? formatCodeLine(line) : formatLine(line);
   div.classList.add('is-fmt', ...f.classes);
   div.dataset.raw = line;
   if (f.level) div.style.setProperty('--lvl', f.level);
@@ -50,9 +52,23 @@ function textLineEl(line, raw) {
   return div;
 }
 
+// Which lines are inside ``` fences (the fence lines too)
+function textCodeLines(lines) {
+  const inCode = [];
+  let open = false;
+  lines.forEach((l, i) => {
+    const fence = l.trim().startsWith('```');
+    inCode[i] = open || fence;
+    if (fence) open = !open;
+  });
+  return inCode;
+}
+
 function textDrawLines(el, raw, active) {
   el.innerHTML = '';
-  String(raw).split('\n').forEach((line, i) => el.appendChild(textLineEl(line, active.has(i))));
+  const lines = String(raw).split('\n');
+  const code = textCodeLines(lines);
+  lines.forEach((line, i) => el.appendChild(textLineEl(line, active.has(i), code[i])));
 }
 
 // Is the block still made only of our .blk-line rows (raw rows: text, or one <br>)?
@@ -147,8 +163,9 @@ export function renderTextBlock(block, ctx) {
     if (el.children.length !== lines.length) {
       textDrawLines(el, raw, want);
     } else {
+      const code = textCodeLines(lines);
       lines.forEach((line, i) => {
-        if (want.has(i) !== active.has(i)) el.replaceChild(textLineEl(line, want.has(i)), el.children[i]);
+        if (want.has(i) !== active.has(i)) el.replaceChild(textLineEl(line, want.has(i), code[i]), el.children[i]);
       });
     }
     active = want;
@@ -314,7 +331,10 @@ export function renderTextBlock(block, ctx) {
     const raw = String(block.content || '');
     const text = ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\r\n?/g, '\n');
     const at = sel || { start: raw.length, end: raw.length };
-    apply(raw.slice(0, at.start) + text + raw.slice(at.end), at.start + text.length);
+    const pieces = splitPastedText(text);
+    if (pieces.length > 1 || pieces[0].type !== 'text') { ctx.pasteBlocks(block, at.start, at.end, pieces); return; }
+    const plain = pieces[0].content;
+    apply(raw.slice(0, at.start) + plain + raw.slice(at.end), at.start + plain.length);
   });
 
   return el;

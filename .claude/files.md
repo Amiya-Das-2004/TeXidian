@@ -44,6 +44,7 @@ TeXidian/
 │   │   ├── inline_format.js ← formatInline(text, base), formatLine(line), lineShape(line); FORMAT_CSS
 │   │   ├── code_editor.js   ← createCodeEditor({value, label, highlight, onInput, onKeyDown}): textarea + coloured copy + line numbers, grows
 │   │   ├── Highlight/latex.js ← highlightLatex(text), LATEX_HIGHLIGHT_CSS (to be changeable in Customization)
+│   │   ├── paste_split.js   ← splitPastedText(text): pasted Markdown / LaTeX → text / heading / equation pieces
 │   │   ├── note_history.js  ← createNoteHistory(): undo / redo lists (block_editor records: typing bursts + block changes)
 │   │   ├── format_keys.js   ← FORMAT_KEYS table (Ctrl+B/I/U, Ctrl+Shift+H/X), formatForKey(e), toggleFormat(); FORMAT_TOOLS + toggleLineFormat() for the toolbar
 │   │   └── Math/            ← the maths engine (KaTeX now; Temml can be added later here)

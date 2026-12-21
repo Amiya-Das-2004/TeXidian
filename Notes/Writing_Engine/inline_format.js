@@ -40,6 +40,7 @@ export const FORMAT_CSS = `
   .fmt-bullet::before { content: '•'; font-weight: 700; }
   .fmt-mark-char { font-size: 0.9em; }
   .blk-line.fmt-hr { display: flex; align-items: center; }
+  .blk-line.fmt-codeline { font-family: var(--font-code); font-size: 0.85em; background: var(--bg-secondary); padding: 0 8px; }
   .fmt-rule { display: block; width: 100%; height: 1px; background: var(--border); }
   .fmt-task { margin: 0; width: 1em; height: 1em; vertical-align: -0.12em; accent-color: var(--accent); cursor: pointer; }
   .fmt-done { text-decoration: line-through; opacity: 0.6; }
@@ -241,6 +242,11 @@ function fmtLevel(indent) {
   let spaces = 0;
   for (const c of indent) spaces += c === '\t' ? 2 : 1;
   return Math.floor(spaces / 2);
+}
+
+// A line inside ``` fences (code kept in a text block until the code block exists): shown as typed
+export function formatCodeLine(line) {
+  return { html: fmtText(line, 0), classes: ['fmt-codeline'], level: 0 };
 }
 
 // Format a whole line. Returns { html, classes, level }

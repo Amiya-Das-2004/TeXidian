@@ -95,7 +95,7 @@ Order (engines placed by the owner, 2026-12-20):
 - [x] 7. Math engine (KaTeX, offline) + macros: $…$ in text, equation block, "$$" shortcut.
       In a text block, typing "$" or "\" gives inline maths ready: "$|$" or "$\|$" (cursor inside).
       No suggestion list (owner).
-- [ ] 8. Owner's redesign (2026-12-21), like the old Notes branch editor, in this order:
+- [x] 8. Owner's redesign (2026-12-21), like the old Notes branch editor, in this order:
   - [x] 8a. Edit mode looks block-like (each block visible); reading mode stays smooth (no block look).
         A gap between blocks with a "+" that opens the block menu (same menu as typing "//").
         Empty note = one empty text block. "#" makes a heading block like the old one, with an empty
@@ -116,7 +116,7 @@ Order (engines placed by the owner, 2026-12-20):
         header; the page can't scroll until Ctrl+Enter or the ✓ button. Inside: the equation on top, the
         code below, with line numbers and LaTeX colours. No drag-to-resize handle: the code area grows
         as you type until the screen is full, then scrolls inside. "Pop out" / "Reattach" like the old one.
-  - [ ] 8d. Pasting Markdown / LaTeX into a text block splits it into blocks like the old app:
+  - [x] 8d. Pasting Markdown / LaTeX into a text block splits it into blocks like the old app:
         headings (# …, \section{} …), equations ($$…$$, \[…\], \begin{equation|align|gather}…),
         code (```…```) and tables (| a | b |) — code/table become their blocks once those exist.
 - [ ] 9. Image store and image block
