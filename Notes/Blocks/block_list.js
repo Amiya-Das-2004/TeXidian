@@ -4,6 +4,9 @@
 // Text and heading blocks can be typed in (step 5); `ctx` (from block_editor.js) says whether
 // editing is on and receives what the blocks ask for (new block, join, go to the next one …).
 // An empty note shows one blank text block with the grey hint "Type here" (owner's design).
+// Edit mode looks block-like, like the old app: each block in a box (outline when pointed at,
+// purple while being edited) and a gap between blocks whose "+ Add block" opens the block menu.
+// Reading mode stays smooth: no boxes, no gaps.
 
 import { renderTextBlock, TEXT_CSS } from './Text/text_block.js';
 import { renderHeadingBlock, HEADING_CSS } from './Heading/heading_block.js';
@@ -11,6 +14,21 @@ import { renderEquationBlock, EQUATION_CSS } from './Equation/equation_block.js'
 import { FORMAT_CSS } from '../Writing_Engine/inline_format.js';
 
 const LIST_CSS = `
+  .blk-item { position: relative; border: 1px solid transparent; border-radius: 10px; padding: 1px 12px;
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s; }
+  .blk-list.is-editing .blk-item:hover { border-color: var(--border); }
+  .blk-list.is-editing .blk-item:focus-within { border-color: var(--accent); background: var(--surface);
+    box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.5); }
+  .blk-item > .blk-text, .blk-item > .blk-heading, .blk-item > .blk-eq, .blk-item > .blk-soon { margin-top: 0.25em; margin-bottom: 0.25em; }
+  .blk-gap { position: relative; height: 14px; margin: -2px 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .blk-gap::before { content: ''; position: absolute; left: 12px; right: 12px; top: 50%; height: 1.5px; background: transparent; transition: background 0.2s; }
+  .blk-gap:hover::before { background: color-mix(in srgb, var(--accent) 50%, transparent); }
+  .blk-gap-btn { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 10px;
+    border-radius: 999px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent);
+    font: 700 10.5px var(--font-ui); cursor: pointer; opacity: 0; transform: scale(0.9); transition: opacity 0.2s, transform 0.2s; }
+  .blk-gap:hover .blk-gap-btn, .blk-gap-btn:focus-visible { opacity: 1; transform: none; }
+  .blk-gap-btn:hover { background: var(--accent); color: #fff; }
+  @media (hover: none) { .blk-gap-btn { opacity: 0.55; transform: none; } }
   .blk-list { font-family: var(--font-note); font-size: 17px; line-height: 1.7; }
   .blk-soon {
     display: flex; align-items: center; gap: 8px; margin: 0.6em 0; padding: 8px 12px;
@@ -58,17 +76,40 @@ export function isTypingBlock(block) {
   return Boolean(block) && (block.type === 'text' || block.type === 'heading' || block.type === 'equation' || !block.type);
 }
 
-// Returns an element holding these blocks (each element gets data-block-id)
+// The gap before block number `index`, with its "+ Add block" button
+function listGap(index, ctx) {
+  const gap = document.createElement('div');
+  gap.className = 'blk-gap';
+  gap.contentEditable = 'false';
+  gap.innerHTML = '<button type="button" class="blk-gap-btn" title="Add a block here">+ Add block</button>';
+  gap.addEventListener('mousedown', e => e.preventDefault()); // keep the cursor where it is
+  gap.addEventListener('click', (e) => {
+    const r = gap.querySelector('.blk-gap-btn').getBoundingClientRect();
+    ctx.openMenuAt(index, r.left, r.bottom + 4);
+    e.stopPropagation();
+  });
+  return gap;
+}
+
+// Returns an element holding these blocks (each block's element gets data-block-id)
 export function renderBlockList(blocks, ctx) {
   listEnsureStyle();
   const list = document.createElement('div');
-  list.className = 'blk-list';
-  blocks.forEach((block) => {
+  const editing = Boolean(ctx && ctx.editable);
+  list.className = `blk-list${editing ? ' is-editing' : ''}`;
+  blocks.forEach((block, index) => {
     if (!block || typeof block !== 'object') return;
+    // reading mode: empty text blocks (e.g. the one under a new heading) leave no blank gap
+    if (!editing && (block.type === 'text' || !block.type) && !String(block.content || '').trim()) return;
     const draw = LIST_RENDERERS[block.type || 'text'];
     const el = draw ? draw(block, ctx) : listLater(block);
     el.dataset.blockId = block.id || '';
-    list.appendChild(el);
+    if (!editing) { list.appendChild(el); return; }
+    const item = document.createElement('div');
+    item.className = 'blk-item';
+    item.appendChild(el);
+    list.append(listGap(index, ctx), item);
   });
+  if (editing) list.appendChild(listGap(blocks.length, ctx));
   return list;
 }

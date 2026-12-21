@@ -96,7 +96,7 @@ Order (engines placed by the owner, 2026-12-20):
       In a text block, typing "$" or "\" gives inline maths ready: "$|$" or "$\|$" (cursor inside).
       No suggestion list (owner).
 - [ ] 8. Owner's redesign (2026-12-21), like the old Notes branch editor, in this order:
-  - [ ] 8a. Edit mode looks block-like (each block visible); reading mode stays smooth (no block look).
+  - [x] 8a. Edit mode looks block-like (each block visible); reading mode stays smooth (no block look).
         A gap between blocks with a "+" that opens the block menu (same menu as typing "//").
         Empty note = one empty text block. "#" makes a heading block like the old one, with an empty
         text block below it.

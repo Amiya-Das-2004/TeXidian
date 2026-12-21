@@ -31,7 +31,8 @@ TeXidian/
 │   │   └── reading_mode.js  ← reading or editing: isReadingMode(), setReadingMode(on), onReadingModeChange(fn); body.note-reading
 │   ├── Blocks/
 │   │   ├── block_editor.js  ← typing across blocks: mountBlockEditor(holder, note, {editable}), joins, splits, "#" → heading, save (0.3 s)
-│   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); later kinds = dashed label
+│   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); edit mode: .blk-item boxes + .blk-gap "+ Add block"; later kinds = dashed label
+│   │   ├── block_menu.js    ← BLOCK_KINDS, openBlockMenu(x, y, onPick, onClose) — used by "+" gaps and "//"
 │   │   ├── Equation/equation_block.js ← renderEquationBlock(block, ctx): drawn equation; click → raw TeX + live preview (EQUATION_CSS)
 │   │   ├── Text/text_block.js       ← renderTextBlock(block, ctx): one .blk-line per line, cursor's line raw / others formatted; keys, lists, tasks, paste; "Type here" hint
 │   │   └── Heading/heading_block.js ← renderHeadingBlock(block, ctx): "## " marks shown while editing; headingLevel(), headingRaw()

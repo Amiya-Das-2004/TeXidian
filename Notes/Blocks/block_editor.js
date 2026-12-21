@@ -21,6 +21,7 @@ import { makeBlockId } from '../../src/Notes_Data/notes_format.js';
 import { setCaret } from '../Writing_Engine/caret.js';
 import { renderBlockList, isTypingBlock } from './block_list.js';
 import { headingRaw } from './Heading/heading_block.js';
+import { openBlockMenu } from './block_menu.js';
 
 const EDITOR_SAVE_DELAY_MS = 300;
 
@@ -208,21 +209,58 @@ const edContext = {
     const pieces = [];
     if (before.length) { block.content = before.join('\n'); pieces.push(block); }
     pieces.push(heading);
+    const next = edNote.blocks[edNote.blocks.indexOf(block) + 1];
     if (after.length) pieces.push(edNewText(after.join('\n')));
+    else if (!next || next.type !== 'text') pieces.push(edNewText()); // an empty text block below (owner)
     edNote.blocks.splice(edNote.blocks.indexOf(block), 1, ...pieces);
     edRestructure(heading, 'start');
   },
 
   // "$$" typed at raw position `pos` of a text block (the two "$" already taken out)
   textToEquation(block, pos) {
+    this.insertInText(block, pos, { type: 'equation', tex: '' });
+  },
+
+  // Put `fresh` into a text block at raw position `pos`: the text splits around it, and a text block
+  // (maybe empty) follows it (owner's design: no need to pick blocks each time)
+  insertInText(block, pos, fresh) {
     edEnsureInNote(block);
+    if (!fresh.id) fresh.id = makeBlockId();
     const raw = String(block.content || '');
-    const equation = { id: makeBlockId(), type: 'equation', tex: '' };
     const pieces = [];
-    if (raw.slice(0, pos)) { block.content = raw.slice(0, pos).replace(/\n$/, ''); pieces.push(block); }
-    pieces.push(equation, edNewText(raw.slice(pos).replace(/^\n/, '')));
+    if (raw.slice(0, pos).trim()) { block.content = raw.slice(0, pos).replace(/\n$/, ''); pieces.push(block); }
+    pieces.push(fresh);
+    if (fresh.type !== 'text') pieces.push(edNewText(raw.slice(pos).replace(/^\n/, '')));
+    else if (raw.slice(pos)) fresh.content = raw.slice(pos).replace(/^\n/, '');
     edNote.blocks.splice(edNote.blocks.indexOf(block), 1, ...pieces);
-    edRestructure(equation, 'start');
+    edRestructure(fresh, 'start');
+  },
+
+  // "+ Add block" in the gap before block number `index`
+  openMenuAt(index, x, y) {
+    openBlockMenu(x, y, (fresh) => {
+      fresh.id = makeBlockId();
+      const shown = edBlocks[index];
+      const at = shown && edNote.blocks.includes(shown) ? edNote.blocks.indexOf(shown) : edNote.blocks.length;
+      const add = [fresh];
+      if (fresh.type !== 'text' && !(edNote.blocks[at] && edNote.blocks[at].type === 'text')) add.push(edNewText());
+      edNote.blocks.splice(at, 0, ...add);
+      edRestructure(fresh, 'start');
+    });
+  },
+
+  // "//" typed in a text block at raw position `pos` (the first "/" is there, the second was not typed)
+  slashMenu(block, pos, x, y) {
+    openBlockMenu(x, y, (fresh) => {
+      block.content = String(block.content || '').slice(0, pos - 1) + String(block.content || '').slice(pos);
+      this.insertInText(block, pos - 1, fresh);
+    }, (picked) => {
+      if (picked) return;
+      // closed without choosing: "//" stays as text
+      block.content = String(block.content || '').slice(0, pos) + '/' + String(block.content || '').slice(pos);
+      edEnsureInNote(block);
+      edRestructure(block, pos + 1);
+    });
   },
 
   // Remove a block (e.g. Backspace in an empty equation); the cursor goes to the block above
@@ -237,6 +275,8 @@ const edContext = {
   // Enter in a heading: keep `keep`, move `rest` into a new text block below
   splitHeading(block, keep, rest) {
     block.title = keep;
+    const next = edNote.blocks[edNote.blocks.indexOf(block) + 1];
+    if (!rest && next && next.type === 'text' && !next.content) { edRestructure(next, 'start'); return; } // the empty one below
     const fresh = edNewText(rest);
     edNote.blocks.splice(edNote.blocks.indexOf(block) + 1, 0, fresh);
     edRestructure(fresh, 'start');

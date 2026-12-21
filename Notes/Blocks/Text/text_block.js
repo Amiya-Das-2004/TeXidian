@@ -11,6 +11,7 @@
 //   Backspace at the very start = join with the block above · Delete at the very end = join the block below
 //   ↑ on the first row / ↓ on the last row = go to the block above / below
 //   "#" … "######" + Space at the start of a line = that line becomes a heading
+//   "//" = the block menu (pick a block; it goes in here and the text splits around it)
 //   "$" = "$|$" inline maths ready · "\" (outside maths) = "$\|$" · "$" again in an empty "$$" = an
 //   equation block (the text splits around it) · "$" just before a closing "$" steps over it
 // Paste puts in plain text only. A task's checkbox ("- [ ] ") can be clicked to tick it.
@@ -183,6 +184,11 @@ export function renderTextBlock(block, ctx) {
       } else {                                                        // "$|$" ready
         apply(raw.slice(0, sel.start) + '$$' + raw.slice(sel.end), sel.start + 1);
       }
+    } else if (e.key === '/' && raw[sel.start - 1] === '/' && !inMaths && sel.start === sel.end && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();                                             // "//" → the block menu
+      const r = window.getSelection().getRangeAt(0).getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      ctx.slashMenu(block, sel.start, r.left || box.left, (r.bottom || box.top) + 6);
     } else if (e.key === '\\' && !inMaths && !e.ctrlKey && !e.metaKey && !e.altKey && sel.start === sel.end) {
       e.preventDefault();                                             // "$\|$" ready
       apply(raw.slice(0, sel.start) + '$\\$' + raw.slice(sel.end), sel.start + 2);
