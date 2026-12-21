@@ -101,17 +101,17 @@ Order (engines placed by the owner, 2026-12-20):
         Empty note = one empty text block. "#" makes a heading block like the old one, with an empty
         text block below it.
   - [x] 8b. Move / duplicate / delete blocks + undo / redo (Ctrl+Z / Ctrl+Y)
-  - [ ] 8b+. Owner's look after comparing with the old app (2026-12-21):
-        A. Gaps: "+ Add block" only on hover (phones: only next to the block being edited); clicking it
+  - [~] 8b+. Owner's look after comparing with the old app (2026-12-21):
+        [x] A. Gaps: "+ Add block" only on hover (phones: only next to the block being edited); clicking it
            opens the old in-place PICKER ROW (Heading, Text, Equation, Code, Table, Picture, Callout,
            Columns, TikZ, 3D; × to close) — ONE "Heading" button. "//" opens the same row.
-        B. Editing: keep the small floating bar (↑ ↓ duplicate delete) + a ✓ that ends editing. No cards.
+        [x] B. Editing: keep the small floating bar (↑ ↓ duplicate delete) + a ✓ that ends editing. No cards.
            Headings: a small "H1 ▾" button in front picks H1–H6; "#"/"##" typing still works.
            Heading numbering format & the old heading options → the Customization window, saved in the
            notes file (they can differ per notes file).
-        C. B I U S buttons in the bottom floating toolbar; one more button there pops up the formatting
+        [ ] C. B I U S buttons in the bottom floating toolbar; one more button there pops up the formatting
            keys just above it.
-        F. Equations in reading mode: no card.
+        [x] F. Equations in reading mode: no card.
   - [ ] 8c. Editing an equation (later code, table …): the block's editing box is FIXED just under the
         header; the page can't scroll until Ctrl+Enter or the ✓ button. Inside: the equation on top, the
         code below, with line numbers and LaTeX colours. No drag-to-resize handle: the code area grows

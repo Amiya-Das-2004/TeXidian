@@ -5,7 +5,7 @@
 // editing is on and receives what the blocks ask for (new block, join, go to the next one …).
 // An empty note shows one blank text block with the grey hint "Type here" (owner's design).
 // Edit mode looks block-like, like the old app: each block in a box (outline when pointed at,
-// purple while being edited) and a gap between blocks whose "+ Add block" opens the block menu.
+// purple while being edited) and a gap between blocks whose "+ Add block" (only on hover) opens the block picker row in place.
 // Reading mode stays smooth: no boxes, no gaps.
 
 import { renderTextBlock, TEXT_CSS } from './Text/text_block.js';
@@ -13,6 +13,7 @@ import { renderHeadingBlock, HEADING_CSS } from './Heading/heading_block.js';
 import { renderEquationBlock, EQUATION_CSS } from './Equation/equation_block.js';
 import { FORMAT_CSS } from '../Writing_Engine/inline_format.js';
 import { icon } from '../../src/Common/icons.js';
+import { PICKER_CSS } from './block_menu.js';
 
 const LIST_CSS = `
   .blk-item { position: relative; border: 1px solid transparent; border-radius: 10px; padding: 1px 12px;
@@ -29,7 +30,11 @@ const LIST_CSS = `
     font: 700 10.5px var(--font-ui); cursor: pointer; opacity: 0; transform: scale(0.9); transition: opacity 0.2s, transform 0.2s; }
   .blk-gap:hover .blk-gap-btn, .blk-gap-btn:focus-visible { opacity: 1; transform: none; }
   .blk-gap-btn:hover { background: var(--accent); color: #fff; }
-  @media (hover: none) { .blk-gap-btn { opacity: 0.55; transform: none; } }
+  /* phones / tablets (no hover): only the gaps next to the block being edited show their button */
+  @media (hover: none) {
+    .blk-gap { height: 10px; }
+    .blk-item:focus-within + .blk-gap .blk-gap-btn, .blk-gap:has(+ .blk-item:focus-within) .blk-gap-btn { opacity: 0.8; transform: none; }
+  }
   .blk-actions { position: absolute; top: -13px; right: 10px; z-index: 5; display: none; gap: 2px; padding: 2px;
     border-radius: 999px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
   .blk-list.is-editing .blk-item:hover > .blk-actions, .blk-list.is-editing .blk-item:focus-within > .blk-actions { display: flex; }
@@ -38,6 +43,10 @@ const LIST_CSS = `
   .blk-act:hover { background: var(--card-hover); color: var(--text); }
   .blk-act.is-up svg { transform: rotate(180deg); }
   .blk-act.is-danger:hover { color: #ef4444; }
+  .blk-act.is-done { color: #fff; background: #16a34a; margin-left: 2px; }
+  .blk-act.is-done:hover { background: #22c55e; color: #fff; }
+  /* the ✓ only matters while a block is being edited */
+  .blk-item:not(:focus-within) .blk-act.is-done { display: none; }
   .blk-list { font-family: var(--font-note); font-size: 17px; line-height: 1.7; }
   .blk-soon {
     display: flex; align-items: center; gap: 8px; margin: 0.6em 0; padding: 8px 12px;
@@ -66,7 +75,7 @@ function listEnsureStyle() {
   if (document.getElementById('blk-list-style')) return;
   const style = document.createElement('style');
   style.id = 'blk-list-style';
-  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS + EQUATION_CSS;
+  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS + EQUATION_CSS + PICKER_CSS;
   document.head.appendChild(style);
 }
 
@@ -93,6 +102,7 @@ function listActions(block, ctx) {
   bar.innerHTML = [
     ['up', 'chevronDown', 'Move up (Ctrl+Shift+↑)', 'is-up'], ['down', 'chevronDown', 'Move down (Ctrl+Shift+↓)', ''],
     ['duplicate', 'copy', 'Duplicate', ''], ['delete', 'trash', 'Delete (Ctrl+Z brings it back)', 'is-danger'],
+    ['done', 'check', 'Done editing', 'is-done'],
   ].map(([act, ic, title, cls]) => `<button type="button" class="blk-act ${cls}" data-act="${act}" title="${title}" aria-label="${title}">${icon(ic, 13)}</button>`).join('');
   bar.addEventListener('mousedown', e => e.preventDefault()); // keep the cursor where it is
   bar.addEventListener('click', (e) => {
@@ -110,9 +120,8 @@ function listGap(index, ctx) {
   gap.innerHTML = '<button type="button" class="blk-gap-btn" title="Add a block here">+ Add block</button>';
   gap.addEventListener('mousedown', e => e.preventDefault()); // keep the cursor where it is
   gap.addEventListener('click', (e) => {
-    const r = gap.querySelector('.blk-gap-btn').getBoundingClientRect();
-    ctx.openMenuAt(index, r.left, r.bottom + 4);
     e.stopPropagation();
+    ctx.openMenuAt(index, gap);
   });
   return gap;
 }

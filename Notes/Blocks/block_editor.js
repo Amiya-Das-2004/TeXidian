@@ -26,7 +26,7 @@ import { createNoteHistory } from '../Writing_Engine/note_history.js';
 import { showToast } from '../../src/Common/toast.js';
 import { renderBlockList, isTypingBlock } from './block_list.js';
 import { headingRaw } from './Heading/heading_block.js';
-import { openBlockMenu } from './block_menu.js';
+import { createBlockPicker } from './block_menu.js';
 
 const EDITOR_SAVE_DELAY_MS = 300;
 
@@ -306,9 +306,9 @@ const edContext = {
     edRestructure(fresh, 'start');
   },
 
-  // "+ Add block" in the gap before block number `index`
-  openMenuAt(index, x, y) {
-    openBlockMenu(x, y, (fresh) => {
+  // "+ Add block" in the gap before block number `index`: the picker row opens in that gap
+  openMenuAt(index, gapEl) {
+    const picker = createBlockPicker({ onPick: (fresh) => {
       edBefore();
       fresh.id = makeBlockId();
       const shown = edBlocks[index];
@@ -317,21 +317,29 @@ const edContext = {
       if (fresh.type !== 'text' && !(edNote.blocks[at] && edNote.blocks[at].type === 'text')) add.push(edNewText());
       edNote.blocks.splice(at, 0, ...add);
       edRestructure(fresh, 'start');
-    });
+    }, onClose: (picked) => { if (!picked) edDraw(); } });
+    gapEl.replaceWith(picker);
+    picker._focusFirst();
   },
 
-  // "//" typed in a text block at raw position `pos` (the first "/" is there, the second was not typed)
-  slashMenu(block, pos, x, y) {
-    openBlockMenu(x, y, (fresh) => {
+  // "//" typed in a text block at raw position `pos` (the first "/" is there, the second was not typed):
+  // the picker row opens under that block
+  slashMenu(block, pos) {
+    const box = edElementOf(block);
+    const item = box && (box.closest('.blk-item') || box);
+    if (!item) return;
+    const picker = createBlockPicker({ title: 'Put a block here', onPick: (fresh) => {
       block.content = String(block.content || '').slice(0, pos - 1) + String(block.content || '').slice(pos);
       this.insertInText(block, pos - 1, fresh);
-    }, (picked) => {
+    }, onClose: (picked) => {
       if (picked) return;
       // closed without choosing: "//" stays as text
       block.content = String(block.content || '').slice(0, pos) + '/' + String(block.content || '').slice(pos);
       edEnsureInNote(block);
       edRestructure(block, pos + 1);
-    });
+    } });
+    item.after(picker);
+    picker._focusFirst();
   },
 
   // Remove a block (e.g. Backspace in an empty equation); the cursor goes to the block above
@@ -356,8 +364,20 @@ const edContext = {
   },
 
   // The "#" marks were removed: the heading becomes a text block with this text
-  // The block's action bar (edit mode): 'up' | 'down' | 'duplicate' | 'delete'
+  // The "H1 ▾" button on a heading
+  setHeadingLevel(block, n) {
+    edBefore();
+    block.level = `h${Math.min(6, Math.max(1, n))}`;
+    edRestructure(block, 'end');
+  },
+
+  // The block's action bar (edit mode): 'up' | 'down' | 'duplicate' | 'delete' | 'done'
   blockAction(block, act) {
+    if (act === 'done') { // ✓: stop editing this block
+      edEndBurst();
+      if (document.activeElement && edHolder.contains(document.activeElement)) document.activeElement.blur();
+      return;
+    }
     edBefore();
     edEnsureInNote(block);
     const list = edNote.blocks;

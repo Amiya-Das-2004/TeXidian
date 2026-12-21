@@ -1,43 +1,79 @@
-// block_menu.js — the "pick a block" menu.
-// Opened by the "+ Add block" button in the gap between blocks, or by typing "//" in a text block
-// (owner's design; a single "/" stays text). Kinds not built yet are shown dimmed.
+// block_menu.js — the "add a block" picker row (like the old app's).
+// It opens in place: in the gap whose "+ Add block" was clicked, or under the line where "//" was typed
+// (owner's design; a single "/" stays text). One row of buttons — Heading, Text, Equation, Code, Table,
+// Picture, Callout, Columns, TikZ, 3D — and × to close (Esc closes too). There is ONE Heading button:
+// its level (H1–H6) is picked on the heading itself. Kinds not built yet are dimmed.
 
-import { openPopupMenu } from '../../src/Common/popup_menu.js';
+import { icon } from '../../src/Common/icons.js';
 
-// key, label, icon, and how to make a new one ('' make = comes in a later step)
+// key, label, icon, and how to make a new one (no make = comes in a later step)
 export const BLOCK_KINDS = [
+  { key: 'heading', label: 'Heading', iconName: 'hash', make: () => ({ type: 'heading', level: 'h1', title: '' }) },
   { key: 'text', label: 'Text', iconName: 'type', make: () => ({ type: 'text', content: '' }) },
-  { key: 'h1', label: 'Heading 1', iconName: 'hash', make: () => ({ type: 'heading', level: 'h1', title: '' }) },
-  { key: 'h2', label: 'Heading 2', iconName: 'hash', make: () => ({ type: 'heading', level: 'h2', title: '' }) },
-  { key: 'h3', label: 'Heading 3', iconName: 'hash', make: () => ({ type: 'heading', level: 'h3', title: '' }) },
   { key: 'equation', label: 'Equation', iconName: 'sigma', make: () => ({ type: 'equation', tex: '' }) },
   { key: 'code', label: 'Code', iconName: 'code' },
   { key: 'table', label: 'Table', iconName: 'grid' },
   { key: 'image', label: 'Picture', iconName: 'file' },
   { key: 'callout', label: 'Callout', iconName: 'bookmark' },
   { key: 'columns', label: 'Columns', iconName: 'sidebar' },
-  { key: 'tikz', label: 'TikZ drawing', iconName: 'edit' },
+  { key: 'tikz', label: 'TikZ', iconName: 'edit' },
   { key: 'three', label: '3D view', iconName: 'layers' },
 ];
 
-// Open the menu at screen point (x, y). onPick(newBlockWithoutId) runs when a kind is chosen;
-// onClose(picked) runs when the menu closes either way.
-export function openBlockMenu(x, y, onPick, onClose = () => {}) {
-  let picked = false;
-  openPopupMenu({
-    title: 'Add a block',
-    x, y,
-    items: BLOCK_KINDS.map(k => ({ key: k.key, iconName: k.iconName, label: k.label, disabled: !k.make, hint: k.make ? '' : 'later' })),
-    onPick: (key) => {
-      const kind = BLOCK_KINDS.find(k => k.key === key);
-      if (!kind || !kind.make) return;
-      picked = true;
-      onPick(kind.make());
-    },
+export const PICKER_CSS = `
+  .blk-picker { margin: 4px 0; border: 1px solid var(--accent); border-radius: 12px; background: var(--surface);
+    box-shadow: 0 10px 28px -16px rgba(0, 0, 0, 0.6); overflow: hidden; }
+  .blk-picker-head { display: flex; align-items: center; justify-content: space-between; padding: 5px 10px;
+    border-bottom: 1px solid var(--border); font: 700 11px var(--font-ui); letter-spacing: 0.04em; color: var(--accent); }
+  .blk-picker-close { border: none; background: none; color: var(--text-secondary); font-size: 16px; line-height: 1; cursor: pointer; padding: 0 2px; }
+  .blk-picker-close:hover { color: var(--text); }
+  .blk-picker-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; padding: 8px; }
+  .blk-pick { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text); font: 600 11px var(--font-ui); cursor: pointer; }
+  .blk-pick svg { color: var(--accent); }
+  .blk-pick:hover:not(:disabled), .blk-pick:focus-visible { border-color: var(--accent); background: var(--accent-soft); outline: none; }
+  .blk-pick:disabled { opacity: 0.4; cursor: default; }
+  .blk-pick small { font-size: 9px; font-weight: 600; color: var(--text-dim); }
+`;
+
+// Make the picker row. onPick(newBlockWithoutId) when a kind is chosen; onClose(picked) when it goes away.
+export function createBlockPicker({ title = 'Add a block here', onPick, onClose = () => {} }) {
+  const row = document.createElement('div');
+  row.className = 'blk-picker';
+  row.contentEditable = 'false';
+  row.innerHTML = `
+    <div class="blk-picker-head"><span>+ ${title}</span><button type="button" class="blk-picker-close" title="Close (Esc)" aria-label="Close">&times;</button></div>
+    <div class="blk-picker-row">${BLOCK_KINDS.map(k => `
+      <button type="button" class="blk-pick" data-kind="${k.key}"${k.make ? '' : ' disabled'} title="${k.label}${k.make ? '' : ' — comes in a later step'}">
+        ${icon(k.iconName, 15)}<span>${k.label}</span>${k.make ? '' : '<small>later</small>'}</button>`).join('')}
+    </div>`;
+  let done = false;
+  const finish = (picked) => {
+    if (done) return;
+    done = true;
+    row.remove();
+    onClose(picked);
+  };
+  row.addEventListener('mousedown', e => e.preventDefault());
+  row.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (e.target.closest('.blk-picker-close')) { finish(false); return; }
+    const btn = e.target.closest('.blk-pick');
+    const kind = btn && BLOCK_KINDS.find(k => k.key === btn.dataset.kind);
+    if (!kind || !kind.make) return;
+    done = true;
+    row.remove();
+    onPick(kind.make());
+    onClose(true);
   });
-  // tell the caller when the menu is gone (picked or not)
-  const watch = new MutationObserver(() => {
-    if (!document.querySelector('.tx-menu')) { watch.disconnect(); onClose(picked); }
+  row.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
   });
-  watch.observe(document.body, { childList: true });
+  // a click anywhere else closes it
+  setTimeout(() => {
+    const away = (e) => { if (!row.contains(e.target)) { document.removeEventListener('pointerdown', away, true); finish(false); } };
+    document.addEventListener('pointerdown', away, true);
+  }, 0);
+  row._focusFirst = () => { const b = row.querySelector('.blk-pick:not(:disabled)'); if (b) b.focus({ preventScroll: true }); };
+  return row;
 }

@@ -4,6 +4,8 @@
 // Editing (step 5), like Obsidian: while the cursor is in the heading its marks show in grey
 // ("## Title"). Add or remove "#" to change the level (1–6); remove them all (or the space after
 // them) and it turns back into text.
+// Edit mode: a small "H1 ▾" button in front picks the level H1–H6 (owner's design; numbering and
+// other heading options go to the Customization window later).
 // When the cursor is elsewhere the title is shown formatted (**bold**, `code` … — step 6).
 // Keys: Enter = split (the part after the cursor goes into a new text block below) ·
 // Ctrl+Enter = go to the next block · Backspace at the very start / ↑ = block above · ↓ = block below ·
@@ -12,6 +14,7 @@
 import { getSelectionOffsets, setCaret } from '../../Writing_Engine/caret.js';
 import { formatInline } from '../../Writing_Engine/inline_format.js';
 import { formatForKey, toggleFormat } from '../../Writing_Engine/format_keys.js';
+import { openPopupMenu } from '../../../src/Common/popup_menu.js';
 
 export const HEADING_CSS = `
   .blk-heading { margin: 1.1em 0 0.45em; font-family: var(--font-ui); font-weight: 800; line-height: 1.25;
@@ -25,6 +28,12 @@ export const HEADING_CSS = `
   .blk-heading:first-child { margin-top: 0.2em; }
   .blk-heading:empty::before, .blk-heading .blk-htitle:empty::after { content: '\\200b'; } /* keeps its height when empty */
   .blk-hmark { display: none; color: var(--text-dim); font-weight: 600; }
+  .blk-hwrap { display: flex; align-items: center; gap: 8px; }
+  .blk-hwrap > .blk-heading { flex: 1; min-width: 0; margin: 0.25em 0; }
+  .blk-hlevel { flex-shrink: 0; height: 22px; padding: 0 7px; border-radius: 7px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--card); color: var(--text-secondary);
+    font: 700 11px var(--font-ui); letter-spacing: 0.02em; }
+  .blk-hlevel:hover { border-color: var(--accent); color: var(--accent); }
   .blk-heading:focus .blk-hmark { display: inline; }
 `;
 
@@ -143,5 +152,27 @@ export function renderHeadingBlock(block, ctx) {
     el.dispatchEvent(new Event('input'));
   });
 
-  return el;
+  // the "H1 ▾" level button in front (edit mode)
+  const level = Number(headingLevel(block.level).slice(1));
+  const wrap = document.createElement('div');
+  wrap.className = 'blk-hwrap';
+  wrap.contentEditable = 'false';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'blk-hlevel';
+  btn.title = 'Heading level';
+  btn.textContent = `H${level} ▾`;
+  btn.addEventListener('mousedown', e => e.preventDefault());
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const r = btn.getBoundingClientRect();
+    openPopupMenu({
+      title: 'Heading level', x: r.left, y: r.bottom + 4,
+      items: [1, 2, 3, 4, 5, 6].map(n => ({ key: String(n), iconName: 'hash', label: `Heading ${n}`, hint: n === level ? 'now' : '' })),
+      onPick: key => ctx.setHeadingLevel(block, Number(key)),
+    });
+  });
+  el.dataset.focusTarget = '1';
+  wrap.append(btn, el);
+  return wrap;
 }

@@ -32,10 +32,10 @@ TeXidian/
 │   ├── Blocks/
 │   │   ├── block_editor.js  ← typing across blocks: mountBlockEditor(holder, note, {editable}), joins, splits, "#" → heading, save (0.3 s); block actions; undoNote()/redoNote()
 │   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); edit mode: .blk-item boxes + .blk-gap "+ Add block"; later kinds = dashed label
-│   │   ├── block_menu.js    ← BLOCK_KINDS, openBlockMenu(x, y, onPick, onClose) — used by "+" gaps and "//"
+│   │   ├── block_menu.js    ← BLOCK_KINDS, createBlockPicker({title, onPick, onClose}) — the in-place picker row ("+" gaps and "//")
 │   │   ├── Equation/equation_block.js ← renderEquationBlock(block, ctx): drawn equation; click → raw TeX + live preview (EQUATION_CSS)
 │   │   ├── Text/text_block.js       ← renderTextBlock(block, ctx): one .blk-line per line, cursor's line raw / others formatted; keys, lists, tasks, paste; "Type here" hint
-│   │   └── Heading/heading_block.js ← renderHeadingBlock(block, ctx): "## " marks shown while editing; headingLevel(), headingRaw()
+│   │   └── Heading/heading_block.js ← renderHeadingBlock(block, ctx): "## " marks shown while editing; edit mode wraps it with an "H1 ▾" level button; headingLevel(), headingRaw()
 │   ├── Writing_Engine/
 │   │   ├── caret.js         ← readLines(el), getSelectionOffsets(el), setCaret(el, pos), caretOnEdgeRow(el, edge); formatted lines via data-raw / data-r
 │   │   ├── inline_format.js ← formatInline(text, base), formatLine(line), lineShape(line); FORMAT_CSS
