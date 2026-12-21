@@ -15,6 +15,9 @@ import { showToast } from '../../src/Common/toast.js';
 import { toggleSidePanel, onSidePanelChange, isSidePanelOpen } from '../Side_Panel/side_panel.js';
 import { isReadingMode, setReadingMode, onReadingModeChange } from '../Note_Page/reading_mode.js';
 import { openShortcutsHelp } from './shortcuts_help.js';
+import { openPopupMenu } from '../../src/Common/popup_menu.js';
+import { getSelectionOffsets, setCaret } from '../Writing_Engine/caret.js';
+import { BULLET_MARKS, NUMBER_STYLES, numberLabel } from '../Writing_Engine/inline_format.js';
 
 const DOCK_CSS = `
   .note-dock {
@@ -93,14 +96,36 @@ let dockEl = null;
 let dockBar = null; // the pop-up formatting bar
 
 // Apply a format to the text / heading you are in (focus stays there: the buttons don't take it)
-function dockFormat(name) {
+function dockFormat(name, style) {
   const el = document.activeElement;
-  if (el && typeof el._format === 'function') el._format(name);
+  if (el && typeof el._format === 'function') el._format(name, style);
   else showToast('Click into some text first');
 }
 
+// The list buttons open a small list of types first (like the old app's marks)
+function dockListTypes(kind, btn) {
+  // the menu takes the focus: remember the text and the selection to put them back
+  const target = document.activeElement;
+  if (!target || typeof target._format !== 'function') { showToast('Click into some text first'); return; }
+  const sel = getSelectionOffsets(target);
+  const r = btn.getBoundingClientRect();
+  const items = kind === 'bullet'
+    ? BULLET_MARKS.map(m => ({ key: m, iconName: 'list', label: `${m}  ${m}  ${m}` }))
+    : NUMBER_STYLES.map(st => ({ key: st, iconName: 'list', label: [1, 2, 3].map(n => `${numberLabel(st, n)}.`).join('  ') }));
+  openPopupMenu({
+    title: kind === 'bullet' ? 'Bullet list (unordered)' : 'Numbered list (ordered)',
+    x: r.left, y: Math.max(8, r.top - 8 - (items.length * 34 + 40)),
+    items,
+    onPick: (style) => {
+      target.focus({ preventScroll: true });
+      if (sel) setCaret(target, sel.start, sel.end);
+      target._format(kind, style);
+    },
+  });
+}
+
 const DOCK_BAR_TOOLS = [
-  ['highlight', '==H=='], ['code', '</>'], ['maths', '$x$'], ['bullet', '• List'], ['number', '1. List'], ['task', '☐ Task'],
+  ['highlight', '==H=='], ['code', '</>'], ['maths', '$x$'], ['bullet', '• List ▾'], ['number', '1. List ▾'], ['task', '☐ Task'],
 ];
 
 function dockToggleBar() {
@@ -110,7 +135,12 @@ function dockToggleBar() {
     dockBar.hidden = true;
     dockBar.innerHTML = DOCK_BAR_TOOLS.map(([k, label]) => `<button type="button" data-fmt="${k}" title="${k}">${label.replace(/</g, '&lt;')}</button>`).join('');
     dockBar.addEventListener('mousedown', e => e.preventDefault()); // keep the cursor in the text
-    dockBar.addEventListener('click', (e) => { const b = e.target.closest('[data-fmt]'); if (b) dockFormat(b.dataset.fmt); });
+    dockBar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-fmt]');
+      if (!b) return;
+      if (b.dataset.fmt === 'bullet' || b.dataset.fmt === 'number') dockListTypes(b.dataset.fmt, b);
+      else dockFormat(b.dataset.fmt);
+    });
     document.body.appendChild(dockBar);
   }
   dockBar.hidden = !dockBar.hidden;

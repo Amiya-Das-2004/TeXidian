@@ -4,7 +4,9 @@
 // (or the lines you select) shows raw markdown; every other line is shown formatted
 // (Writing_Engine/inline_format.js). In reading mode every line is formatted.
 // Keys (the rest goes to the block editor through `ctx`):
-//   Enter = new line (in a list: the next item; on an empty item: ends the list)
+//   Enter = new line (in a list: the next item; on an empty item: ends the list). Inside **…**, $…$,
+//     `…` and the other formats, the first Enter jumps out past the closing mark (owner).
+//   No formatting inside $maths$ or `code`; in `code`, "$", "\" and "//" stay plain text.
 //   Shift+Enter = new line · Ctrl+Enter = new text block below
 //   Tab / Shift+Tab = indent / outdent (list lines)
 //   Ctrl+B / I / U, Ctrl+Shift+H / X = bold, italic, underline, highlight, strike (format_keys.js)
@@ -17,7 +19,8 @@
 // Paste puts in plain text only. A task's checkbox ("- [ ] ") can be clicked to tick it.
 
 import { readLines, getSelectionOffsets, setCaret, caretOnEdgeRow } from '../../Writing_Engine/caret.js';
-import { formatLine, lineShape } from '../../Writing_Engine/inline_format.js';
+import { showToast } from '../../../src/Common/toast.js';
+import { formatLine, lineShape, inlineSpanAt, numberLabel } from '../../Writing_Engine/inline_format.js';
 import { formatForKey, toggleFormat, toggleLineFormat, FORMAT_TOOLS } from '../../Writing_Engine/format_keys.js';
 
 export const TEXT_CSS = `
@@ -71,6 +74,18 @@ function textInsideMaths(lineBefore) {
     if (lineBefore[i] === '$') count++;
   }
   return count % 2 === 1;
+}
+
+// Is raw position `pos` inside $maths$ or `code`? (formatting isn't added there; says so)
+function textLiteralAt(raw, pos) {
+  const lineStart = raw.lastIndexOf('\n', pos - 1) + 1;
+  const lineEnd = raw.indexOf('\n', pos);
+  const span = inlineSpanAt(raw.slice(lineStart, lineEnd < 0 ? raw.length : lineEnd), pos - lineStart);
+  if (span && (span.kind === 'maths' || span.kind === 'code')) {
+    showToast(span.kind === 'maths' ? 'Formatting does not go inside maths' : 'Formatting does not go inside code');
+    return true;
+  }
+  return false;
 }
 
 // The line number for a raw position
@@ -154,11 +169,12 @@ export function renderTextBlock(block, ctx) {
   };
 
   // the toolbar's B I U S and pop-up formatting buttons call this (name: bold, code, bullet …)
-  el._format = (name) => {
+  el._format = (name, style) => {
     sync(true);
     const sel = getSelectionOffsets(el) || { start: String(block.content || '').length, end: String(block.content || '').length };
     const raw = String(block.content || '');
-    const t = FORMAT_TOOLS[name] ? toggleFormat(raw, sel.start, sel.end, FORMAT_TOOLS[name]) : toggleLineFormat(raw, sel.start, sel.end, name);
+    if (FORMAT_TOOLS[name] && textLiteralAt(raw, sel.start)) return;
+    const t = FORMAT_TOOLS[name] ? toggleFormat(raw, sel.start, sel.end, FORMAT_TOOLS[name]) : toggleLineFormat(raw, sel.start, sel.end, name, style);
     apply(t.raw, t.start, t.end);
   };
 
@@ -175,10 +191,18 @@ export function renderTextBlock(block, ctx) {
     const fmt = formatForKey(e);
 
     const inMaths = textInsideMaths(raw.slice(lineStart, sel.start));
+    const span = inlineSpanAt(lines[lineIndex], sel.start - lineStart);
+    const inCode = Boolean(span && span.kind === 'code');
     if (fmt) {
       e.preventDefault();
+      if (textLiteralAt(raw, sel.start)) return;
       const t = toggleFormat(raw, sel.start, sel.end, fmt);
       apply(t.raw, t.start, t.end);
+    } else if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && sel.start === sel.end && span) {
+      e.preventDefault();                                             // jump out past the closing mark
+      setCaret(el, lineStart + span.end);
+    } else if (inCode && (e.key === '$' || e.key === '\\' || e.key === '/')) {
+      // inside `code` these stay plain text (the browser types them)
     } else if (e.key === '$' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       if (sel.start !== sel.end) {                                   // around the selection
@@ -205,14 +229,14 @@ export function renderTextBlock(block, ctx) {
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const shape = lineShape(lines[lineIndex]);
-      if (!e.shiftKey && shape.kind && sel.start === sel.end && !shape.rest.trim()) {
+      if (!e.shiftKey && shape.kind && shape.kind !== 'rule' && sel.start === sel.end && !shape.rest.trim()) {
         // Enter on an empty list item: end the list (the marks go away)
         const cut = lineStart + lines[lineIndex].length;
         apply(raw.slice(0, lineStart) + raw.slice(cut), lineStart);
-      } else if (!e.shiftKey && shape.kind && sel.start > lineStart + shape.indent.length + shape.marker.length - 1) {
+      } else if (!e.shiftKey && shape.kind && shape.kind !== 'rule' && sel.start > lineStart + shape.indent.length + shape.marker.length - 1) {
         let marker = shape.marker;
-        if (shape.kind === 'number') marker = `${shape.number + 1}${shape.sep} `;
-        if (shape.kind === 'task') marker = `${shape.marker[0]} [ ] `;
+        if (shape.kind === 'number') marker = `${numberLabel(shape.style, shape.number + 1)}${shape.sep} `;
+        if (shape.kind === 'task') marker = shape.marker.startsWith('[') ? '[ ] ' : `${shape.marker[0]} [ ] `;
         const insert = `\n${shape.indent}${marker}`;
         apply(raw.slice(0, sel.start) + insert + raw.slice(sel.end), sel.start + insert.length);
       } else {

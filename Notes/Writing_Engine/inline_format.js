@@ -11,8 +11,13 @@
 //   [[Wiki link]] (shown as a chip; it opens notes in a later step)
 //   $maths$ and $$maths$$ on one line are drawn by the maths engine (Math/math_engine.js)
 //   \* \_ \~ \= \` \$ \[ \< \\ = the character itself
-// Whole lines: "- " "* " "+ " bullets, "1. " "1) " numbered, "- [ ] " / "- [x] " tasks,
-// "# …" headings written inside old text blocks; tabs or 2 spaces in front = one level deeper.
+// Whole lines (also the old app's):
+//   bullets: "- " "* " "+ " (drawn •) and the marks • ○ ■ ▸ – ➔ ✦ ◆ (drawn as typed)
+//   numbered: "1. " "a. " "A. " "i. " "I. " (or with ")") · tasks: "- [ ] " "- [x] " (also "[ ] " without the dash)
+//   "---" (or *** ___) = a divider line · "# …" headings written inside old text blocks
+//   tabs or 2 spaces in front = one level deeper.
+// inlineSpanAt(line, pos): the innermost **…** / $…$ / `…` … the cursor is in (for Enter = jump out,
+// and to stop formatting inside maths and code).
 
 import { renderMath } from './Math/math_engine.js';
 
@@ -33,6 +38,9 @@ export const FORMAT_CSS = `
   .fmt-marker { position: absolute; left: calc(var(--lvl, 0) * 1.5em); width: 1.3em; text-align: right;
     padding-right: 0.25em; color: var(--text-secondary); user-select: none; }
   .fmt-bullet::before { content: '•'; font-weight: 700; }
+  .fmt-mark-char { font-size: 0.9em; }
+  .blk-line.fmt-hr { display: flex; align-items: center; }
+  .fmt-rule { display: block; width: 100%; height: 1px; background: var(--border); }
   .fmt-task { margin: 0; width: 1em; height: 1em; vertical-align: -0.12em; accent-color: var(--accent); cursor: pointer; }
   .fmt-done { text-decoration: line-through; opacity: 0.6; }
   .blk-line.is-fmt.fmt-h { font-family: var(--font-ui); font-weight: 800; }
@@ -153,16 +161,79 @@ export function formatInline(s, base = 0) {
   return out;
 }
 
+export const BULLET_MARKS = ['•', '○', '■', '▸', '–', '➔', '✦', '◆'];
+export const NUMBER_STYLES = ['1', 'a', 'A', 'i', 'I']; // 1. 2. 3. · a. b. c. · A. B. C. · i. ii. iii. · I. II. III.
+
+function romanFrom(n) {
+  const r = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
+  let out = '';
+  for (const [v, s] of r) while (n >= v) { out += s; n -= v; }
+  return out;
+}
+function romanTo(s) {
+  const v = { i: 1, v: 5, x: 10, l: 50, c: 100, d: 500, m: 1000 };
+  let n = 0;
+  const t = s.toLowerCase();
+  for (let i = 0; i < t.length; i++) n += (v[t[i + 1]] || 0) > v[t[i]] ? -v[t[i]] : v[t[i]];
+  return n;
+}
+
+// The label of item number n (1-based) in a numbering style
+export function numberLabel(style, n) {
+  if (style === 'a') return String.fromCharCode(96 + ((n - 1) % 26) + 1);
+  if (style === 'A') return String.fromCharCode(64 + ((n - 1) % 26) + 1);
+  if (style === 'i') return romanFrom(n);
+  if (style === 'I') return romanFrom(n).toUpperCase();
+  return String(n);
+}
+
+// Style + position of a numbered mark ("iv" → i, 4 · "c" → a, 3 · "12" → 1, 12)
+function numberRead(label) {
+  if (/^\d+$/.test(label)) return { style: '1', n: Number(label) };
+  if (/^[ivxlcdm]+$/.test(label) && (label.length > 1 || label === 'i')) return { style: 'i', n: romanTo(label) };
+  if (/^[IVXLCDM]+$/.test(label) && (label.length > 1 || label === 'I')) return { style: 'I', n: romanTo(label) };
+  if (/^[a-z]$/.test(label)) return { style: 'a', n: label.charCodeAt(0) - 96 };
+  return { style: 'A', n: label.charCodeAt(0) - 64 };
+}
+
 // What kind of line this is, for Enter (continue the list) and Tab (indent).
-// Returns { indent, marker, rest, kind: 'bullet'|'number'|'task'|'' , number, done }
+// Returns { indent, marker, rest, kind: 'bullet'|'number'|'task'|'rule'|'', bullet, style, number, sep, done }
 export function lineShape(line) {
   let m;
-  if ((m = /^(\s*)([-*+]) \[( |x|X)\] (.*)$/.exec(line))) {
-    return { indent: m[1], marker: `${m[2]} [${m[3]}] `, rest: m[4], kind: 'task', done: m[3] !== ' ' };
+  if ((m = /^(\s*)(?:([-*+]) )?\[( |x|X)\] (.*)$/.exec(line))) {
+    return { indent: m[1], marker: `${m[2] ? `${m[2]} ` : ''}[${m[3]}] `, rest: m[4], kind: 'task', done: m[3] !== ' ', boxAt: m[1].length + (m[2] ? 3 : 1) };
   }
-  if ((m = /^(\s*)([-*+]) (.*)$/.exec(line))) return { indent: m[1], marker: `${m[2]} `, rest: m[3], kind: 'bullet' };
-  if ((m = /^(\s*)(\d+)([.)]) (.*)$/.exec(line))) return { indent: m[1], marker: `${m[2]}${m[3]} `, rest: m[4], kind: 'number', number: Number(m[2]), sep: m[3] };
+  if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) return { indent: '', marker: line, rest: '', kind: 'rule' };
+  if ((m = /^(\s*)([-*+•○■▸–➔✦◆]) (.*)$/.exec(line))) return { indent: m[1], marker: `${m[2]} `, rest: m[3], kind: 'bullet', bullet: m[2] };
+  if ((m = /^(\s*)(\d+|[a-zA-Z]|[ivxlcdm]+|[IVXLCDM]+)([.)]) (.*)$/.exec(line))) {
+    const r = numberRead(m[2]);
+    return { indent: m[1], marker: `${m[2]}${m[3]} `, rest: m[4], kind: 'number', style: r.style, number: r.n, label: m[2], sep: m[3] };
+  }
   return { indent: '', marker: '', rest: line, kind: '' };
+}
+
+// The innermost formatting the raw position `pos` of a line is inside, or null:
+// { kind, innerStart, innerEnd, end } (end = just after the closing mark)
+const SPAN_PATTERNS = [
+  ['maths', /(?<!\\)\$([^$\n]*)\$/g, 1], ['code', /`([^`\n]*)`/g, 1], ['bold', /\*\*(.*?)\*\*/g, 2],
+  ['strike', /~~(.*?)~~/g, 2], ['highlight', /==(.*?)==/g, 2], ['underline', /<u>(.*?)<\/u>/g, 3],
+  ['italic', /(?<!\*)\*(?!\*)([^*\n]*?)\*(?!\*)/g, 1],
+];
+export function inlineSpanAt(line, pos) {
+  let best = null;
+  SPAN_PATTERNS.forEach(([kind, re, open]) => {
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(line)) !== null) {
+      const innerStart = m.index + open;
+      const innerEnd = innerStart + m[1].length;
+      if (pos >= innerStart && pos <= innerEnd && (!best || innerEnd - innerStart < best.innerEnd - best.innerStart)) {
+        best = { kind, innerStart, innerEnd, end: m.index + m[0].length };
+      }
+      if (m[0].length === 0) re.lastIndex++;
+    }
+  });
+  return best;
 }
 
 // How deep a list line is: each tab or 2 spaces = one level
@@ -179,10 +250,14 @@ export function formatLine(line) {
     const start = shape.indent.length + shape.marker.length;
     const level = fmtLevel(shape.indent);
     let marker = '';
-    if (shape.kind === 'bullet') marker = '<span class="fmt-marker fmt-bullet" contenteditable="false"></span>';
-    if (shape.kind === 'number') marker = `<span class="fmt-marker" contenteditable="false">${shape.number}${fmtEscape(shape.sep)}</span>`;
+    if (shape.kind === 'rule') return { html: '<span class="fmt-rule" contenteditable="false"></span>', classes: ['fmt-hr'], level: 0 };
+    if (shape.kind === 'bullet') {
+      marker = /[-*+]/.test(shape.bullet) ? '<span class="fmt-marker fmt-bullet" contenteditable="false"></span>'
+        : `<span class="fmt-marker fmt-mark-char" contenteditable="false">${fmtEscape(shape.bullet)}</span>`;
+    }
+    if (shape.kind === 'number') marker = `<span class="fmt-marker" contenteditable="false">${fmtEscape(shape.label)}${fmtEscape(shape.sep)}</span>`;
     if (shape.kind === 'task') {
-      const box = shape.indent.length + 3; // where " " / "x" sits in the raw line
+      const box = shape.boxAt; // where " " / "x" sits in the raw line
       marker = `<span class="fmt-marker" contenteditable="false"><input type="checkbox" class="fmt-task" data-box="${box}"${shape.done ? ' checked' : ''} tabindex="-1" aria-label="Done"></span>`;
     }
     const body = formatInline(shape.rest, start);

@@ -117,3 +117,6 @@ Edit mode shows blocks (old design, "+" in the gaps opens the block menu); readi
 
 ## 2026-12-21 — Editor look, after running the old app (owner)
 Keep the old in-place block picker row (one Heading button), hover-only gaps, the small floating action bar + ✓ (no cards), an "H1 ▾" level button on headings, B I U S in the bottom toolbar (+ a pop-up keys bar), no card around equations in reading mode. Heading numbering and other heading options go to the Customization window, saved in the notes file. Old app screenshots: run the Notes branch with Tailwind (@tailwindcss/browser) and KaTeX 0.16.9 served locally (both from the npm registry).
+
+## 2026-12-21 — Lists, headings, Enter in formats (owner)
+List types chosen from a dropdown (bullet marks • ○ ■ ▸ – ➔ ✦ ◆; numbering 1. a. A. i. I.), stored as typed marks like the old app. One way per task: heading level only via the H ▾ button (no "#" marks inside a heading). Enter inside an inline format jumps out first. No formatting inside $maths$ or `code`.

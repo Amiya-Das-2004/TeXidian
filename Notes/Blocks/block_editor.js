@@ -8,7 +8,7 @@
 //   - ↑ / ↓ at the edge of a block → the block above / below
 //   - "#"…"######" + Space at the start of a line → that line becomes a heading
 //   - Enter in a heading → what follows the cursor goes into a new text block below
-//   - removing a heading's "#" marks → it becomes text again
+//   - Backspace in an empty heading → it becomes an empty text block
 //   - "$$" in a text block → an equation block there; the text splits around it and an (empty)
 //     text block follows the equation (owner's design)
 // An empty note gets one empty text block with the grey hint "Type here"; it is only added to
@@ -363,7 +363,7 @@ const edContext = {
     edRestructure(fresh, 'start');
   },
 
-  // The "#" marks were removed: the heading becomes a text block with this text
+  // A heading becomes a text block with this text (e.g. Backspace in an empty heading)
   // The "H1 ▾" button on a heading
   setHeadingLevel(block, n) {
     edBefore();

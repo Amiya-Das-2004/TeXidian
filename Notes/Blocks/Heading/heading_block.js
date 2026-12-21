@@ -1,9 +1,9 @@
 // heading_block.js — a heading block, levels 1 to 6 (like Obsidian; owner's choice).
 // Stored as { type: 'heading', level: 'h1' … 'h6', title }. Older notes only use h1–h3;
 // numbers ("2", 2, "H2") are read too.
-// Editing (step 5), like Obsidian: while the cursor is in the heading its marks show in grey
-// ("## Title"). Add or remove "#" to change the level (1–6); remove them all (or the space after
-// them) and it turns back into text.
+// Editing: you type just the title. The level is picked ONLY with the "H1 ▾" button (owner: one way
+// for one task — no "#" marks inside a heading). Typing "# " in a text block still makes a new heading.
+// Backspace in an empty heading turns it back into an empty text block.
 // Edit mode: a small "H1 ▾" button in front (only while you are in the heading) picks the level H1–H6 (owner's design; numbering and
 // other heading options go to the Customization window later).
 // When the cursor is elsewhere the title is shown formatted (**bold**, `code` … — step 6).
@@ -12,7 +12,8 @@
 // Ctrl+B / I / U, Ctrl+Shift+H / X = formatting (format_keys.js).
 
 import { getSelectionOffsets, setCaret } from '../../Writing_Engine/caret.js';
-import { formatInline } from '../../Writing_Engine/inline_format.js';
+import { formatInline, inlineSpanAt } from '../../Writing_Engine/inline_format.js';
+import { showToast } from '../../../src/Common/toast.js';
 import { formatForKey, toggleFormat, FORMAT_TOOLS } from '../../Writing_Engine/format_keys.js';
 import { openPopupMenu } from '../../../src/Common/popup_menu.js';
 
@@ -44,15 +45,25 @@ export function headingLevel(level) {
   return `h${Number.isFinite(n) ? Math.min(6, Math.max(1, n)) : 1}`;
 }
 
-// The heading as raw text: "## Title"
+// The heading's raw text (what the cursor positions count in): just its title
 export function headingRaw(block) {
-  return `${'#'.repeat(Number(headingLevel(block.level).slice(1)))} ${block.title || ''}`;
+  return String(block.title || '');
+}
+
+// Is position `pos` of the title inside $maths$ or `code`? (no formatting there; says so)
+function headingLiteralAt(title, pos) {
+  const span = inlineSpanAt(title, pos);
+  if (span && (span.kind === 'maths' || span.kind === 'code')) {
+    showToast(span.kind === 'maths' ? 'Formatting does not go inside maths' : 'Formatting does not go inside code');
+    return true;
+  }
+  return false;
 }
 
 // raw = while typing in it (plain title); otherwise the title is shown formatted
 function headingDraw(el, block, raw) {
   const level = headingLevel(block.level);
-  const marks = `${'#'.repeat(Number(level.slice(1)))} `;
+  const marks = ''; // (no marks shown: the level button picks the level)
   el.className = `blk-heading ${level}`;
   el.setAttribute('aria-level', level.slice(1));
   el.innerHTML = '<span class="blk-hmark"></span><span class="blk-htitle"></span>';
@@ -104,6 +115,7 @@ export function renderHeadingBlock(block, ctx) {
     if (!fmt) return;
     const sel = getSelectionOffsets(el) || { start: el.textContent.length, end: el.textContent.length };
     const mark = markLength();
+    if (headingLiteralAt(block.title || '', sel.start - mark)) return;
     const t = toggleFormat(block.title || '', Math.max(0, sel.start - mark), Math.max(0, sel.end - mark), fmt);
     block.title = t.raw;
     headingDraw(el, block, true);
@@ -118,6 +130,7 @@ export function renderHeadingBlock(block, ctx) {
     if (fmt && sel) {
       e.preventDefault();
       const mark = markLength();
+      if (headingLiteralAt(block.title || '', sel.start - mark)) return;
       const t = toggleFormat(block.title || '', Math.max(0, sel.start - mark), Math.max(0, sel.end - mark), fmt);
       block.title = t.raw;
       headingDraw(el, block, true);
@@ -126,6 +139,9 @@ export function renderHeadingBlock(block, ctx) {
     } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       ctx.goNextOrNew(block);
+    } else if (e.key === 'Enter' && !e.shiftKey && sel && sel.start === sel.end && inlineSpanAt(block.title || '', sel.start)) {
+      e.preventDefault(); // inside **…**, $…$ …: jump out past the closing mark first
+      setCaret(el, inlineSpanAt(block.title || '', sel.start).end);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const at = Math.max(0, (sel ? sel.start : el.textContent.length) - markLength());
@@ -134,7 +150,8 @@ export function renderHeadingBlock(block, ctx) {
       ctx.splitHeading(block, title.slice(0, at), title.slice(end));
     } else if (e.key === 'Backspace' && sel && sel.start === 0 && sel.end === 0) {
       e.preventDefault();
-      ctx.goPrev(block);
+      if (!block.title) ctx.headingToText(block, '', 0); // an empty heading becomes an empty text block
+      else ctx.goPrev(block);
     } else if (e.key === 'ArrowUp' && !e.shiftKey) {
       e.preventDefault();
       ctx.goPrev(block);
@@ -147,10 +164,7 @@ export function renderHeadingBlock(block, ctx) {
   el.addEventListener('input', () => {
     const sel = getSelectionOffsets(el);
     const raw = el.textContent.replace(/\u00a0/g, ' ').replace(/\n/g, ' ');
-    const m = /^(#{1,6}) ([\s\S]*)$/.exec(raw);
-    if (!m) { ctx.headingToText(block, raw, sel ? sel.start : raw.length); return; }
-    block.level = `h${m[1].length}`;
-    block.title = m[2];
+    block.title = raw;
     headingDraw(el, block, true);
     if (sel) setCaret(el, sel.start);
     ctx.changed(block);

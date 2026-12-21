@@ -5,6 +5,8 @@
 // Nothing selected → the marks are put in and the cursor goes between them.
 // Already formatted that way → the marks are taken away again.
 
+import { lineShape, numberLabel } from './inline_format.js';
+
 export const FORMAT_KEYS = [
   { key: 'b', shift: false, open: '**', close: '**', name: 'Bold' },
   { key: 'i', shift: false, open: '*', close: '*', name: 'Italic' },
@@ -48,10 +50,9 @@ export const FORMAT_TOOLS = {
 };
 
 // Line formats: put (or take away) a list mark at the start of every selected line.
-const LINE_MARKS = { bullet: '- ', number: '1. ', task: '- [ ] ' };
-const LINE_MARK_RE = /^(\s*)(?:[-*+] \[[ xX]\] |[-*+] |\d+[.)] )/;
-
-export function toggleLineFormat(raw, start, end, kind) {
+// kind: 'bullet' (style = the mark: '-' • ○ ■ ▸ – ➔ ✦ ◆), 'number' (style = '1' 'a' 'A' 'i' 'I'), 'task'.
+// If every selected line already has that kind of mark in that style, the marks are taken away.
+export function toggleLineFormat(raw, start, end, kind, style) {
   const lines = raw.split('\n');
   let pos = 0;
   let first = -1;
@@ -63,18 +64,21 @@ export function toggleLineFormat(raw, start, end, kind) {
     pos = lineEnd + 1;
   });
   if (first < 0) first = last = lines.length - 1;
-  const mark = LINE_MARKS[kind];
-  const already = lines.slice(first, last + 1).every(l => (l.match(LINE_MARK_RE) || [''])[0].trimStart() === mark);
+  const bullet = kind === 'bullet' ? (style || '-') : '';
+  const numStyle = kind === 'number' ? (style || '1') : '';
+  const same = (sh) => sh.kind === kind && (kind !== 'bullet' || sh.bullet === bullet) && (kind !== 'number' || sh.style === numStyle);
+  const already = lines.slice(first, last + 1).every(l => same(lineShape(l)));
   let shiftStart = 0;
   let shiftEnd = 0;
   let n = 1;
   for (let i = first; i <= last; i++) {
-    const m = lines[i].match(LINE_MARK_RE);
-    const indent = m ? m[1] : (lines[i].match(/^\s*/) || [''])[0];
-    const body = lines[i].slice(m ? m[0].length : indent.length);
-    const newMark = already ? '' : (kind === 'number' ? `${n++}. ` : mark);
+    const sh = lineShape(lines[i]);
+    const indent = sh.kind && sh.kind !== 'rule' ? sh.indent : (lines[i].match(/^\s*/) || [''])[0];
+    const body = sh.kind && sh.kind !== 'rule' ? sh.rest : lines[i].slice(indent.length);
+    let mark = '';
+    if (!already) mark = kind === 'bullet' ? `${bullet} ` : (kind === 'number' ? `${numberLabel(numStyle, n++)}. ` : '- [ ] ');
     const before = lines[i].length;
-    lines[i] = indent + newMark + body;
+    lines[i] = indent + mark + body;
     const diff = lines[i].length - before;
     if (i === first) shiftStart = diff;
     shiftEnd += diff;
