@@ -111,3 +111,6 @@ Customization window: gear button in the note's floating toolbar (details later)
 
 ## 2026-12-21 — Maths engine: KaTeX (owner)
 Compared KaTeX 0.19.1, MathJax 4.1.3 (11 font styles, heavier) and Temml 0.14.1 (MathML, any maths font). Owner chose KaTeX: old notes were made with it, same look in every browser, fast, classic (Computer/Latin Modern) look. Stored offline as text (`katex_source.js`, made by `tools/make_katex_source.py` — rerun by hand to update; no build step). All maths goes through `Math/math_engine.js`, so Temml can be added later for extra styles. \cancelto is a maths add-on (macro + CSS + layout JS) with a default in `math_addons.js`; in the Customization step it moves to Customization.json where the owner can change or replace it.
+
+## 2026-12-21 — Editor redesign (owner)
+Edit mode shows blocks (old design, "+" in the gaps opens the block menu); reading mode stays smooth. Equation/code editing box is fixed under the header and the page doesn't scroll until Ctrl+Enter / ✓; equation on top, code below with line numbers + LaTeX colours; grows to the screen height then scrolls inside (no resize handle); Pop out / Reattach. Pasting Markdown/LaTeX splits into blocks (headings, equations, code, tables). Order 8a → 8d.

@@ -95,7 +95,19 @@ Order (engines placed by the owner, 2026-12-20):
 - [x] 7. Math engine (KaTeX, offline) + macros: $…$ in text, equation block, "$$" shortcut.
       In a text block, typing "$" or "\" gives inline maths ready: "$|$" or "$\|$" (cursor inside).
       No suggestion list (owner).
-- [ ] 8. Block frame: add, move, duplicate, delete + undo / redo (Ctrl+Z / Ctrl+Y)
+- [ ] 8. Owner's redesign (2026-12-21), like the old Notes branch editor, in this order:
+  - [ ] 8a. Edit mode looks block-like (each block visible); reading mode stays smooth (no block look).
+        A gap between blocks with a "+" that opens the block menu (same menu as typing "//").
+        Empty note = one empty text block. "#" makes a heading block like the old one, with an empty
+        text block below it.
+  - [ ] 8b. Move / duplicate / delete blocks + undo / redo (Ctrl+Z / Ctrl+Y)
+  - [ ] 8c. Editing an equation (later code, table …): the block's editing box is FIXED just under the
+        header; the page can't scroll until Ctrl+Enter or the ✓ button. Inside: the equation on top, the
+        code below, with line numbers and LaTeX colours. No drag-to-resize handle: the code area grows
+        as you type until the screen is full, then scrolls inside. "Pop out" / "Reattach" like the old one.
+  - [ ] 8d. Pasting Markdown / LaTeX into a text block splits it into blocks like the old app:
+        headings (# …, \section{} …), equations ($$…$$, \[…\], \begin{equation|align|gather}…),
+        code (```…```) and tables (| a | b |) — code/table become their blocks once those exist.
 - [ ] 9. Image store and image block
 - [ ] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time
       Code colours (owner): built-in, offline highlighters for Python, Bash and LaTeX first (rebuilt
