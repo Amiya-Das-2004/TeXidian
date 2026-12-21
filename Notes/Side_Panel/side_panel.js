@@ -7,8 +7,12 @@
 //   minus a strip, so there is always somewhere to tap to close it.
 // - Opens and closes with the floating toolbar's side panel button; a click outside it or Esc
 //   closes it too.
+// - Very large screens (≥ 1400 px wide): it stays open BESIDE the note (the note moves right; no dark
+//   cover, no closing by clicking outside) — owner's choice. Closing it there is remembered.
 
 const SIDE_WIDTH_KEY = 'texidian_side_panel_width';
+const SIDE_CLOSED_KEY = 'texidian_side_panel_closed'; // on very large screens: closed on purpose
+const SIDE_DOCK_MIN = 1400;
 const SIDE_WIDTH = { start: 300, min: 260, max: 600 };
 
 const SIDE_CSS = `
@@ -30,6 +34,11 @@ const SIDE_CSS = `
   body.header-hidden .side-panel-backdrop, body.header-collapsed .side-panel-backdrop { top: 0; }
   body.side-panel-open .side-panel { transform: none; visibility: visible; box-shadow: 18px 0 48px rgba(0, 0, 0, 0.3); transition-delay: 0s; }
   body.side-panel-open .side-panel-backdrop { opacity: 1; pointer-events: auto; }
+  /* very large screens: beside the note */
+  body.side-docked .side-panel-backdrop { display: none; }
+  body.side-docked.side-panel-open .side-panel { box-shadow: none; }
+  body.side-docked.side-panel-open .note-page { left: var(--side-panel-width, 300px); }
+  .note-page { transition: top 0.25s ease, left 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
 
   .side-panel-body {
     flex: 1; overflow-y: auto; overflow-x: hidden; padding: 20px 18px 40px;
@@ -100,7 +109,7 @@ function sideBuild() {
 
   sideBackdrop = document.createElement('div');
   sideBackdrop.className = 'side-panel-backdrop';
-  sideBackdrop.addEventListener('click', closeSidePanel);
+  sideBackdrop.addEventListener('click', () => closeSidePanel());
 
   sideEl = document.createElement('aside');
   sideEl.className = 'side-panel';
@@ -116,8 +125,30 @@ function sideBuild() {
   document.body.append(sideBackdrop, sideEl);
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isSidePanelOpen() && !document.querySelector('.tx-dialog, .tx-menu')) closeSidePanel();
+    if (e.key === 'Escape' && isSidePanelOpen() && !sideDocked() && !document.querySelector('.tx-dialog, .tx-menu')) closeSidePanel();
   });
+  window.addEventListener('resize', sideUpdateDocked);
+  sideUpdateDocked();
+}
+
+function sideDocked() {
+  return window.innerWidth >= SIDE_DOCK_MIN;
+}
+
+// Large ↔ small screen: beside the note, or sliding over it
+function sideUpdateDocked() {
+  const was = document.body.classList.contains('side-docked');
+  const now = sideDocked();
+  document.body.classList.toggle('side-docked', now);
+  if (was && !now) closeSidePanel({ remember: false });
+}
+
+// When a note opens: on a very large screen the panel is open (unless you closed it there)
+export function restoreSidePanel() {
+  sideBuild();
+  let closedOnPurpose = false;
+  try { closedOnPurpose = localStorage.getItem(SIDE_CLOSED_KEY) === '1'; } catch (_) {}
+  if (sideDocked() && !closedOnPurpose) openSidePanel({ remember: false });
 }
 
 // Fill the panel for this note (call when a note opens or changes)
@@ -141,15 +172,18 @@ function sideNotify() {
   sideListeners.forEach((fn) => { try { fn(open); } catch (e) { console.error(e); } });
 }
 
-export function openSidePanel() {
+export function openSidePanel({ remember = true } = {}) {
   sideBuild();
   document.body.classList.add('side-panel-open');
+  if (remember && sideDocked()) { try { localStorage.setItem(SIDE_CLOSED_KEY, '0'); } catch (_) {} }
   sideNotify();
 }
 
-export function closeSidePanel() {
+// remember = false when the app closes it (leaving the note, a smaller window), not you
+export function closeSidePanel({ remember = true } = {}) {
   if (!isSidePanelOpen()) return;
   document.body.classList.remove('side-panel-open');
+  if (remember && sideDocked()) { try { localStorage.setItem(SIDE_CLOSED_KEY, '1'); } catch (_) {} }
   sideNotify();
 }
 

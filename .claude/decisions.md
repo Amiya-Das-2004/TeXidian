@@ -120,3 +120,6 @@ Keep the old in-place block picker row (one Heading button), hover-only gaps, th
 
 ## 2026-12-21 — Lists, headings, Enter in formats (owner)
 List types chosen from a dropdown (bullet marks • ○ ■ ▸ – ➔ ✦ ◆; numbering 1. a. A. i. I.), stored as typed marks like the old app. One way per task: heading level only via the H ▾ button (no "#" marks inside a heading). Enter inside an inline format jumps out first. No formatting inside $maths$ or `code`.
+
+## 2026-12-21 — Pop out inside TeXidian; side panel on big screens (owner)
+A separate browser window always shows its address bar, so "Pop out" is a docked panel inside the page (phones: bottom; laptops: right or bottom by choice). The side panel stays open beside the note on very large screens (≥ 1400 px), sliding elsewhere. Equation mistakes show the old app's amber "LaTeX incomplete" badge over the last good drawing.

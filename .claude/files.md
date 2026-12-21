@@ -33,7 +33,7 @@ TeXidian/
 │   │   ├── block_editor.js  ← typing across blocks: mountBlockEditor(holder, note, {editable}), joins, splits, "#" → heading, save (0.3 s); block actions; undoNote()/redoNote()
 │   │   ├── Block_Frame/
 │   │   │   ├── pinned_editor.js ← pinBlockItem(item)/unpinBlockItem(): block fixed under the header, page scroll locked, cover
-│   │   │   └── pop_out.js       ← openPopOut({title, text, onInput, onClose}): write code in a separate window
+│   │   │   └── dock_panel.js    ← openDockPanel({title, content, onClose}): "Pop out" panel docked right / bottom; dockPanelBox()
 │   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); edit mode: .blk-item boxes + .blk-gap "+ Add block"; later kinds = dashed label
 │   │   ├── block_menu.js    ← BLOCK_KINDS, createBlockPicker({title, onPick, onClose}) — the in-place picker row ("+" gaps and "//")
 │   │   ├── Equation/equation_block.js ← renderEquationBlock(block, ctx): drawn equation; click → pinned editor (equation on top, TeX below), Pop out
@@ -48,7 +48,7 @@ TeXidian/
 │   │   ├── note_history.js  ← createNoteHistory(): undo / redo lists (block_editor records: typing bursts + block changes)
 │   │   ├── format_keys.js   ← FORMAT_KEYS table (Ctrl+B/I/U, Ctrl+Shift+H/X), formatForKey(e), toggleFormat(); FORMAT_TOOLS + toggleLineFormat() for the toolbar
 │   │   └── Math/            ← the maths engine (KaTeX now; Temml can be added later here)
-│   │       ├── math_engine.js  ← renderMath(tex, {display}) — the one door; light|dark colours; links; errors in red
+│   │       ├── math_engine.js  ← renderMath(tex, {display}) / renderMathResult() → {html, error} — the one door; light|dark colours; links; errors
 │   │       ├── katex_loader.js ← getKatex(): runs the stored KaTeX + mhchem, adds its CSS (fonts inside)
 │   │       ├── katex_source.js ← GENERATED (tools/make_katex_source.py): KaTeX 0.19.1 JS, mhchem JS, CSS with woff2 fonts
 │   │       ├── math_macros.js  ← getMathMacros(): built-ins + notes file globalMacros.equation + add-ons
@@ -57,7 +57,7 @@ TeXidian/
 │   │   ├── floating_toolbar.js ← bottom dock: Back, Side panel, Reading/Editing, B I U S + more-formatting bar, (Macros, Font, Size, Library, PDF, Numbering dimmed), ?; stays above the phone keyboard
 │   │   └── shortcuts_help.js   ← the "?" pop-up: typing shortcuts + moving keys
 │   └── Side_Panel/
-│       └── side_panel.js        ← left drawer: note title, Outline (empty for now); resizable 260–600 px; open/close/toggleSidePanel(), setSidePanelNote(note)
+│       └── side_panel.js        ← left drawer (≥ 1400 px: stays open beside the note): note title, Outline (empty for now); resizable 260–600 px; open/close/toggleSidePanel(), setSidePanelNote(note), restoreSidePanel()
 └── src/                  ← all app code (modules)
     ├── main.js           ← start file: header + page, loading page, safety copy
     ├── loading_screen.js ← loading page: page icon with a feather pen writing + shimmering text

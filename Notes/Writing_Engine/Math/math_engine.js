@@ -38,7 +38,12 @@ const mathTrust = (ctx) => ctx.command === '\\htmlClass'
 let mathStarted = false;
 
 // TeX → HTML (a string). display = a centred block equation.
-export function renderMath(tex, { display = false } = {}) {
+export function renderMath(tex, opts = {}) {
+  return renderMathResult(tex, opts).html;
+}
+
+// TeX → { html, error } — error is KaTeX's message when the TeX has a mistake (else '')
+export function renderMathResult(tex, { display = false } = {}) {
   const katex = getKatex();
   if (!mathStarted) {
     mathStarted = true;
@@ -49,11 +54,13 @@ export function renderMath(tex, { display = false } = {}) {
     startMathAddons();
   }
   try {
-    return katex.renderToString(mathPrepare(tex), {
+    const html = katex.renderToString(mathPrepare(tex), {
       displayMode: display, throwOnError: true, trust: mathTrust, strict: 'ignore', output: 'htmlAndMathml',
       macros: getMathMacros(katex, mathPrepare),
     });
+    return { html, error: '' };
   } catch (e) {
-    return `<span class="math-error" title="${mathEscape(e.message || 'Maths error')}">${mathEscape(display ? tex : `$${tex}$`)}</span>`;
+    const error = String(e.message || 'Maths error').replace(/^KaTeX parse error:\s*/, '');
+    return { html: `<span class="math-error" title="${mathEscape(error)}">${mathEscape(display ? tex : `$${tex}$`)}</span>`, error };
   }
 }

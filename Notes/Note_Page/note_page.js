@@ -12,7 +12,7 @@ import { onNotesChange, getNote } from '../../src/Notes_Data/notes_state.js';
 import { onThemeChange } from '../../src/Theme/theme.js';
 import { icon } from '../../src/Common/icons.js';
 import { startHeaderHide, stopHeaderHide } from './header_hide.js';
-import { setSidePanelNote, closeSidePanel } from '../Side_Panel/side_panel.js';
+import { setSidePanelNote, closeSidePanel, restoreSidePanel } from '../Side_Panel/side_panel.js';
 import { getFloatingToolbar } from '../Floating_Toolbar/floating_toolbar.js';
 import { restoreReadingMode, isReadingMode, onReadingModeChange } from './reading_mode.js';
 import { mountBlockEditor, unmountBlockEditor, setBlockEditorEditable, isEditorWriting, flushBlockEditor } from '../Blocks/block_editor.js';
@@ -122,6 +122,7 @@ export function openNotePage(note) {
   pageEl.hidden = false;
   document.body.classList.add('note-open');
   setSidePanelNote(note);
+  restoreSidePanel(); // very large screens: open beside the note
   document.body.appendChild(getFloatingToolbar());
   if (another) pageEl.scrollTop = 0;
   startHeaderHide(pageEl);
@@ -134,7 +135,7 @@ export function closeNotePage() {
   pageEl.hidden = true;
   pageNoteId = '';
   document.body.classList.remove('note-open');
-  closeSidePanel();
+  closeSidePanel({ remember: false });
   getFloatingToolbar().remove();
   document.body.classList.remove('note-reading'); // the cards page has no reading mode
   stopHeaderHide();

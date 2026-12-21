@@ -5,16 +5,15 @@
 //   click the equation (or arrive with Ctrl+Enter / "$$" / the picker) → the block is FIXED just under
 //   the header and the note stops scrolling (Block_Frame/pinned_editor.js). Inside: the equation on top,
 //   the TeX below (Writing_Engine/code_editor.js: line numbers, LaTeX colours, grows until the space is
-//   full, then scrolls). "Pop out" writes in a separate window (Block_Frame/pop_out.js), "Reattach" brings
-//   it back. Editing ends ONLY with Ctrl+Enter (then the next block), Esc, or the ✓ button.
+//   full, then scrolls). "Pop out" moves the TeX into a panel docked at the right or bottom
+//   (Block_Frame/dock_panel.js) — the block then shows only the equation; "Reattach" brings it back. Editing ends ONLY with Ctrl+Enter (then the next block), Esc, or the ✓ button.
 //   Backspace in an empty equation removes it.
 
-import { renderMath } from '../../Writing_Engine/Math/math_engine.js';
+import { renderMathResult } from '../../Writing_Engine/Math/math_engine.js';
 import { createCodeEditor } from '../../Writing_Engine/code_editor.js';
 import { highlightLatex, LATEX_HIGHLIGHT_CSS } from '../../Writing_Engine/Highlight/latex.js';
 import { pinBlockItem, unpinBlockItem, pinnedItem, refreshPinnedPlace } from '../Block_Frame/pinned_editor.js';
-import { openPopOut } from '../Block_Frame/pop_out.js';
-import { showToast } from '../../../src/Common/toast.js';
+import { openDockPanel } from '../Block_Frame/dock_panel.js';
 
 export const EQUATION_CSS = `
   .blk-eq { margin: 0.5em 0; border-radius: 8px; display: flex; flex-direction: column; min-height: 0; }
@@ -23,6 +22,13 @@ export const EQUATION_CSS = `
   .blk-eq.can-edit .blk-eq-view { cursor: text; }
   .blk-eq.can-edit:not(.is-editing):hover .blk-eq-view { background: var(--accent-soft); border-radius: 8px; }
   .blk-eq.is-editing .blk-eq-view { max-height: 40vh; overflow-y: auto; padding: 6px 4px 8px; }
+  /* a mistake while typing: the last good equation stays, faded, with an amber badge (like the old app) */
+  .blk-eq-view { position: relative; }
+  .blk-eq-last { opacity: 0.6; }
+  .blk-eq-warn { position: absolute; top: 2px; right: 4px; display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px;
+    border-radius: 5px; font: 600 10.5px var(--font-code); color: #f59e0b; background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35); max-width: 60%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
+  [data-theme="light"] .blk-eq-warn { color: #b45309; }
   .blk-eq .cde { display: none; margin-top: 6px; }
   .blk-eq.is-editing .cde { display: flex; flex: 0 1 auto; }
   .blk-eq.is-editing .cde:focus-within { border-color: var(--accent); }
@@ -33,10 +39,16 @@ function eqTex(block) {
   return String(block.tex != null ? block.tex : (block.content || ''));
 }
 
+// Draw the equation. A mistake: the last good drawing stays (faded) with a warning badge whose
+// tooltip is KaTeX's message; with no good drawing yet, the TeX is shown in red with the badge.
 function eqDrawView(view, block) {
   const tex = eqTex(block).replace(/\\label\{[^}]*\}/g, '').trim();
   view.classList.toggle('is-empty', !tex);
-  view.innerHTML = tex ? renderMath(tex, { display: true }) : 'Empty equation';
+  if (!tex) { view.innerHTML = 'Empty equation'; return; }
+  const { html, error } = renderMathResult(tex, { display: true });
+  if (!error) { view._lastGood = html; view.innerHTML = html; return; }
+  const badge = `<span class="blk-eq-warn" title="${error.replace(/"/g, '&quot;')}">⚠ LaTeX incomplete: ${error.replace(/</g, '&lt;')}</span>`;
+  view.innerHTML = view._lastGood ? `<div class="blk-eq-last">${view._lastGood}</div>${badge}` : `${html}${badge}`;
 }
 
 export function renderEquationBlock(block, ctx) {
@@ -51,7 +63,7 @@ export function renderEquationBlock(block, ctx) {
 
   el.classList.add('can-edit');
   let timer = null;
-  let pop = null; // the popped-out window, if any
+  let pop = null; // the docked pop-out panel, if any
   const redraw = () => { clearTimeout(timer); timer = setTimeout(() => { eqDrawView(view, block); refreshPinnedPlace(); }, 120); };
   const store = (text) => {
     block.tex = text;
@@ -88,18 +100,23 @@ export function renderEquationBlock(block, ctx) {
   const popBtn = document.createElement('button');
   popBtn.type = 'button';
   popBtn.textContent = 'Pop out';
-  popBtn.title = 'Write in a separate window (typing still goes into this equation)';
+  popBtn.title = 'Write in a panel docked at the right or bottom (the block shows only the equation)';
   popBtn.addEventListener('mousedown', e => e.preventDefault());
   popBtn.addEventListener('click', () => {
     if (pop) { pop.close(); return; }
-    pop = openPopOut({
-      title: 'Equation — TeXidian', text: ta.value,
-      onInput: (text) => { editor.setValue(text); store(text); },
-      onClose: () => { pop = null; ta.readOnly = false; popBtn.textContent = 'Pop out'; if (el.isConnected) ta.focus(); },
+    pop = openDockPanel({
+      title: 'Equation (TeX)', content: editor.el,
+      onClose: () => {
+        pop = null;
+        popBtn.style.display = '';
+        el.appendChild(editor.el); // back into the block, under the equation
+        editor.refresh();
+        if (el.isConnected && el.classList.contains('is-editing')) ta.focus();
+      },
     });
-    if (!pop) { showToast('The browser blocked the new window — allow pop-ups for this page', 'error', 4000); return; }
-    ta.readOnly = true;
-    popBtn.textContent = 'Reattach';
+    popBtn.style.display = 'none'; // the panel has its own "Reattach"
+    editor.refresh();
+    ta.focus();
   });
   editor.tools.appendChild(popBtn);
 
@@ -112,8 +129,8 @@ export function renderEquationBlock(block, ctx) {
     refreshPinnedPlace();
   };
   const finish = () => {
+    el.classList.remove('is-editing'); // first, so the returning writing area doesn't take the cursor back
     if (pop) pop.close();
-    el.classList.remove('is-editing');
     if (pinnedItem() === el.closest('.blk-item')) unpinBlockItem();
     eqDrawView(view, block);
   };
@@ -121,9 +138,8 @@ export function renderEquationBlock(block, ctx) {
 
   ta.addEventListener('focus', start);
   ta.addEventListener('blur', () => setTimeout(() => {
-    // editing ends only with Ctrl+Enter, Esc or ✓ — but not when the whole window lost focus
-    // (another app, or the popped-out window)
-    if (!document.hasFocus() || pop) return;
+    // editing ends only with Ctrl+Enter, Esc or ✓ — not when the whole window lost focus (another app)
+    if (!document.hasFocus()) return;
     if (document.activeElement === ta || !el.isConnected) return;
     finish();
   }, 0));

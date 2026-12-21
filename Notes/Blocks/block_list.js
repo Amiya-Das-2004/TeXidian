@@ -37,7 +37,7 @@ const LIST_CSS = `
   }
   .blk-actions { position: absolute; top: -13px; right: 10px; z-index: 5; display: none; gap: 2px; padding: 2px;
     border-radius: 999px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
-  .blk-list.is-editing .blk-item:focus-within > .blk-actions { display: flex; } /* only while editing the block */
+  .blk-list.is-editing .blk-item:focus-within > .blk-actions, .blk-item.is-pinned > .blk-actions { display: flex; } /* only while editing the block */
   .blk-act { width: 24px; height: 22px; padding: 0; border: none; border-radius: 999px; background: none; color: var(--text-secondary);
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
   .blk-act:hover { background: var(--card-hover); color: var(--text); }
@@ -46,7 +46,7 @@ const LIST_CSS = `
   .blk-act.is-done { color: #fff; background: #16a34a; margin-left: 2px; }
   .blk-act.is-done:hover { background: #22c55e; color: #fff; }
   /* the ✓ only matters while a block is being edited */
-  .blk-item:not(:focus-within) .blk-act.is-done { display: none; }
+  .blk-item:not(:focus-within):not(.is-pinned) .blk-act.is-done { display: none; }
   .blk-list { font-family: var(--font-note); font-size: 17px; line-height: 1.7; }
   .blk-soon {
     display: flex; align-items: center; gap: 8px; margin: 0.6em 0; padding: 8px 12px;

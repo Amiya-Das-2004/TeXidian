@@ -7,6 +7,8 @@
 //   scrolls inside when it needs more (it also fits above a phone's on-screen keyboard).
 // pinBlockItem(item, { onCoverClick }) / unpinBlockItem() / pinnedItem()
 
+import { dockPanelBox } from './dock_panel.js';
+
 const PIN_CSS = `
   body.blk-pinned .note-page { overflow: hidden; }
   .blk-pin-cover { position: fixed; inset: 0; z-index: 62; background: rgba(0, 0, 0, 0.28); }
@@ -41,11 +43,15 @@ function pinPlace() {
   const dockBox = dock ? dock.getBoundingClientRect() : null;
   const dockTop = dockBox && dockBox.height > 0 ? dockBox.top : visibleBottom;
   const top = headerBottom + 20;                       // room for the block's small action bar
-  const bottom = Math.min(visibleBottom, dockTop) - 12;
+  let bottom = Math.min(visibleBottom, dockTop) - 12;
   const col = space.getBoundingClientRect();
+  let width = col.width;
+  const docked = dockPanelBox();                       // a popped-out writing panel takes room too
+  if (docked && docked.side === 'bottom') bottom = Math.min(bottom, docked.rect.top - 12);
+  if (docked && docked.side === 'right') width = Math.max(240, Math.min(width, docked.rect.left - 16 - col.left));
   item.style.top = `${top}px`;
   item.style.left = `${col.left}px`;
-  item.style.width = `${col.width}px`;
+  item.style.width = `${width}px`;
   item.style.maxHeight = `${Math.max(140, bottom - top)}px`;
 }
 
@@ -71,6 +77,7 @@ export function pinBlockItem(item, { onCoverClick = () => {} } = {}) {
   pinState = { item, space, cover };
   pinPlace();
   window.addEventListener('resize', pinPlace);
+  window.addEventListener('texidian-dock-panel', pinPlace);
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', pinPlace); window.visualViewport.addEventListener('scroll', pinPlace); }
 }
 
@@ -84,6 +91,7 @@ export function unpinBlockItem() {
   cover.remove();
   document.body.classList.remove('blk-pinned');
   window.removeEventListener('resize', pinPlace);
+  window.removeEventListener('texidian-dock-panel', pinPlace);
   if (window.visualViewport) { window.visualViewport.removeEventListener('resize', pinPlace); window.visualViewport.removeEventListener('scroll', pinPlace); }
 }
 
