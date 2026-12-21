@@ -114,3 +114,6 @@ Compared KaTeX 0.19.1, MathJax 4.1.3 (11 font styles, heavier) and Temml 0.14.1 
 
 ## 2026-12-21 — Editor redesign (owner)
 Edit mode shows blocks (old design, "+" in the gaps opens the block menu); reading mode stays smooth. Equation/code editing box is fixed under the header and the page doesn't scroll until Ctrl+Enter / ✓; equation on top, code below with line numbers + LaTeX colours; grows to the screen height then scrolls inside (no resize handle); Pop out / Reattach. Pasting Markdown/LaTeX splits into blocks (headings, equations, code, tables). Order 8a → 8d.
+
+## 2026-12-21 — Editor look, after running the old app (owner)
+Keep the old in-place block picker row (one Heading button), hover-only gaps, the small floating action bar + ✓ (no cards), an "H1 ▾" level button on headings, B I U S in the bottom toolbar (+ a pop-up keys bar), no card around equations in reading mode. Heading numbering and other heading options go to the Customization window, saved in the notes file. Old app screenshots: run the Notes branch with Tailwind (@tailwindcss/browser) and KaTeX 0.16.9 served locally (both from the npm registry).
