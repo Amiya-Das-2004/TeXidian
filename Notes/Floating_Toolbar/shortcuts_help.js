@@ -41,6 +41,9 @@ const HELP_MOVING = [
   ['<kbd>Enter</kbd>', 'New line'],
   ['<kbd>Ctrl</kbd> <kbd>Enter</kbd>', 'Go to the next block (in a text block: a new text block below)'],
   ['<kbd>Backspace</kbd> at the start of an empty line', 'Join it to the line above'],
+  ['<kbd>Ctrl</kbd> <kbd>Z</kbd>', 'Undo'],
+  ['<kbd>Ctrl</kbd> <kbd>Y</kbd> or <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd>', 'Redo'],
+  ['<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>↑</kbd> / <kbd>↓</kbd>', 'Move the block up / down'],
 ];
 
 function helpRows(rows) {

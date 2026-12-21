@@ -12,6 +12,7 @@ import { renderTextBlock, TEXT_CSS } from './Text/text_block.js';
 import { renderHeadingBlock, HEADING_CSS } from './Heading/heading_block.js';
 import { renderEquationBlock, EQUATION_CSS } from './Equation/equation_block.js';
 import { FORMAT_CSS } from '../Writing_Engine/inline_format.js';
+import { icon } from '../../src/Common/icons.js';
 
 const LIST_CSS = `
   .blk-item { position: relative; border: 1px solid transparent; border-radius: 10px; padding: 1px 12px;
@@ -29,6 +30,14 @@ const LIST_CSS = `
   .blk-gap:hover .blk-gap-btn, .blk-gap-btn:focus-visible { opacity: 1; transform: none; }
   .blk-gap-btn:hover { background: var(--accent); color: #fff; }
   @media (hover: none) { .blk-gap-btn { opacity: 0.55; transform: none; } }
+  .blk-actions { position: absolute; top: -13px; right: 10px; z-index: 5; display: none; gap: 2px; padding: 2px;
+    border-radius: 999px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
+  .blk-list.is-editing .blk-item:hover > .blk-actions, .blk-list.is-editing .blk-item:focus-within > .blk-actions { display: flex; }
+  .blk-act { width: 24px; height: 22px; padding: 0; border: none; border-radius: 999px; background: none; color: var(--text-secondary);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .blk-act:hover { background: var(--card-hover); color: var(--text); }
+  .blk-act.is-up svg { transform: rotate(180deg); }
+  .blk-act.is-danger:hover { color: #ef4444; }
   .blk-list { font-family: var(--font-note); font-size: 17px; line-height: 1.7; }
   .blk-soon {
     display: flex; align-items: center; gap: 8px; margin: 0.6em 0; padding: 8px 12px;
@@ -76,6 +85,23 @@ export function isTypingBlock(block) {
   return Boolean(block) && (block.type === 'text' || block.type === 'heading' || block.type === 'equation' || !block.type);
 }
 
+// The small bar on a block (edit mode): move up / down, duplicate, delete
+function listActions(block, ctx) {
+  const bar = document.createElement('div');
+  bar.className = 'blk-actions';
+  bar.contentEditable = 'false';
+  bar.innerHTML = [
+    ['up', 'chevronDown', 'Move up (Ctrl+Shift+↑)', 'is-up'], ['down', 'chevronDown', 'Move down (Ctrl+Shift+↓)', ''],
+    ['duplicate', 'copy', 'Duplicate', ''], ['delete', 'trash', 'Delete (Ctrl+Z brings it back)', 'is-danger'],
+  ].map(([act, ic, title, cls]) => `<button type="button" class="blk-act ${cls}" data-act="${act}" title="${title}" aria-label="${title}">${icon(ic, 13)}</button>`).join('');
+  bar.addEventListener('mousedown', e => e.preventDefault()); // keep the cursor where it is
+  bar.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-act]');
+    if (btn) { e.stopPropagation(); ctx.blockAction(block, btn.dataset.act); }
+  });
+  return bar;
+}
+
 // The gap before block number `index`, with its "+ Add block" button
 function listGap(index, ctx) {
   const gap = document.createElement('div');
@@ -108,6 +134,7 @@ export function renderBlockList(blocks, ctx) {
     const item = document.createElement('div');
     item.className = 'blk-item';
     item.appendChild(el);
+    item.appendChild(listActions(block, ctx));
     list.append(listGap(index, ctx), item);
   });
   if (editing) list.appendChild(listGap(blocks.length, ctx));

@@ -100,7 +100,7 @@ Order (engines placed by the owner, 2026-12-20):
         A gap between blocks with a "+" that opens the block menu (same menu as typing "//").
         Empty note = one empty text block. "#" makes a heading block like the old one, with an empty
         text block below it.
-  - [ ] 8b. Move / duplicate / delete blocks + undo / redo (Ctrl+Z / Ctrl+Y)
+  - [x] 8b. Move / duplicate / delete blocks + undo / redo (Ctrl+Z / Ctrl+Y)
   - [ ] 8c. Editing an equation (later code, table …): the block's editing box is FIXED just under the
         header; the page can't scroll until Ctrl+Enter or the ✓ button. Inside: the equation on top, the
         code below, with line numbers and LaTeX colours. No drag-to-resize handle: the code area grows

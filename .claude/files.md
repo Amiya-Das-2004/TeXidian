@@ -30,7 +30,7 @@ TeXidian/
 │   │   ├── header_hide.js   ← header slides away when scrolling down; collapse button + "show" tab
 │   │   └── reading_mode.js  ← reading or editing: isReadingMode(), setReadingMode(on), onReadingModeChange(fn); body.note-reading
 │   ├── Blocks/
-│   │   ├── block_editor.js  ← typing across blocks: mountBlockEditor(holder, note, {editable}), joins, splits, "#" → heading, save (0.3 s)
+│   │   ├── block_editor.js  ← typing across blocks: mountBlockEditor(holder, note, {editable}), joins, splits, "#" → heading, save (0.3 s); block actions; undoNote()/redoNote()
 │   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); edit mode: .blk-item boxes + .blk-gap "+ Add block"; later kinds = dashed label
 │   │   ├── block_menu.js    ← BLOCK_KINDS, openBlockMenu(x, y, onPick, onClose) — used by "+" gaps and "//"
 │   │   ├── Equation/equation_block.js ← renderEquationBlock(block, ctx): drawn equation; click → raw TeX + live preview (EQUATION_CSS)
@@ -39,6 +39,7 @@ TeXidian/
 │   ├── Writing_Engine/
 │   │   ├── caret.js         ← readLines(el), getSelectionOffsets(el), setCaret(el, pos), caretOnEdgeRow(el, edge); formatted lines via data-raw / data-r
 │   │   ├── inline_format.js ← formatInline(text, base), formatLine(line), lineShape(line); FORMAT_CSS
+│   │   ├── note_history.js  ← createNoteHistory(): undo / redo lists (block_editor records: typing bursts + block changes)
 │   │   ├── format_keys.js   ← FORMAT_KEYS table (Ctrl+B/I/U, Ctrl+Shift+H/X), formatForKey(e), toggleFormat(raw, start, end, fmt)
 │   │   └── Math/            ← the maths engine (KaTeX now; Temml can be added later here)
 │   │       ├── math_engine.js  ← renderMath(tex, {display}) — the one door; light|dark colours; links; errors in red

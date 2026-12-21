@@ -15,10 +15,15 @@
 // the note once you type in it.
 // Typing is saved into the notes (and counted on the Save button) a moment after you stop;
 // changes to the blocks' order or number are saved at once.
+// Block actions (the bar on each block in edit mode): move up / down, duplicate, delete;
+// Ctrl+Shift+↑ / ↓ moves the block you are in.
+// Undo / redo: Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z) — Writing_Engine/note_history.js keeps the steps.
 
 import { SaveNotesState } from '../../src/Notes_Data/notes_state.js';
 import { makeBlockId } from '../../src/Notes_Data/notes_format.js';
-import { setCaret } from '../Writing_Engine/caret.js';
+import { setCaret, getSelectionOffsets } from '../Writing_Engine/caret.js';
+import { createNoteHistory } from '../Writing_Engine/note_history.js';
+import { showToast } from '../../src/Common/toast.js';
 import { renderBlockList, isTypingBlock } from './block_list.js';
 import { headingRaw } from './Heading/heading_block.js';
 import { openBlockMenu } from './block_menu.js';
@@ -31,6 +36,59 @@ let edBlocks = [];        // the blocks shown (the note's own list, or one waiti
 let edEditable = false;
 let edWriting = false;    // true while this file saves (so the page doesn't redraw itself)
 let edTimer = null;
+const edHistory = createNoteHistory();
+let edStable = '[]';      // the blocks as they were after the last finished step (JSON)
+let edBurst = false;      // a burst of typing is going on (it is one undo step)
+let edBurstTimer = null;
+const ED_BURST_MS = 800;
+
+// ---------- undo / redo ----------
+
+// Where the cursor is: { id, pos } (block id + raw position), or null
+function edCaretNow() {
+  const active = document.activeElement;
+  const box = active && edHolder && edHolder.contains(active) ? active.closest('[data-block-id]') : null;
+  if (!box) return null;
+  const sel = getSelectionOffsets(active);
+  return { id: box.dataset.blockId, pos: sel ? sel.start : 0 };
+}
+
+function edEndBurst() {
+  clearTimeout(edBurstTimer);
+  if (edBurst && edNote) edStable = JSON.stringify(edNote.blocks);
+  edBurst = false;
+}
+
+// Call BEFORE a block change (new, move, join, delete …): it becomes one undo step
+function edBefore() {
+  if (!edNote) return;
+  edEndBurst();
+  edHistory.record({ blocks: JSON.stringify(edNote.blocks), focus: edCaretNow() });
+}
+
+function edApplySnapshot(snap) {
+  const blocks = JSON.parse(snap.blocks);
+  edNote.blocks.splice(0, edNote.blocks.length, ...blocks);
+  edStable = snap.blocks;
+  edCommit();
+  edDraw();
+  const target = snap.focus && edNote.blocks.find(b => b.id === snap.focus.id);
+  if (target) edFocus(target, snap.focus.pos);
+}
+
+export function undoNote() {
+  if (!edNote || !edEditable) return;
+  edEndBurst();
+  const back = edHistory.undo({ blocks: JSON.stringify(edNote.blocks), focus: edCaretNow() });
+  if (back) edApplySnapshot(back);
+}
+
+export function redoNote() {
+  if (!edNote || !edEditable) return;
+  edEndBurst();
+  const again = edHistory.redo({ blocks: JSON.stringify(edNote.blocks), focus: edCaretNow() });
+  if (again) edApplySnapshot(again);
+}
 
 // ---------- saving ----------
 
@@ -104,6 +162,7 @@ function edFocus(block, where) {
 // After the blocks' order or number changed: save, redraw, put the cursor back
 function edRestructure(focusBlock, where) {
   edCommit();
+  edStable = JSON.stringify(edNote.blocks); // the step is finished
   edDraw();
   if (focusBlock) edFocus(focusBlock, where);
 }
@@ -126,6 +185,12 @@ const edContext = {
   get editable() { return edEditable; },
 
   changed(block) {
+    if (!edBurst) { // the first change of a burst of typing: remember the state before it
+      edHistory.record({ blocks: edStable, focus: edCaretNow() });
+      edBurst = true;
+    }
+    clearTimeout(edBurstTimer);
+    edBurstTimer = setTimeout(edEndBurst, ED_BURST_MS);
     edEnsureInNote(block);
     edHint();
     clearTimeout(edTimer);
@@ -133,6 +198,7 @@ const edContext = {
   },
 
   newBlockAfter(block) {
+    edBefore();
     edEnsureInNote(block);
     const fresh = edNewText();
     edNote.blocks.splice(edNote.blocks.indexOf(block) + 1, 0, fresh);
@@ -158,6 +224,7 @@ const edContext = {
 
   // Backspace at the start of a text block
   joinPrevious(block) {
+    edBefore();
     const list = edBlocks;
     const prev = list[list.indexOf(block) - 1];
     if (!prev) return;
@@ -191,6 +258,7 @@ const edContext = {
 
   // Delete at the end of a text block
   joinNext(block) {
+    edBefore();
     const next = edBlocks[edBlocks.indexOf(block) + 1];
     if (!next || !(next.type === 'text' || !next.type)) return;
     const at = String(block.content || '').length;
@@ -201,6 +269,7 @@ const edContext = {
 
   // "#…" + Space at the start of line `lineIndex` of a text block
   lineToHeading(block, lineIndex, level, rest) {
+    edBefore();
     edEnsureInNote(block);
     const lines = String(block.content || '').split('\n');
     const before = lines.slice(0, lineIndex);
@@ -224,6 +293,7 @@ const edContext = {
   // Put `fresh` into a text block at raw position `pos`: the text splits around it, and a text block
   // (maybe empty) follows it (owner's design: no need to pick blocks each time)
   insertInText(block, pos, fresh) {
+    edBefore();
     edEnsureInNote(block);
     if (!fresh.id) fresh.id = makeBlockId();
     const raw = String(block.content || '');
@@ -239,6 +309,7 @@ const edContext = {
   // "+ Add block" in the gap before block number `index`
   openMenuAt(index, x, y) {
     openBlockMenu(x, y, (fresh) => {
+      edBefore();
       fresh.id = makeBlockId();
       const shown = edBlocks[index];
       const at = shown && edNote.blocks.includes(shown) ? edNote.blocks.indexOf(shown) : edNote.blocks.length;
@@ -266,6 +337,7 @@ const edContext = {
   // Remove a block (e.g. Backspace in an empty equation); the cursor goes to the block above
   removeBlock(block) {
     if (!edNote.blocks.includes(block)) return;
+    edBefore();
     const above = edNeighbour(block, -1);
     const target = above || edNeighbour(block, 1);
     edNote.blocks.splice(edNote.blocks.indexOf(block), 1);
@@ -274,6 +346,7 @@ const edContext = {
 
   // Enter in a heading: keep `keep`, move `rest` into a new text block below
   splitHeading(block, keep, rest) {
+    edBefore();
     block.title = keep;
     const next = edNote.blocks[edNote.blocks.indexOf(block) + 1];
     if (!rest && next && next.type === 'text' && !next.content) { edRestructure(next, 'start'); return; } // the empty one below
@@ -283,7 +356,29 @@ const edContext = {
   },
 
   // The "#" marks were removed: the heading becomes a text block with this text
+  // The block's action bar (edit mode): 'up' | 'down' | 'duplicate' | 'delete'
+  blockAction(block, act) {
+    edBefore();
+    edEnsureInNote(block);
+    const list = edNote.blocks;
+    const i = list.indexOf(block);
+    if (act === 'up' && i > 0) { [list[i - 1], list[i]] = [list[i], list[i - 1]]; edRestructure(block, 'end'); }
+    else if (act === 'down' && i < list.length - 1) { [list[i + 1], list[i]] = [list[i], list[i + 1]]; edRestructure(block, 'end'); }
+    else if (act === 'duplicate') {
+      const copy = { ...JSON.parse(JSON.stringify(block)), id: makeBlockId() };
+      list.splice(i + 1, 0, copy);
+      edRestructure(copy, 'end');
+    } else if (act === 'delete') {
+      const above = edNeighbour(block, -1);
+      const target = above || edNeighbour(block, 1);
+      list.splice(i, 1);
+      edRestructure(target, above ? 'end' : 'start');
+      showToast('Block deleted — Ctrl+Z brings it back');
+    }
+  },
+
   headingToText(block, raw, caret) {
+    edBefore();
     const text = edNewText(raw);
     edNote.blocks.splice(edNote.blocks.indexOf(block), 1, text);
     edRestructure(text, caret);
@@ -295,10 +390,12 @@ const edContext = {
 // Show (and edit, if `editable`) the blocks of `note` inside `holder`
 export function mountBlockEditor(holder, note, { editable }) {
   flushBlockEditor();
+  if (edNote !== note) { edHistory.clear(); edBurst = false; } // a different note: its own history
   edHolder = holder;
   edNote = note;
   edEditable = Boolean(editable);
   if (!Array.isArray(edNote.blocks)) edNote.blocks = [];
+  edStable = JSON.stringify(edNote.blocks);
   edDraw();
 }
 
@@ -317,5 +414,22 @@ export function unmountBlockEditor() {
 }
 
 window.addEventListener('pagehide', flushBlockEditor);
-document.addEventListener('focusout', () => { if (edTimer) edCommit(); }); // leaving a block saves at once
+document.addEventListener('focusout', () => { if (edTimer) edCommit(); edEndBurst(); }); // leaving a block saves at once
+
+// Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z and Ctrl+Shift+↑ ↓ while a note is open for editing
+// (not in other boxes, e.g. a dialog)
+document.addEventListener('keydown', (e) => {
+  if (!edNote || !edEditable || !edHolder || !document.body.classList.contains('note-open')) return;
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const active = document.activeElement;
+  if (active && (active.closest('.tx-dialog, .tx-menu') || (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)))) return;
+  const key = e.key.toLowerCase();
+  if (key === 'z' && !e.shiftKey) { e.preventDefault(); undoNote(); }
+  else if (key === 'y' || (key === 'z' && e.shiftKey)) { e.preventDefault(); redoNote(); }
+  else if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    const box = active && edHolder.contains(active) ? active.closest('[data-block-id]') : null;
+    const block = box && edBlocks.find(b => b.id === box.dataset.blockId);
+    if (block) { e.preventDefault(); edContext.blockAction(block, e.key === 'ArrowUp' ? 'up' : 'down'); }
+  }
+}, true);
 window.addEventListener('beforeunload', flushBlockEditor);
