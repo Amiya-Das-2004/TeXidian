@@ -119,6 +119,13 @@ Order (engines placed by the owner, 2026-12-20):
   - [x] 8d. Pasting Markdown / LaTeX into a text block splits it into blocks like the old app:
         headings (# …, \section{} …), equations ($$…$$, \[…\], \begin{equation|align|gather}…),
         code (```…```) and tables (| a | b |) — code/table become their blocks once those exist.
+- [ ] 8e. Owner's next requests (2026-12-21, not started):
+      - Inline maths preview: while the cursor is inside $…$ in a text/heading block, a temporary strip
+        appears just ABOVE that block showing the drawn maths as you type; it disappears when you leave
+        the maths (Enter jumps out). Use inlineSpanAt() + renderMathResult().
+      - Mistakes must never turn the correct part red: keep the last good drawing (faded + amber badge)
+        also after editing ends and for inline $…$; for multi-line equations (\\ rows / aligned) draw row
+        by row so only the broken row is marked.
 - [ ] 9. Image store and image block
 - [ ] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time
       Code colours (owner): built-in, offline highlighters for Python, Bash and LaTeX first (rebuilt

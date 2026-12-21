@@ -28,23 +28,14 @@ This folder is the project's memory. Claude Code loads this file automatically.
 - Tick the step in `plan.md`.
 - Add to `decisions.md` if we chose something new.
 
-## Where we are (handoff, 2026-12-20)
+## Where we are (handoff, 2026-12-21)
 
 **Live:** https://amiya-das-2004.github.io/TeXidian/ (GitHub Pages from `main`).
-**Built and working:** wrapper `index.html`, loading page, theme + switch, header (logo, Connect menu
-with linked files, one Save for everything), navbar (layout switch, folder filter, search, graph, delete,
-bookmarks, "+" — only Library is dimmed), notes data layer (`src/Notes_Data/`), note cards + new-note box
-(`src/Notes_Card/`), knowledge graph (`/Graph_View/`), one-file TeXidian.html save/export
-(`src/Standalone/`), bookmarks side panel with card menu (`/Bookmark/`).
-
-**Done in the last session:** note cards, new-note/edit box, delete, knowledge graph (see progress.md).
-**Next steps (ask the owner which first):**
-- Note card menu: replace the old "⋯" (now says "coming soon") with right-click / press-and-hold like
-  `Bookmark/bookmark_context_menu.js`; drag to rearrange note cards and folders (also on touch).
-- Library (BibTeX) so the navbar's Library button works (old `03_Library.js`, `K_References/`, `J_Paper_PDFs/`).
-- Note editor (old `B_Editor_View/` — the biggest part): opening a note currently shows "coming later"
-  (`src/Notes_Card/notes_bridge.js`).
-- Math rendering (KaTeX, offline): `formatRichTextWithMath` is a plain-text stand-in in notes_bridge.js.
+**Built:** everything up to plan.md Phase 4 step 8 (note page, side panel, floating toolbar, blocks:
+text / heading / equation, formatting + KaTeX maths engines, block look, undo/redo, pinned equation
+editor with docked pop-out, paste splitting). Details: progress.md (newest first).
+**Next:** step 8e in plan.md (inline maths preview strip; never mark correct maths red), then step 9
+(image store + image block). Ask the owner before starting.
 
 **Owner's working rules (short):** see `rules.md`. Go slowly, explain in plain words, wait for OK.
 Keep chat replies short; details go in this folder. **Commit after each step and push to `main`
