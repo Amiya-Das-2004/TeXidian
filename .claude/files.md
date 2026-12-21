@@ -21,6 +21,8 @@ TeXidian/
 │   ├── bookmarks_panel.js   ← NEW: the right side panel; 3–5 cards per row by panel width
 │   ├── bookmark_context_menu.js ← NEW: card menu (right-click / press and hold); uses src/Common/popup_menu.js
 │   └── bookmarks_storage.js ← NEW: load/save the linked Bookmarks file; HTML data; linkBookmarksFile(name); reads old combined files
+├── tools/
+│   └── make_katex_source.py ← run by hand to store a new KaTeX version (makes Notes/Writing_Engine/Math/katex_source.js)
 ├── Notes/                ← the note editor (built step by step, see plan.md Phase 4)
 │   ├── Note_Page/
 │   │   ├── note_route.js    ← address #Notes?id=… → open the note page; back/logo → cards
@@ -30,12 +32,19 @@ TeXidian/
 │   ├── Blocks/
 │   │   ├── block_editor.js  ← typing across blocks: mountBlockEditor(holder, note, {editable}), joins, splits, "#" → heading, save (0.3 s)
 │   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); later kinds = dashed label
+│   │   ├── Equation/equation_block.js ← renderEquationBlock(block, ctx): drawn equation; click → raw TeX + live preview (EQUATION_CSS)
 │   │   ├── Text/text_block.js       ← renderTextBlock(block, ctx): one .blk-line per line, cursor's line raw / others formatted; keys, lists, tasks, paste; "Type here" hint
 │   │   └── Heading/heading_block.js ← renderHeadingBlock(block, ctx): "## " marks shown while editing; headingLevel(), headingRaw()
 │   ├── Writing_Engine/
 │   │   ├── caret.js         ← readLines(el), getSelectionOffsets(el), setCaret(el, pos), caretOnEdgeRow(el, edge); formatted lines via data-raw / data-r
 │   │   ├── inline_format.js ← formatInline(text, base), formatLine(line), lineShape(line); FORMAT_CSS
-│   │   └── format_keys.js   ← FORMAT_KEYS table (Ctrl+B/I/U, Ctrl+Shift+H/X), formatForKey(e), toggleFormat(raw, start, end, fmt)
+│   │   ├── format_keys.js   ← FORMAT_KEYS table (Ctrl+B/I/U, Ctrl+Shift+H/X), formatForKey(e), toggleFormat(raw, start, end, fmt)
+│   │   └── Math/            ← the maths engine (KaTeX now; Temml can be added later here)
+│   │       ├── math_engine.js  ← renderMath(tex, {display}) — the one door; light|dark colours; links; errors in red
+│   │       ├── katex_loader.js ← getKatex(): runs the stored KaTeX + mhchem, adds its CSS (fonts inside)
+│   │       ├── katex_source.js ← GENERATED (tools/make_katex_source.py): KaTeX 0.19.1 JS, mhchem JS, CSS with woff2 fonts
+│   │       ├── math_macros.js  ← getMathMacros(): built-ins + notes file globalMacros.equation + add-ons
+│   │       └── math_addons.js  ← default add-ons (\cancelto: macro + CSS + arrow layout JS); later from Customization.json
 │   ├── Floating_Toolbar/
 │   │   ├── floating_toolbar.js ← bottom dock: Back, Side panel, Reading/Editing, (Macros, Font, Size, Library, PDF, Numbering dimmed), ?
 │   │   └── shortcuts_help.js   ← the "?" pop-up: typing shortcuts + moving keys
@@ -128,6 +137,7 @@ TeXidian/
 | `src/Navbar/nav_button.js` | `createNavButton({ iconName, title, soon, primary, onClick })`. | icons, toast |
 | `src/Navbar/view_toggle.js` | `createViewToggle()`, `getCardView()` ('grid'/'list'), `onCardViewChange(fn)`. Key `texidian_card_view`. | icons |
 | `src/Navbar/group_filter.js` | `createGroupFilter()`, `getActiveGroup()` ('ALL' or a folder), `onGroupChange(fn)`. Opens folder_menu.js. | icons, notes_state, folder_menu |
+| `src/Theme/theme.js` (add) | `onThemeChange(fn)`: runs after light/dark switches. | — |
 | `src/Common/popup_menu.js` | `openPopupMenu({ title, items, x, y, onPick })` (items can be dimmed with a hint), `closePopupMenu()`, `attachCardMenu(container, { selector, onOpen })`. Layer 150. | icons |
 | `src/Notes_Card/note_card_menu.js` | `openNoteMenu(note, x, y)`, `OpenNoteActionsMenu(anchor, note)` (the "⋯"), `attachNoteCardMenu(container)`. | popup_menu, toast, notes_state, note_copies |
 | `src/Notes_Card/note_copies.js` | `noteToCopyText(note)` (JSON: `{ kind: 'texidian-note', version, note, assets }`), `copyNoteToClipboard(note)`, `pasteNoteFromText(text)`, `duplicateNote(id)`. New note/block ids; ids inside the note follow. | notes_state, notes_format |

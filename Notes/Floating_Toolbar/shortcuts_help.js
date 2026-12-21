@@ -20,7 +20,9 @@ const HELP_CSS = `
 const HELP_TYPING = [
   ['<kbd>#</kbd> <kbd>Space</kbd>', 'Heading 1'],
   ['<kbd>##</kbd> … <kbd>######</kbd> <kbd>Space</kbd>', 'Heading 2 … 6'],
-  ['<kbd>$$</kbd>', 'Equation block (the text below goes into a new text block)'],
+  ['<kbd>$</kbd>', 'Inline maths, ready: $|$ (also around selected text)'],
+  ['<kbd>\\</kbd>', 'Inline maths with a backslash, ready: $\\|$'],
+  ['<kbd>$</kbd> <kbd>$</kbd>', 'Equation block (the text after it goes into a new text block)'],
   ['<kbd>```</kbd>', 'Code block'],
   ['<kbd>-</kbd> <kbd>Space</kbd> or <kbd>1.</kbd> <kbd>Space</kbd>', 'Bullet or numbered list'],
   ['<kbd>&gt;</kbd> <kbd>Space</kbd>', 'Callout box'],

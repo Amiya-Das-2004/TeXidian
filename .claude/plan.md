@@ -92,7 +92,7 @@ Order (engines placed by the owner, 2026-12-20):
       the cursor is, or the lines you select; every other line stays formatted. Keys: Ctrl+B bold,
       Ctrl+I italic, Ctrl+U underline, Ctrl+Shift+H highlight, Ctrl+Shift+X strike — later changeable
       in Customization.json (owner).
-- [ ] 7. Math engine (KaTeX, offline) + macros: $…$ in text, equation block, "$$" shortcut.
+- [x] 7. Math engine (KaTeX, offline) + macros: $…$ in text, equation block, "$$" shortcut.
       In a text block, typing "$" or "\" gives inline maths ready: "$|$" or "$\|$" (cursor inside).
       No suggestion list (owner).
 - [ ] 8. Block frame: add, move, duplicate, delete + undo / redo (Ctrl+Z / Ctrl+Y)
@@ -108,6 +108,7 @@ Order (engines placed by the owner, 2026-12-20):
 - [ ] 12. Outline in the side panel (from the headings); cover picture
 - [ ] 13. Select several blocks, copy / paste between notes
 - [ ] 14. Export as HTML / PDF
+Temml (more maths styles: Libertinus, Noto Sans …) can be added later behind Math/math_engine.js.
 Later engines: BibTeX parser with the Library (Phase 6); [[wiki link]] parser (Phase 7).
 
 ## Phase 5 — Writing tools

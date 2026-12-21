@@ -9,10 +9,12 @@
 //   ~~strike~~  <s> <del>                  `code`  <code>
 //   \textcolor{red}{text}                  [text](https://…)   bare https://… links
 //   [[Wiki link]] (shown as a chip; it opens notes in a later step)
-//   $maths$ is kept exactly as typed (the math engine, step 7, draws it)
+//   $maths$ and $$maths$$ on one line are drawn by the maths engine (Math/math_engine.js)
 //   \* \_ \~ \= \` \$ \[ \< \\ = the character itself
 // Whole lines: "- " "* " "+ " bullets, "1. " "1) " numbered, "- [ ] " / "- [x] " tasks,
 // "# …" headings written inside old text blocks; tabs or 2 spaces in front = one level deeper.
+
+import { renderMath } from './Math/math_engine.js';
 
 export const FORMAT_CSS = `
   .fmt-strong { font-weight: 700; }
@@ -25,7 +27,8 @@ export const FORMAT_CSS = `
     background: var(--bg-secondary); border: 1px solid var(--border); }
   .fmt-link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
   .fmt-wiki { color: #a78bfa; background: rgba(167, 139, 250, 0.12); border-radius: 5px; padding: 0 4px; }
-  .fmt-math { font-family: var(--font-code); font-size: 0.9em; color: var(--text-secondary); }
+  .fmt-math { cursor: text; }
+  .fmt-math-display { display: block; text-align: center; }
   .blk-line.is-fmt.fmt-li { padding-left: calc(var(--lvl, 0) * 1.5em + 1.5em); }
   .fmt-marker { position: absolute; left: calc(var(--lvl, 0) * 1.5em); width: 1.3em; text-align: right;
     padding-right: 0.25em; color: var(--text-secondary); user-select: none; }
@@ -82,9 +85,12 @@ export function formatInline(s, base = 0) {
     if (s[i] === '\\' && /[*_~=`$[\]<>\\{}#]/.test(s[i + 1] || '')) {
       flush(at + 1); run = s[i + 1]; runStart = at + 1; flush(at + 2); i += 2; continue;
     }
-    // $maths$ — kept as typed for now (step 7 draws it)
-    if ((m = /^\$(?!\s)[^$\n]+?(?<!\s)\$/.exec(rest)) && s[i - 1] !== '\\') {
-      flush(at); out += `<span class="fmt-math" data-r="${at}">${fmtEscape(m[0])}</span>`; i += m[0].length; runStart = base + i; continue;
+    // $$maths$$ (centred) and $maths$, drawn by the maths engine; the whole thing is one piece
+    if (((m = /^\$\$([^$\n]+?)\$\$/.exec(rest)) || (m = /^\$(?!\s)([^$\n]+?)(?<!\s)\$/.exec(rest))) && s[i - 1] !== '\\') {
+      const display = m[0].startsWith('$$');
+      flush(at);
+      out += `<span class="fmt-math${display ? ' fmt-math-display' : ''}" data-r="${at}" contenteditable="false">${renderMath(m[1], { display })}</span>`;
+      i += m[0].length; runStart = base + i; continue;
     }
     // `code` and <code>…</code> — no formatting inside
     if ((m = /^`([^`\n]+)`/.exec(rest)) || (m = /^<code>([\s\S]*?)<\/code>/.exec(rest))) {

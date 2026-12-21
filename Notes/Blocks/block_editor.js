@@ -9,6 +9,8 @@
 //   - "#"…"######" + Space at the start of a line → that line becomes a heading
 //   - Enter in a heading → what follows the cursor goes into a new text block below
 //   - removing a heading's "#" marks → it becomes text again
+//   - "$$" in a text block → an equation block there; the text splits around it and an (empty)
+//     text block follows the equation (owner's design)
 // An empty note gets one empty text block with the grey hint "Type here"; it is only added to
 // the note once you type in it.
 // Typing is saved into the notes (and counted on the Save button) a moment after you stop;
@@ -84,14 +86,18 @@ function edDraw() {
 
 // Put the cursor in a block: where = 'start' | 'end' | a raw-text position
 function edFocus(block, where) {
-  const el = edElementOf(block);
-  if (!el || el.contentEditable !== 'true') return;
+  const box = edElementOf(block);
+  if (!box) return;
+  const el = box.contentEditable === 'true' ? box : box.querySelector('[data-focus-target]'); // equations: their TeX
+  if (!el) return;
+  if (el !== box) box.classList.add('is-editing'); // show it first: a hidden box can't take the cursor
   el.focus({ preventScroll: true });
-  const raw = block.type === 'heading' ? headingRaw(block) : String(block.content || '');
+  const raw = block.type === 'heading' ? headingRaw(block)
+    : (block.type === 'equation' ? String(block.tex != null ? block.tex : (block.content || '')) : String(block.content || ''));
   const markLen = block.type === 'heading' ? headingRaw({ ...block, title: '' }).length : 0;
   const pos = where === 'end' ? raw.length : (where === 'start' ? markLen : Math.min(where, raw.length));
   setCaret(el, pos);
-  el.scrollIntoView({ block: 'nearest' });
+  box.scrollIntoView({ block: 'nearest' });
 }
 
 // After the blocks' order or number changed: save, redraw, put the cursor back
@@ -166,6 +172,14 @@ const edContext = {
       if (lines.length) block.content = lines.join('\n');
       else edNote.blocks.splice(edNote.blocks.indexOf(block), 1);
       edRestructure(prev, at);
+    } else if (prev.type === 'equation') {
+      // after an equation: an empty text block goes away; otherwise just go into the equation
+      if (!block.content && edNote.blocks.includes(block)) {
+        edNote.blocks.splice(edNote.blocks.indexOf(block), 1);
+        edRestructure(prev, 'end');
+      } else {
+        edFocus(prev, 'end');
+      }
     } else if (!block.content && edNote.blocks.includes(block)) {
       // an empty text block after a block that can't be typed in yet: remove it
       const before = edNeighbour(block, -1);
@@ -197,6 +211,27 @@ const edContext = {
     if (after.length) pieces.push(edNewText(after.join('\n')));
     edNote.blocks.splice(edNote.blocks.indexOf(block), 1, ...pieces);
     edRestructure(heading, 'start');
+  },
+
+  // "$$" typed at raw position `pos` of a text block (the two "$" already taken out)
+  textToEquation(block, pos) {
+    edEnsureInNote(block);
+    const raw = String(block.content || '');
+    const equation = { id: makeBlockId(), type: 'equation', tex: '' };
+    const pieces = [];
+    if (raw.slice(0, pos)) { block.content = raw.slice(0, pos).replace(/\n$/, ''); pieces.push(block); }
+    pieces.push(equation, edNewText(raw.slice(pos).replace(/^\n/, '')));
+    edNote.blocks.splice(edNote.blocks.indexOf(block), 1, ...pieces);
+    edRestructure(equation, 'start');
+  },
+
+  // Remove a block (e.g. Backspace in an empty equation); the cursor goes to the block above
+  removeBlock(block) {
+    if (!edNote.blocks.includes(block)) return;
+    const above = edNeighbour(block, -1);
+    const target = above || edNeighbour(block, 1);
+    edNote.blocks.splice(edNote.blocks.indexOf(block), 1);
+    edRestructure(target, above ? 'end' : 'start');
   },
 
   // Enter in a heading: keep `keep`, move `rest` into a new text block below

@@ -22,7 +22,7 @@ export function readLines(el) {
     node.childNodes.forEach((child) => {
       if (child.nodeType === Node.TEXT_NODE) {
         startLine();
-        lines[lines.length - 1] += child.nodeValue.replace(/\n/g, '');
+        lines[lines.length - 1] += child.nodeValue; // (a "\n" inside text stays: the equation's TeX uses them)
         started = true;
       } else if (child.nodeName === 'BR') {
         startLine();
@@ -70,6 +70,7 @@ function caretLineOf(el, node) {
 // Raw position inside a formatted line for the point (node, offset)
 function caretInFormatted(lineEl, node, offset) {
   const span = node.nodeType === Node.TEXT_NODE && node.parentElement.closest('[data-r]');
+  if (span && lineEl.contains(span) && span.classList.contains('fmt-math')) return Number(span.dataset.r) + 1; // inside drawn maths: just after its "$"
   if (span && lineEl.contains(span)) return Number(span.dataset.r) + Math.min(offset, span.textContent.length);
   const point = document.createRange();
   try { point.setStart(node, offset); } catch (_) { return 0; }
@@ -138,6 +139,9 @@ function caretPointInFormatted(lineEl, n) {
     best = sp;
   }
   if (!best || !best.firstChild) return { node: lineEl, offset: 0 };
+  if (best.firstChild.nodeType !== Node.TEXT_NODE) { // drawn maths: just before it
+    return { node: best.parentNode, offset: [...best.parentNode.childNodes].indexOf(best) };
+  }
   const off = Math.min(n - Number(best.dataset.r), best.firstChild.nodeValue.length);
   return { node: best.firstChild, offset: Math.max(0, off) };
 }

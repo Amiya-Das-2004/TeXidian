@@ -7,6 +7,7 @@
 
 import { renderTextBlock, TEXT_CSS } from './Text/text_block.js';
 import { renderHeadingBlock, HEADING_CSS } from './Heading/heading_block.js';
+import { renderEquationBlock, EQUATION_CSS } from './Equation/equation_block.js';
 import { FORMAT_CSS } from '../Writing_Engine/inline_format.js';
 
 const LIST_CSS = `
@@ -24,11 +25,12 @@ const LIST_CSS = `
 const LIST_RENDERERS = {
   text: renderTextBlock,
   heading: renderHeadingBlock,
+  equation: renderEquationBlock,
 };
 
 // Names for kinds that come later
 const LIST_LATER = {
-  equation: 'Equation', code: 'Code', table: 'Table', tables: 'Table', image: 'Picture',
+  code: 'Code', table: 'Table', tables: 'Table', image: 'Picture',
   block: 'Callout', theorem: 'Callout', columns: 'Columns', multicolumn: 'Columns', 'multi-column': 'Columns',
   tikz: 'TikZ drawing', three: '3D view',
 };
@@ -37,7 +39,7 @@ function listEnsureStyle() {
   if (document.getElementById('blk-list-style')) return;
   const style = document.createElement('style');
   style.id = 'blk-list-style';
-  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS;
+  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS + EQUATION_CSS;
   document.head.appendChild(style);
 }
 
@@ -51,9 +53,9 @@ function listLater(block) {
   return el;
 }
 
-// Can the cursor go into this block? (text and headings, for now)
+// Can the cursor go into this block? (text, headings and equations, for now)
 export function isTypingBlock(block) {
-  return Boolean(block) && (block.type === 'text' || block.type === 'heading' || !block.type);
+  return Boolean(block) && (block.type === 'text' || block.type === 'heading' || block.type === 'equation' || !block.type);
 }
 
 // Returns an element holding these blocks (each element gets data-block-id)

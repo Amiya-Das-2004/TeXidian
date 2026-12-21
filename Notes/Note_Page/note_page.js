@@ -9,6 +9,7 @@
 // opens the side panel on the left (/Notes/Side_Panel/).
 
 import { onNotesChange, getNote } from '../../src/Notes_Data/notes_state.js';
+import { onThemeChange } from '../../src/Theme/theme.js';
 import { icon } from '../../src/Common/icons.js';
 import { startHeaderHide, stopHeaderHide } from './header_hide.js';
 import { setSidePanelNote, closeSidePanel } from '../Side_Panel/side_panel.js';
@@ -86,6 +87,8 @@ function pageBuild() {
   });
   // reading ↔ editing
   onReadingModeChange((reading) => { if (pageNoteId && !pageEl.hidden) setBlockEditorEditable(!reading); });
+  // light ↔ dark: draw again (maths colours like \textcolor{#dc2626|#f87171} follow the theme)
+  onThemeChange(() => { if (pageNoteId && !pageEl.hidden) setBlockEditorEditable(!isReadingMode()); });
 }
 
 function pageFill(note) {

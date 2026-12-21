@@ -11,6 +11,8 @@
 //   Backspace at the very start = join with the block above · Delete at the very end = join the block below
 //   ↑ on the first row / ↓ on the last row = go to the block above / below
 //   "#" … "######" + Space at the start of a line = that line becomes a heading
+//   "$" = "$|$" inline maths ready · "\" (outside maths) = "$\|$" · "$" again in an empty "$$" = an
+//   equation block (the text splits around it) · "$" just before a closing "$" steps over it
 // Paste puts in plain text only. A task's checkbox ("- [ ] ") can be clicked to tick it.
 
 import { readLines, getSelectionOffsets, setCaret, caretOnEdgeRow } from '../../Writing_Engine/caret.js';
@@ -60,6 +62,16 @@ function textRead(el) {
   return readLines(el).join('\n').replace(/\u00a0/g, ' ');
 }
 
+// Is the cursor inside $…$? (an odd number of "$" before it on the line; \$ doesn't count)
+function textInsideMaths(lineBefore) {
+  let count = 0;
+  for (let i = 0; i < lineBefore.length; i++) {
+    if (lineBefore[i] === '\\') { i++; continue; }
+    if (lineBefore[i] === '$') count++;
+  }
+  return count % 2 === 1;
+}
+
 // The line number for a raw position
 function textLineAt(raw, pos) {
   return raw.slice(0, pos).split('\n').length - 1;
@@ -91,7 +103,7 @@ export function renderTextBlock(block, ctx) {
       if (ctx) ctx.changed(block);
       return;
     }
-    const link = e.target.closest('.fmt-link');
+    const link = e.target.closest('.fmt-link, .katex a');
     if (link && (!editable || e.ctrlKey || e.metaKey)) { // links open in reading mode, or with Ctrl+click
       e.preventDefault();
       window.open(link.getAttribute('href'), '_blank', 'noopener');
@@ -152,10 +164,28 @@ export function renderTextBlock(block, ctx) {
     const lines = raw.split('\n');
     const fmt = formatForKey(e);
 
+    const inMaths = textInsideMaths(raw.slice(lineStart, sel.start));
     if (fmt) {
       e.preventDefault();
       const t = toggleFormat(raw, sel.start, sel.end, fmt);
       apply(t.raw, t.start, t.end);
+    } else if (e.key === '$' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      if (sel.start !== sel.end) {                                   // around the selection
+        apply(raw.slice(0, sel.start) + '$' + raw.slice(sel.start, sel.end) + '$' + raw.slice(sel.end), sel.start + 1, sel.end + 1);
+      } else if (inMaths && raw[sel.start - 1] === '$' && raw[sel.start] === '$') {   // "$$" → equation block
+        block.content = raw.slice(0, sel.start - 1) + raw.slice(sel.start + 1);
+        ctx.textToEquation(block, sel.start - 1);
+      } else if (inMaths && raw[sel.start] === '$') {                 // step over the closing "$"
+        setCaret(el, sel.start + 1);
+      } else if (inMaths) {
+        apply(raw.slice(0, sel.start) + '$' + raw.slice(sel.end), sel.start + 1);
+      } else {                                                        // "$|$" ready
+        apply(raw.slice(0, sel.start) + '$$' + raw.slice(sel.end), sel.start + 1);
+      }
+    } else if (e.key === '\\' && !inMaths && !e.ctrlKey && !e.metaKey && !e.altKey && sel.start === sel.end) {
+      e.preventDefault();                                             // "$\|$" ready
+      apply(raw.slice(0, sel.start) + '$\\$' + raw.slice(sel.end), sel.start + 2);
     } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       ctx.newBlockAfter(block);

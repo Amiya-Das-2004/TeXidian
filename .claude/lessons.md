@@ -55,3 +55,9 @@ Things that went wrong or were tricky on the `Notes` branch. Check this before b
 
 ## One-file build needs unique names
 The TeXidian.html build joins all files, so two files must not use the same top-level name (e.g. two `MENU_CSS`). The build stops with "Two files use the same name". Give each file its own prefix (e.g. `noteMenu…`).
+
+## Colours inside a maths macro
+In a \newcommand body "#" means "argument", so `\textcolor{#dc2626}` breaks the macro. math_macros.js writes colours as `##dc2626` when reading definitions. The old app had the same problem.
+
+## A hidden box can't take the cursor
+The equation's TeX box is hidden until it is being edited; give it the "is-editing" class BEFORE calling focus(), or focus does nothing.

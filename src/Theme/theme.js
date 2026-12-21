@@ -99,10 +99,19 @@ export function getTheme() {
   return document.documentElement.getAttribute('data-theme') || THEME_DEFAULT;
 }
 
+const themeListeners = new Set();
+
+// fn(theme) runs after the theme changes (e.g. maths with light|dark colours draws itself again)
+export function onThemeChange(fn) {
+  themeListeners.add(fn);
+  return () => themeListeners.delete(fn);
+}
+
 // Switch the page to 'light' or 'dark' and remember it.
 export function setTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   localStorage.setItem(THEME_STORAGE_KEY, theme);
+  themeListeners.forEach((fn) => { try { fn(theme); } catch (e) { console.error(e); } });
 }
 
 // Flip between light and dark (for the switch button).
