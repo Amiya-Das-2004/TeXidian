@@ -40,7 +40,7 @@ TeXidian/
 │   │   ├── caret.js         ← readLines(el), getSelectionOffsets(el), setCaret(el, pos), caretOnEdgeRow(el, edge); formatted lines via data-raw / data-r
 │   │   ├── inline_format.js ← formatInline(text, base), formatLine(line), lineShape(line); FORMAT_CSS
 │   │   ├── note_history.js  ← createNoteHistory(): undo / redo lists (block_editor records: typing bursts + block changes)
-│   │   ├── format_keys.js   ← FORMAT_KEYS table (Ctrl+B/I/U, Ctrl+Shift+H/X), formatForKey(e), toggleFormat(raw, start, end, fmt)
+│   │   ├── format_keys.js   ← FORMAT_KEYS table (Ctrl+B/I/U, Ctrl+Shift+H/X), formatForKey(e), toggleFormat(); FORMAT_TOOLS + toggleLineFormat() for the toolbar
 │   │   └── Math/            ← the maths engine (KaTeX now; Temml can be added later here)
 │   │       ├── math_engine.js  ← renderMath(tex, {display}) — the one door; light|dark colours; links; errors in red
 │   │       ├── katex_loader.js ← getKatex(): runs the stored KaTeX + mhchem, adds its CSS (fonts inside)
@@ -48,7 +48,7 @@ TeXidian/
 │   │       ├── math_macros.js  ← getMathMacros(): built-ins + notes file globalMacros.equation + add-ons
 │   │       └── math_addons.js  ← default add-ons (\cancelto: macro + CSS + arrow layout JS); later from Customization.json
 │   ├── Floating_Toolbar/
-│   │   ├── floating_toolbar.js ← bottom dock: Back, Side panel, Reading/Editing, (Macros, Font, Size, Library, PDF, Numbering dimmed), ?
+│   │   ├── floating_toolbar.js ← bottom dock: Back, Side panel, Reading/Editing, B I U S + more-formatting bar, (Macros, Font, Size, Library, PDF, Numbering dimmed), ?; stays above the phone keyboard
 │   │   └── shortcuts_help.js   ← the "?" pop-up: typing shortcuts + moving keys
 │   └── Side_Panel/
 │       └── side_panel.js        ← left drawer: note title, Outline (empty for now); resizable 260–600 px; open/close/toggleSidePanel(), setSidePanelNote(note)

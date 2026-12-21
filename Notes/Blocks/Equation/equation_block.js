@@ -2,7 +2,7 @@
 // Stored as { type: 'equation', tex } (very old notes: `content`). Other old fields (label numbers,
 // alignment, border) are kept untouched; numbering comes in a later step (\label{} is hidden for now).
 // Editing: click the equation (or arrive with ↑ ↓ / Ctrl+Enter / "$$" in text) → the raw TeX opens
-// above it, and the equation below follows as you type. Leave it and only the equation shows.
+// below it, and the equation on top follows as you type (owner: equation on top, code below). Leave it and only the equation shows.
 // Keys in the TeX: Enter = new line · Ctrl+Enter = next block (or a new text block) ·
 // Esc = done · ↑ on the first row / ↓ on the last row = block above / below ·
 // Backspace in an empty equation = remove it.
@@ -17,7 +17,7 @@ export const EQUATION_CSS = `
   .blk-eq.can-edit .blk-eq-view { cursor: text; }
   .blk-eq.can-edit:hover .blk-eq-view { background: var(--accent-soft); border-radius: 8px; }
   .blk-eq-src {
-    display: none; margin-bottom: 6px; padding: 8px 10px; border-radius: 8px; outline: none;
+    display: none; margin-top: 6px; padding: 8px 10px; border-radius: 8px; outline: none;
     font-family: var(--font-code); font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
     background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text);
   }
@@ -53,7 +53,7 @@ export function renderEquationBlock(block, ctx) {
   try { src.contentEditable = 'plaintext-only'; } catch (_) { src.contentEditable = 'true'; }
   if (src.contentEditable !== 'plaintext-only') src.contentEditable = 'true';
   src.textContent = eqTex(block);
-  el.append(src, view);
+  el.append(view, src);
 
   const read = () => readLines(src).join('\n').replace(/\u00a0/g, ' ');  // the TeX as typed
   let timer = null;

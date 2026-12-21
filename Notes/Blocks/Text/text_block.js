@@ -18,7 +18,7 @@
 
 import { readLines, getSelectionOffsets, setCaret, caretOnEdgeRow } from '../../Writing_Engine/caret.js';
 import { formatLine, lineShape } from '../../Writing_Engine/inline_format.js';
-import { formatForKey, toggleFormat } from '../../Writing_Engine/format_keys.js';
+import { formatForKey, toggleFormat, toggleLineFormat, FORMAT_TOOLS } from '../../Writing_Engine/format_keys.js';
 
 export const TEXT_CSS = `
   .blk-text { margin: 0.35em 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); outline: none; border-radius: 4px; tab-size: 4; }
@@ -151,6 +151,15 @@ export function renderTextBlock(block, ctx) {
     textDrawLines(el, raw, active);
     setCaret(el, start, end);
     ctx.changed(block);
+  };
+
+  // the toolbar's B I U S and pop-up formatting buttons call this (name: bold, code, bullet …)
+  el._format = (name) => {
+    sync(true);
+    const sel = getSelectionOffsets(el) || { start: String(block.content || '').length, end: String(block.content || '').length };
+    const raw = String(block.content || '');
+    const t = FORMAT_TOOLS[name] ? toggleFormat(raw, sel.start, sel.end, FORMAT_TOOLS[name]) : toggleLineFormat(raw, sel.start, sel.end, name);
+    apply(t.raw, t.start, t.end);
   };
 
   el.addEventListener('compositionstart', () => sync(true));

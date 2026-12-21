@@ -37,7 +37,7 @@ const LIST_CSS = `
   }
   .blk-actions { position: absolute; top: -13px; right: 10px; z-index: 5; display: none; gap: 2px; padding: 2px;
     border-radius: 999px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
-  .blk-list.is-editing .blk-item:hover > .blk-actions, .blk-list.is-editing .blk-item:focus-within > .blk-actions { display: flex; }
+  .blk-list.is-editing .blk-item:focus-within > .blk-actions { display: flex; } /* only while editing the block */
   .blk-act { width: 24px; height: 22px; padding: 0; border: none; border-radius: 999px; background: none; color: var(--text-secondary);
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
   .blk-act:hover { background: var(--card-hover); color: var(--text); }

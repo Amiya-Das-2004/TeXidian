@@ -4,7 +4,7 @@
 // Editing (step 5), like Obsidian: while the cursor is in the heading its marks show in grey
 // ("## Title"). Add or remove "#" to change the level (1–6); remove them all (or the space after
 // them) and it turns back into text.
-// Edit mode: a small "H1 ▾" button in front picks the level H1–H6 (owner's design; numbering and
+// Edit mode: a small "H1 ▾" button in front (only while you are in the heading) picks the level H1–H6 (owner's design; numbering and
 // other heading options go to the Customization window later).
 // When the cursor is elsewhere the title is shown formatted (**bold**, `code` … — step 6).
 // Keys: Enter = split (the part after the cursor goes into a new text block below) ·
@@ -13,7 +13,7 @@
 
 import { getSelectionOffsets, setCaret } from '../../Writing_Engine/caret.js';
 import { formatInline } from '../../Writing_Engine/inline_format.js';
-import { formatForKey, toggleFormat } from '../../Writing_Engine/format_keys.js';
+import { formatForKey, toggleFormat, FORMAT_TOOLS } from '../../Writing_Engine/format_keys.js';
 import { openPopupMenu } from '../../../src/Common/popup_menu.js';
 
 export const HEADING_CSS = `
@@ -34,6 +34,7 @@ export const HEADING_CSS = `
     border: 1px solid var(--border); background: var(--card); color: var(--text-secondary);
     font: 700 11px var(--font-ui); letter-spacing: 0.02em; }
   .blk-hlevel:hover { border-color: var(--accent); color: var(--accent); }
+  .blk-hwrap:not(:focus-within) .blk-hlevel { display: none; } /* only while you are in the heading */
   .blk-heading:focus .blk-hmark { display: inline; }
 `;
 
@@ -96,6 +97,19 @@ export function renderHeadingBlock(block, ctx) {
     el.focus();
     setCaret(el, pos === null ? el.textContent.length : pos);
   });
+
+  // the toolbar's B I U S buttons call this (lists don't apply to a heading)
+  el._format = (name) => {
+    const fmt = FORMAT_TOOLS[name];
+    if (!fmt) return;
+    const sel = getSelectionOffsets(el) || { start: el.textContent.length, end: el.textContent.length };
+    const mark = markLength();
+    const t = toggleFormat(block.title || '', Math.max(0, sel.start - mark), Math.max(0, sel.end - mark), fmt);
+    block.title = t.raw;
+    headingDraw(el, block, true);
+    setCaret(el, t.start + mark, t.end + mark);
+    ctx.changed(block);
+  };
 
   el.addEventListener('keydown', (e) => {
     if (e.isComposing) return;

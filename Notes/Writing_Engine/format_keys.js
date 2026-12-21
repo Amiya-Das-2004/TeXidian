@@ -37,3 +37,47 @@ export function toggleFormat(raw, start, end, fmt) {
   // add them
   return { raw: raw.slice(0, start) + open + inner + close + raw.slice(end), start: start + open.length, end: end + open.length };
 }
+
+// ---------- for the toolbar buttons (B I U S and the pop-up formatting bar) ----------
+
+// Wrap formats the toolbar can apply (the keys above share bold/italic/underline/strike/highlight)
+export const FORMAT_TOOLS = {
+  bold: FORMAT_KEYS[0], italic: FORMAT_KEYS[1], underline: FORMAT_KEYS[2], highlight: FORMAT_KEYS[3], strike: FORMAT_KEYS[4],
+  code: { open: '`', close: '`', name: 'Code' },
+  maths: { open: '$', close: '$', name: 'Inline maths' },
+};
+
+// Line formats: put (or take away) a list mark at the start of every selected line.
+const LINE_MARKS = { bullet: '- ', number: '1. ', task: '- [ ] ' };
+const LINE_MARK_RE = /^(\s*)(?:[-*+] \[[ xX]\] |[-*+] |\d+[.)] )/;
+
+export function toggleLineFormat(raw, start, end, kind) {
+  const lines = raw.split('\n');
+  let pos = 0;
+  let first = -1;
+  let last = -1;
+  lines.forEach((l, i) => {
+    const lineEnd = pos + l.length;
+    if (first < 0 && end >= pos && start <= lineEnd) first = i;
+    if (start <= lineEnd && end >= pos) last = i;
+    pos = lineEnd + 1;
+  });
+  if (first < 0) first = last = lines.length - 1;
+  const mark = LINE_MARKS[kind];
+  const already = lines.slice(first, last + 1).every(l => (l.match(LINE_MARK_RE) || [''])[0].trimStart() === mark);
+  let shiftStart = 0;
+  let shiftEnd = 0;
+  let n = 1;
+  for (let i = first; i <= last; i++) {
+    const m = lines[i].match(LINE_MARK_RE);
+    const indent = m ? m[1] : (lines[i].match(/^\s*/) || [''])[0];
+    const body = lines[i].slice(m ? m[0].length : indent.length);
+    const newMark = already ? '' : (kind === 'number' ? `${n++}. ` : mark);
+    const before = lines[i].length;
+    lines[i] = indent + newMark + body;
+    const diff = lines[i].length - before;
+    if (i === first) shiftStart = diff;
+    shiftEnd += diff;
+  }
+  return { raw: lines.join('\n'), start: Math.max(0, start + shiftStart), end: Math.max(0, end + shiftEnd) };
+}
