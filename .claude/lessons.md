@@ -61,3 +61,9 @@ In a \newcommand body "#" means "argument", so `\textcolor{#dc2626}` breaks the 
 
 ## A hidden box can't take the cursor
 The equation's TeX box is hidden until it is being edited; give it the "is-editing" class BEFORE calling focus(), or focus does nothing.
+
+## Layers inside the note page
+The note page is its own layer (fixed, z-index 50), so anything that must sit just under a pinned block (the cover) has to be put INSIDE the note page, not on <body>, or it covers the block.
+
+## A fixed toolbar has no offsetParent
+`el.offsetParent` is null for position:fixed elements, so it can't tell whether the dock is shown; use getBoundingClientRect().height.

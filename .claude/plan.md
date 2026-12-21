@@ -112,7 +112,7 @@ Order (engines placed by the owner, 2026-12-20):
         [x] C. B I U S buttons in the bottom floating toolbar; one more button there pops up the formatting
            keys just above it.
         [x] F. Equations in reading mode: no card.
-  - [ ] 8c. Editing an equation (later code, table …): the block's editing box is FIXED just under the
+  - [x] 8c. Editing an equation (later code, table …): the block's editing box is FIXED just under the
         header; the page can't scroll until Ctrl+Enter or the ✓ button. Inside: the equation on top, the
         code below, with line numbers and LaTeX colours. No drag-to-resize handle: the code area grows
         as you type until the screen is full, then scrolls inside. "Pop out" / "Reattach" like the old one.

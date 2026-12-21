@@ -95,6 +95,7 @@ function caretOffsetOf(el, node, offset) {
 
 // The selection inside el as raw-text offsets { start, end }, or null if it isn't inside el
 export function getSelectionOffsets(el) {
+  if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')) return { start: el.selectionStart, end: el.selectionEnd }; // code areas
   const sel = window.getSelection();
   if (!sel || !sel.rangeCount) return null;
   const r = sel.getRangeAt(0);
@@ -106,6 +107,11 @@ export function getSelectionOffsets(el) {
 
 // Put the cursor at raw-text offset `pos` in el (lines = its .blk-line children, if any)
 export function setCaret(el, pos, endPos = pos) {
+  if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')) { // code areas
+    const n = el.value.length;
+    el.setSelectionRange(Math.min(Math.max(0, pos), n), Math.min(Math.max(0, endPos), n));
+    return;
+  }
   const place = (target) => {
     const lineEls = el.querySelectorAll(':scope > .blk-line');
     const parts = lineEls.length ? [...lineEls] : [el];

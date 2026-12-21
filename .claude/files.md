@@ -31,14 +31,19 @@ TeXidian/
 │   │   └── reading_mode.js  ← reading or editing: isReadingMode(), setReadingMode(on), onReadingModeChange(fn); body.note-reading
 │   ├── Blocks/
 │   │   ├── block_editor.js  ← typing across blocks: mountBlockEditor(holder, note, {editable}), joins, splits, "#" → heading, save (0.3 s); block actions; undoNote()/redoNote()
+│   │   ├── Block_Frame/
+│   │   │   ├── pinned_editor.js ← pinBlockItem(item)/unpinBlockItem(): block fixed under the header, page scroll locked, cover
+│   │   │   └── pop_out.js       ← openPopOut({title, text, onInput, onClose}): write code in a separate window
 │   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); edit mode: .blk-item boxes + .blk-gap "+ Add block"; later kinds = dashed label
 │   │   ├── block_menu.js    ← BLOCK_KINDS, createBlockPicker({title, onPick, onClose}) — the in-place picker row ("+" gaps and "//")
-│   │   ├── Equation/equation_block.js ← renderEquationBlock(block, ctx): drawn equation; click → raw TeX + live preview (EQUATION_CSS)
+│   │   ├── Equation/equation_block.js ← renderEquationBlock(block, ctx): drawn equation; click → pinned editor (equation on top, TeX below), Pop out
 │   │   ├── Text/text_block.js       ← renderTextBlock(block, ctx): one .blk-line per line, cursor's line raw / others formatted; keys, lists, tasks, paste; "Type here" hint
 │   │   └── Heading/heading_block.js ← renderHeadingBlock(block, ctx): "## " marks shown while editing; edit mode wraps it with an "H1 ▾" level button; headingLevel(), headingRaw()
 │   ├── Writing_Engine/
-│   │   ├── caret.js         ← readLines(el), getSelectionOffsets(el), setCaret(el, pos), caretOnEdgeRow(el, edge); formatted lines via data-raw / data-r
+│   │   ├── caret.js         ← readLines(el), getSelectionOffsets(el), setCaret(el, pos), caretOnEdgeRow(el, edge); formatted lines via data-raw / data-r; textareas too
 │   │   ├── inline_format.js ← formatInline(text, base), formatLine(line), lineShape(line); FORMAT_CSS
+│   │   ├── code_editor.js   ← createCodeEditor({value, label, highlight, onInput, onKeyDown}): textarea + coloured copy + line numbers, grows
+│   │   ├── Highlight/latex.js ← highlightLatex(text), LATEX_HIGHLIGHT_CSS (to be changeable in Customization)
 │   │   ├── note_history.js  ← createNoteHistory(): undo / redo lists (block_editor records: typing bursts + block changes)
 │   │   ├── format_keys.js   ← FORMAT_KEYS table (Ctrl+B/I/U, Ctrl+Shift+H/X), formatForKey(e), toggleFormat(); FORMAT_TOOLS + toggleLineFormat() for the toolbar
 │   │   └── Math/            ← the maths engine (KaTeX now; Temml can be added later here)
