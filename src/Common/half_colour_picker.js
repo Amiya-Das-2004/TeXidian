@@ -149,6 +149,8 @@ export function openHalfColourPicker({ anchor, color, onPick }) {
     draw(true);
   });
 
+  // clicks in the picker leave the cursor where it was (e.g. in the text being coloured); the hex box can be typed in
+  el.addEventListener('mousedown', (e) => { if (e.target !== hex) e.preventDefault(); });
   document.body.appendChild(el);
   const r = anchor.getBoundingClientRect();
   el.style.left = `${Math.max(8, Math.min(r.right - el.offsetWidth, window.innerWidth - el.offsetWidth - 8))}px`;

@@ -193,7 +193,9 @@ export function renderTextBlock(block, ctx) {
     const sel = getSelectionOffsets(el) || { start: String(block.content || '').length, end: String(block.content || '').length };
     const raw = String(block.content || '');
     if (FORMAT_TOOLS[name] && textLiteralAt(raw, sel.start)) return;
-    const t = FORMAT_TOOLS[name] ? toggleFormat(raw, sel.start, sel.end, FORMAT_TOOLS[name]) : toggleLineFormat(raw, sel.start, sel.end, name, style);
+    const fmt = name === 'color' ? { open: `\\textcolor{${style}}{`, close: '}', name: 'Colour' } : FORMAT_TOOLS[name]; // colour: "light|dark"
+    if (name === 'color' && textLiteralAt(raw, sel.start)) return;
+    const t = fmt ? toggleFormat(raw, sel.start, sel.end, fmt) : toggleLineFormat(raw, sel.start, sel.end, name, style);
     apply(t.raw, t.start, t.end);
   };
 

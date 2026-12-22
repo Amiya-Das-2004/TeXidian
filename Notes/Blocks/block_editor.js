@@ -208,6 +208,16 @@ const edContext = {
     if (!edNumbers) edNumbers = headingNumbers(edNote);
     return edNumbers.get(block.id) || '';
   },
+  // Text colours used in this note ("light|dark"), newest first — saved in the note (Notes.json)
+  noteColours() {
+    return edNote && Array.isArray(edNote.textColors) ? edNote.textColors.slice() : [];
+  },
+  addNoteColour(pair) {
+    if (!edNote || !pair) return;
+    const list = Array.isArray(edNote.textColors) ? edNote.textColors.filter(c => c !== pair) : [];
+    edNote.textColors = [pair, ...list].slice(0, 24);
+    edCommit();
+  },
   numberStyle(level) {
     return headingNumberStyle(edNote, level);
   },

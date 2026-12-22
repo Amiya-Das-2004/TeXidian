@@ -67,7 +67,11 @@ function focusUpdate() {
   if (item !== focusItem) {
     if (focusItem) focusItem.classList.remove('is-active');
     focusItem = item;
-    if (item) item.classList.add('is-active');
+    if (item) {
+      item.classList.add('is-active');
+      const bar = item.querySelector(':scope > .blk-actions');
+      if (bar && typeof bar._onActivate === 'function') bar._onActivate(); // e.g. a new random text colour
+    }
   }
   if (!focusItem || !focusItem.isConnected) return;
   const area = focusVisibleArea();

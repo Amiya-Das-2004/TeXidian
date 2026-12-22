@@ -45,6 +45,9 @@ export const FORMAT_CSS = `
   .fmt-marker { position: absolute; left: calc(var(--lvl, 0) * 1.5em); width: 1.3em; text-align: right;
     padding-right: 0.25em; color: var(--text-secondary); user-select: none; }
   .fmt-bullet::before { content: '•'; font-weight: 700; }
+  .fmt-mark-char.is-triangle { font-size: 1.3em; line-height: 1; } /* ▸ is small in most fonts (owner) */
+  .fmt-color { color: var(--c-dark); }
+  [data-theme="light"] .fmt-color { color: var(--c-light); }
   .fmt-mark-char { font-size: 0.9em; }
   .blk-line.fmt-hr { display: flex; align-items: center; }
   .blk-line.fmt-codeline { font-family: var(--font-code); font-size: 0.85em; background: var(--bg-secondary); padding: 0 8px; }
@@ -138,9 +141,9 @@ export function formatInline(s, base = 0) {
     if ((m = /^\\textcolor\{([#a-zA-Z0-9|]+)\}\{/.exec(rest))) {
       const close = fmtBrace(s, i + m[0].length - 1);
       if (close > 0) {
-        const colour = m[1].split('|')[0];
+        const [light, dark] = m[1].split('|'); // "light|dark": each theme its own shade (like the maths)
         flush(at);
-        out += `<span style="color:${fmtEscape(colour)}">${formatInline(s.slice(i + m[0].length, close), at + m[0].length)}</span>`;
+        out += `<span class="fmt-color" style="--c-light:${fmtEscape(light)};--c-dark:${fmtEscape(dark || light)}">${formatInline(s.slice(i + m[0].length, close), at + m[0].length)}</span>`;
         i = close + 1; runStart = base + i; continue;
       }
     }
@@ -273,7 +276,7 @@ export function formatLine(line) {
     if (shape.kind === 'rule') return { html: '<span class="fmt-rule" contenteditable="false"></span>', classes: ['fmt-hr'], level: 0 };
     if (shape.kind === 'bullet') {
       marker = /[-*+]/.test(shape.bullet) ? '<span class="fmt-marker fmt-bullet" contenteditable="false"></span>'
-        : `<span class="fmt-marker fmt-mark-char" contenteditable="false">${fmtEscape(shape.bullet)}</span>`;
+        : `<span class="fmt-marker fmt-mark-char${shape.bullet === '▸' ? ' is-triangle' : ''}" contenteditable="false">${fmtEscape(shape.bullet)}</span>`;
     }
     if (shape.kind === 'number') marker = `<span class="fmt-marker" contenteditable="false">${fmtEscape(shape.label)}${fmtEscape(shape.sep)}</span>`;
     if (shape.kind === 'task') {
