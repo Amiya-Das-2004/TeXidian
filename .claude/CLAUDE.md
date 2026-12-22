@@ -34,8 +34,7 @@ This folder is the project's memory. Claude Code loads this file automatically.
 **Built:** everything up to plan.md Phase 4 step 8 (note page, side panel, floating toolbar, blocks:
 text / heading / equation, formatting + KaTeX maths engines, block look, undo/redo, pinned equation
 editor with docked pop-out, paste splitting). Details: progress.md (newest first).
-**Next:** step 8e part 2 in plan.md (never mark correct maths red; preview strip is done), then step 9
-(image store + image block). Ask the owner before starting.
+**Next:** step 9 in plan.md (image store + image block); step 8e is done. Ask the owner before starting.
 
 **Owner's working rules (short):** see `rules.md`. Go slowly, explain in plain words, wait for OK.
 Keep chat replies short; details go in this folder. **Commit after each step and push to `main`

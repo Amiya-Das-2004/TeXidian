@@ -123,3 +123,5 @@ List types chosen from a dropdown (bullet marks • ○ ■ ▸ – ➔ ✦ ◆;
 
 ## 2026-12-21 — Pop out inside TeXidian; side panel on big screens (owner)
 A separate browser window always shows its address bar, so "Pop out" is a docked panel inside the page (phones: bottom; laptops: right or bottom by choice). The side panel stays open beside the note on very large screens (≥ 1400 px), sliding elsewhere. Equation mistakes show the old app's amber "LaTeX incomplete" badge over the last good drawing.
+
+- 2026-12-22 — Maths mistakes: one place decides how they look (`renderMathKeep` in math_engine.js). The "last good" drawing is remembered by TeX text (broken TeX → good TeX), not by block, so it works for equations and inline $…$ alike and survives redraws; it is not saved in the notes file. Mistakes are amber, never red.

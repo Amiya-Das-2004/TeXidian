@@ -48,7 +48,7 @@ TeXidian/
 │   │   ├── note_history.js  ← createNoteHistory(): undo / redo lists (block_editor records: typing bursts + block changes)
 │   │   ├── format_keys.js   ← FORMAT_KEYS table (Ctrl+B/I/U, Ctrl+Shift+H/X), formatForKey(e), toggleFormat(); FORMAT_TOOLS + toggleLineFormat() for the toolbar
 │   │   └── Math/            ← the maths engine (KaTeX now; Temml can be added later here)
-│   │       ├── math_engine.js  ← renderMath(tex, {display}) / renderMathResult() → {html, error} — the one door; light|dark colours; links; errors
+│   │       ├── math_engine.js  ← renderMath(tex, {display}) / renderMathResult() → {html, error} — the one door; light|dark colours; links; renderMathKeep() + rememberGoodMath(): mistakes never red (last good drawing faded, or row by row, else amber)
 │   │       ├── math_preview.js ← the maths preview strip: while the cursor is in $…$ (text/heading), shows the drawn maths just above the block; mistakes → last good drawing faded + amber badge
 │   │       ├── katex_loader.js ← getKatex(): runs the stored KaTeX + mhchem, adds its CSS (fonts inside)
 │   │       ├── katex_source.js ← GENERATED (tools/make_katex_source.py): KaTeX 0.19.1 JS, mhchem JS, CSS with woff2 fonts

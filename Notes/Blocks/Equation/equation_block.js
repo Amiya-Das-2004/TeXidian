@@ -9,7 +9,7 @@
 //   (Block_Frame/dock_panel.js) — the block then shows only the equation; "Reattach" brings it back. Editing ends ONLY with Ctrl+Enter (then the next block), Esc, or the ✓ button.
 //   Backspace in an empty equation removes it.
 
-import { renderMathResult } from '../../Writing_Engine/Math/math_engine.js';
+import { renderMathKeep, rememberGoodMath } from '../../Writing_Engine/Math/math_engine.js';
 import { createCodeEditor } from '../../Writing_Engine/code_editor.js';
 import { highlightLatex, LATEX_HIGHLIGHT_CSS } from '../../Writing_Engine/Highlight/latex.js';
 import { pinBlockItem, unpinBlockItem, pinnedItem, refreshPinnedPlace } from '../Block_Frame/pinned_editor.js';
@@ -22,12 +22,11 @@ export const EQUATION_CSS = `
   .blk-eq.can-edit .blk-eq-view { cursor: text; }
   .blk-eq.can-edit:not(.is-editing):hover .blk-eq-view { background: var(--accent-soft); border-radius: 8px; }
   .blk-eq.is-editing .blk-eq-view { max-height: 40vh; overflow-y: auto; padding: 6px 4px 8px; }
-  /* a mistake while typing: the last good equation stays, faded, with an amber badge (like the old app) */
+  /* a mistake: the last good equation stays, faded, with an amber badge under it (math_engine.js renderMathKeep) */
   .blk-eq-view { position: relative; }
-  .blk-eq-last { opacity: 0.6; }
-  .blk-eq-warn { position: absolute; top: 2px; right: 4px; display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px;
+  .blk-eq-warn { display: table; margin: 4px auto 0; padding: 1px 6px; /* its own line under the equation */
     border-radius: 5px; font: 600 10.5px var(--font-code); color: #f59e0b; background: rgba(245, 158, 11, 0.14);
-    border: 1px solid rgba(245, 158, 11, 0.35); max-width: 60%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
+    border: 1px solid rgba(245, 158, 11, 0.35); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
   [data-theme="light"] .blk-eq-warn { color: #b45309; }
   .blk-eq .cde { display: none; margin-top: 6px; }
   .blk-eq.is-editing .cde { display: flex; flex: 0 1 auto; }
@@ -40,15 +39,17 @@ function eqTex(block) {
 }
 
 // Draw the equation. A mistake: the last good drawing stays (faded) with a warning badge whose
-// tooltip is KaTeX's message; with no good drawing yet, the TeX is shown in red with the badge.
+// tooltip is KaTeX's message — also after editing ends (math_engine.js remembers it). A many-row
+// equation with no good drawing known is drawn row by row: only the broken row is marked (amber).
 function eqDrawView(view, block) {
   const tex = eqTex(block).replace(/\\label\{[^}]*\}/g, '').trim();
   view.classList.toggle('is-empty', !tex);
   if (!tex) { view.innerHTML = 'Empty equation'; return; }
-  const { html, error } = renderMathResult(tex, { display: true });
-  if (!error) { view._lastGood = html; view.innerHTML = html; return; }
+  const { html, error } = renderMathKeep(tex, { display: true, lastGoodTex: view._lastGoodTex || '' });
+  if (!error) { view._lastGoodTex = tex; view.innerHTML = html; return; }
+  if (view._lastGoodTex) rememberGoodMath(tex, view._lastGoodTex);
   const badge = `<span class="blk-eq-warn" title="${error.replace(/"/g, '&quot;')}">⚠ LaTeX incomplete: ${error.replace(/</g, '&lt;')}</span>`;
-  view.innerHTML = view._lastGood ? `<div class="blk-eq-last">${view._lastGood}</div>${badge}` : `${html}${badge}`;
+  view.innerHTML = `${html}${badge}`;
 }
 
 export function renderEquationBlock(block, ctx) {

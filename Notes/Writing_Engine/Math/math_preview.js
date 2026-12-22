@@ -11,7 +11,7 @@
 
 import { readLines, getSelectionOffsets } from '../caret.js';
 import { inlineSpanAt } from '../inline_format.js';
-import { renderMathResult } from './math_engine.js';
+import { renderMathKeep, rememberGoodMath } from './math_engine.js';
 
 const PREVIEW_CSS = `
   .math-preview { position: fixed; z-index: 60; display: none; padding: 6px 12px; border-radius: 10px;
@@ -21,7 +21,6 @@ const PREVIEW_CSS = `
   .math-preview.is-on { display: block; }
   .math-preview .katex { font-size: 1.12em; }
   .math-preview-hint { font: 12.5px var(--font-ui); color: var(--text-dim); }
-  .math-preview-last { opacity: 0.6; }
   .math-preview-warn { display: block; margin-top: 4px; font: 600 10.5px var(--font-code); color: #f59e0b;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   [data-theme="light"] .math-preview-warn { color: #b45309; }
@@ -31,7 +30,7 @@ const PREVIEW_GAP = 6;        // px between the strip and the cursor's line
 const PREVIEW_BLOCK_GAP = 16; // px above the block (clears the block's small button bar)
 
 let previewStrip = null;
-let previewLastGood = '';  // the last drawing without a mistake (kept while you stay in the same maths)
+let previewLastGood = '';  // the last TeX that drew without a mistake (kept while you stay in the same maths)
 let previewLastKey = '';   // which maths the strip is showing (block + where the maths starts)
 let previewLastTex = null;
 
@@ -73,10 +72,11 @@ function previewHide() {
 // Draw the maths into the strip (mistake → last good drawing, faded, + amber badge)
 function previewDraw(tex) {
   if (!tex.trim()) { previewStrip.innerHTML = '<span class="math-preview-hint">Type maths…</span>'; return; }
-  const { html, error } = renderMathResult(tex, { display: false });
-  if (!error) { previewLastGood = html; previewStrip.innerHTML = html; return; }
+  const { html, error } = renderMathKeep(tex, { display: false, lastGoodTex: previewLastGood });
+  if (!error) { previewLastGood = tex; previewStrip.innerHTML = html; return; }
+  rememberGoodMath(tex, previewLastGood); // the drawn line in the text keeps this good maths too
   const badge = `<span class="math-preview-warn" title="${previewEscape(error)}">⚠ LaTeX incomplete: ${previewEscape(error)}</span>`;
-  previewStrip.innerHTML = previewLastGood ? `<span class="math-preview-last">${previewLastGood}</span>${badge}` : `${html}${badge}`;
+  previewStrip.innerHTML = `${html}${badge}`;
 }
 
 // The lowest point the header (if shown) covers: the strip must stay below it

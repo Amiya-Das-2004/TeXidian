@@ -119,11 +119,11 @@ Order (engines placed by the owner, 2026-12-20):
   - [x] 8d. Pasting Markdown / LaTeX into a text block splits it into blocks like the old app:
         headings (# …, \section{} …), equations ($$…$$, \[…\], \begin{equation|align|gather}…),
         code (```…```) and tables (| a | b |) — code/table become their blocks once those exist.
-- [ ] 8e. Owner's next requests (2026-12-21):
+- [x] 8e. Owner's next requests (2026-12-21, done 2026-12-22):
       - [x] Inline maths preview (done 2026-12-22, `Writing_Engine/Math/math_preview.js`): while the cursor is inside $…$ in a text/heading block, a temporary strip
         appears just ABOVE that block showing the drawn maths as you type; it disappears when you leave
         the maths (Enter jumps out). Use inlineSpanAt() + renderMathResult().
-      - [ ] Mistakes must never turn the correct part red: keep the last good drawing (faded + amber badge)
+      - [x] Mistakes must never turn the correct part red (math_engine.js renderMathKeep): keep the last good drawing (faded + amber badge)
         also after editing ends and for inline $…$; for multi-line equations (\\ rows / aligned) draw row
         by row so only the broken row is marked.
 - [ ] 9. Image store and image block
