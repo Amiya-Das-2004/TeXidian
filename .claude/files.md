@@ -73,7 +73,7 @@ TeXidian/
     ├── main.js           ← start file: header + page, loading page, safety copy
     ├── loading_screen.js ← loading page: page icon with a feather pen writing + shimmering text
     ├── Customization/customization_store.js ← Customization.json in memory: startCustomization(), getCustomization(key), setCustomization(key, value) (writes the linked file at once, keeps its other settings), getCustomizationData(), onCustomizationChange(fn)
-    ├── Common/           ← small pieces used everywhere
+    ├── Common/           ← small pieces used everywhere (half_colour_picker.js: openHalfColourPicker({anchor, color, onPick}), mirrorColour(hex), colourForTheme(hex, theme), hexToHsl, hslToHex)
     │   ├── icons.js        ← all icons (inline SVG)
     │   ├── dialog.js       ← pop-up box in the middle of the screen
     │   ├── toast.js        ← short message at the bottom

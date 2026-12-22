@@ -3,7 +3,10 @@
 // Owner's layout: Name, Based on, then "Add case-sensitive words, separated by commas" with an Add
 // button; each row = a box of words (comma separated, wraps and grows) + its colour + ✕. A new row
 // goes on TOP (right under Add), with a random colour not used yet. Saved in Customization.json as
-//   codeHighlighters: [ { key, name, base, words: [{ word, color }] } ]  (customization_store.js)
+//   codeHighlighters: [ { key, name, base, words: [{ word, color, colorLight }] } ]  (customization_store.js)
+// Colours (owner): the picker (src/Common/half_colour_picker.js) shows only the half of the colours that
+// reads well in the current theme; the other theme gets the mirror shade. color = dark theme,
+// colorLight = light theme (older entries without it: the mirror of color).
 // (each row's words are stored one by one with the row's colour; opening groups them by colour again)
 // The box can also change or delete an existing one. Blocks using a deleted one show it as Plain.
 // It needs a connected Customization file (owner): without one, a box asks to connect a folder and
@@ -15,6 +18,8 @@ import { getCustomization, setCustomization } from '../../../src/Customization/c
 import { getConnection, onConnectionChange } from '../../../src/Notes_Data/folder_storage.js';
 import { connectChooseFile } from '../../../src/Header/connect_button.js';
 import { CODE_LANGUAGES } from '../../Writing_Engine/Highlight/code_highlight.js';
+import { openHalfColourPicker, mirrorColour, colourForTheme } from '../../../src/Common/half_colour_picker.js';
+import { getTheme } from '../../../src/Theme/theme.js';
 
 const CUSTOM_CSS = `
   .ccd-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; }
@@ -28,10 +33,11 @@ const CUSTOM_CSS = `
   .ccd-word textarea { flex: 1; min-width: 0; min-height: 30px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--border);
     background: var(--surface); color: var(--text); font: 13px/1.45 var(--font-code); resize: none; overflow: hidden;
     white-space: pre-wrap; overflow-wrap: anywhere; box-sizing: border-box; }
-  .ccd-word input[type="color"] { width: 34px; height: 30px; flex-shrink: 0; padding: 0; border: 1px solid var(--border); border-radius: 7px; background: none; cursor: pointer; }
+  .ccd-word .ccd-swatch { width: 34px; height: 30px; flex-shrink: 0; padding: 0; border: 1px solid var(--border); border-radius: 7px; cursor: pointer; }
+  .ccd-word .ccd-swatch:hover { border-color: var(--accent); }
   .ccd-word button, .ccd-add { height: 30px; flex-shrink: 0; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--card);
     color: var(--text); font: 600 12px var(--font-ui); cursor: pointer; }
-  .ccd-word button:hover { color: #ef4444; border-color: #ef4444; }
+  .ccd-word [data-ccd-del]:hover { color: #ef4444; border-color: #ef4444; }
   .ccd-add:hover { color: var(--accent); border-color: var(--accent); }
 `;
 
@@ -53,10 +59,11 @@ export function codeCustomList() {
   return Array.isArray(list) ? list.filter(c => c && c.key && c.name) : [];
 }
 
-// One row: its words (comma separated) and their colour
-function ccdWordRow(words, color) {
+// One row: its words (comma separated) and their colour (dark theme; the light one is its mirror)
+function ccdWordRow(words, dark, light = mirrorColour(dark)) {
+  const shown = getTheme() === 'light' ? light : dark;
   return `<div class="ccd-word"><textarea rows="1" placeholder="word, another_word, …" spellcheck="false">${ccdEscape(words)}</textarea>
-    <input type="color" value="${ccdEscape(color)}" title="Colour of these words">
+    <button type="button" class="ccd-swatch" data-dark="${ccdEscape(dark)}" data-light="${ccdEscape(light)}" style="background:${ccdEscape(shown)}" title="Colour of these words"></button>
     <button type="button" data-ccd-del title="Remove these words">✕</button></div>`;
 }
 
@@ -64,8 +71,8 @@ function ccdWordRow(words, color) {
 const CCD_COLOURS = ['#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#14b8a6', '#06b6d4',
   '#0ea5e9', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#f43f5e'];
 function ccdFreeColour(used) {
-  const free = CCD_COLOURS.filter(c => !used.includes(c.toLowerCase()));
-  if (free.length) return free[Math.floor(Math.random() * free.length)];
+  const free = CCD_COLOURS.map(c => colourForTheme(c, 'dark')).filter(c => !used.includes(c));
+  if (free.length) return free[Math.floor(Math.random() * free.length)]; // (stored as the dark-theme shade)
   const h = Math.floor(Math.random() * 360); // all taken: any random hue
   const f = (n) => { const k = (n + h / 30) % 12; const v = 0.55 - 0.45 * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(255 * v).toString(16).padStart(2, '0'); };
   return `#${f(0)}${f(8)}${f(4)}`;
@@ -77,8 +84,9 @@ function ccdRows(words) {
   (words || []).forEach((w) => {
     if (!w || !w.word) return;
     const color = /^#[0-9a-f]{6}$/i.test(w.color || '') ? w.color.toLowerCase() : '#f59e0b';
+    const light = /^#[0-9a-f]{6}$/i.test(w.colorLight || '') ? w.colorLight.toLowerCase() : mirrorColour(color);
     const row = rows.find(r => r.color === color);
-    if (row) row.words.push(w.word); else rows.push({ color, words: [w.word] });
+    if (row) row.words.push(w.word); else rows.push({ color, light, words: [w.word] });
   });
   return rows;
 }
@@ -132,7 +140,7 @@ export function openCodeCustomDialog({ editKey = '', base = 'python', onSaved = 
     box.querySelector('[data-ccd="base"]').value = current ? current.base : base;
     const rows = ccdRows(current && current.words);
     const holder = box.querySelector('.ccd-words');
-    holder.innerHTML = rows.length ? rows.map(r => ccdWordRow(r.words.join(', '), r.color)).join('') : ccdWordRow('', ccdFreeColour([]));
+    holder.innerHTML = rows.length ? rows.map(r => ccdWordRow(r.words.join(', '), r.color, r.light)).join('') : ccdWordRow('', ccdFreeColour([]));
     holder.querySelectorAll('textarea').forEach(ccdGrow);
   };
 
@@ -150,9 +158,11 @@ export function openCodeCustomDialog({ editKey = '', base = 'python', onSaved = 
     if (CODE_LANGUAGES.some(([k, l]) => l.toLowerCase() === name.toLowerCase() || k === name.toLowerCase())) name = `${name} (custom)`;
     const words = [];
     box.querySelectorAll('.ccd-word').forEach((r) => {
-      const color = r.querySelector('input[type="color"]').value;
+      const sw = r.querySelector('.ccd-swatch');
+      const color = sw.dataset.dark;
+      const colorLight = sw.dataset.light;
       r.querySelector('textarea').value.split(',').map(w => w.trim()).filter(Boolean)
-        .forEach((word) => { if (!words.some(w => w.word === word)) words.push({ word, color }); });
+        .forEach((word) => { if (!words.some(w => w.word === word)) words.push({ word, color, colorLight }); });
     });
     const key = current ? current.key : `custom-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'code'}-${Date.now().toString(36)}`;
     const entry = { key, name, base: box.querySelector('[data-ccd="base"]').value, words };
@@ -189,10 +199,23 @@ export function openCodeCustomDialog({ editKey = '', base = 'python', onSaved = 
       });
       box.querySelector('.ccd-add').addEventListener('click', () => { // a new row on top, in a colour not used yet
         const holder = box.querySelector('.ccd-words');
-        const used = [...holder.querySelectorAll('input[type="color"]')].map(c => c.value.toLowerCase());
+        const used = [...holder.querySelectorAll('.ccd-swatch')].map(c => c.dataset.dark.toLowerCase());
         holder.insertAdjacentHTML('afterbegin', ccdWordRow('', ccdFreeColour(used)));
         holder.scrollTop = 0;
         holder.querySelector('.ccd-word:first-child textarea').focus();
+      });
+      box.querySelector('.ccd-words').addEventListener('click', (e) => { // the colour: half-palette picker
+        const sw = e.target.closest('.ccd-swatch');
+        if (!sw) return;
+        const light = getTheme() === 'light';
+        openHalfColourPicker({
+          anchor: sw, color: light ? sw.dataset.light : sw.dataset.dark,
+          onPick: (hex) => {
+            sw.dataset[light ? 'light' : 'dark'] = hex;
+            sw.dataset[light ? 'dark' : 'light'] = mirrorColour(hex);
+            sw.style.background = hex;
+          },
+        });
       });
       box.querySelector('.ccd-words').addEventListener('input', (e) => { if (e.target.tagName === 'TEXTAREA') ccdGrow(e.target); });
       box.querySelector('.ccd-words').addEventListener('keydown', (e) => { if (e.target.tagName === 'TEXTAREA' && e.key === 'Enter') e.preventDefault(); }); // words, not lines

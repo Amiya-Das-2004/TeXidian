@@ -3,10 +3,12 @@
 // Languages: Plain (no colours), Python, Bash, LaTeX (Highlight/latex.js). Old notes may name others
 // (javascript, c …): they show as Plain until a highlighter exists; their stored name is kept.
 // Own highlighters (step 10b): a built-in one + extra words with their colours, from Customization.json:
-//   { key, name, base: 'python' | 'bash' | 'latex' | 'plain', words: [{ word, color }] }.
+//   { key, name, base: 'python' | 'bash' | 'latex' | 'plain', words: [{ word, color (dark theme), colorLight }] };
+//   the colour follows the theme by itself (CSS), like the built-in ones.
 // highlightCode(text, language, customList) → HTML with <span class="hl-…">.
 
 import { highlightLatex, LATEX_HIGHLIGHT_CSS } from './latex.js';
+import { mirrorColour } from '../../../src/Common/half_colour_picker.js';
 
 export const CODE_HIGHLIGHT_CSS = `
   .hl-kw { color: #c084fc; font-weight: 600; }
@@ -15,6 +17,8 @@ export const CODE_HIGHLIGHT_CSS = `
   .hl-var { color: #fbbf24; }
   .hl-deco { color: #f472b6; }
   .hl-flag { color: #f472b6; }
+  .hl-own { color: var(--hl-dark); }                         /* your own words: dark / light theme colour */
+  [data-theme="light"] .hl-own { color: var(--hl-light); }
   [data-theme="light"] .hl-kw { color: #7c3aed; }
   [data-theme="light"] .hl-str { color: #15803d; }
   [data-theme="light"] .hl-fn { color: #0369a1; }
@@ -83,7 +87,7 @@ function codeTokenize(text, rules, extraWords) {
       if (extraWords.has(m[0])) { cls = ''; style = extraWords.get(m[0]); } else cls = kw.has(m[0]) ? 'hl-kw' : fn.has(m[0]) ? 'hl-fn' : '';
     }
     out += cls ? `<span class="${cls}">${codeEscape(m[0])}</span>`
-      : style ? `<span style="color:${codeEscape(style)}">${codeEscape(m[0])}</span>` : codeEscape(m[0]);
+      : style ? `<span class="hl-own" style="--hl-dark:${codeEscape(style.dark)};--hl-light:${codeEscape(style.light)}">${codeEscape(m[0])}</span>` : codeEscape(m[0]);
     last = m.index + m[0].length;
   }
   return out + codeEscape(text.slice(last));
@@ -92,7 +96,11 @@ function codeTokenize(text, rules, extraWords) {
 // Text → coloured HTML for a language (a stored name; custom highlighters from Customization.json)
 export function highlightCode(text, language, customList = []) {
   const info = codeLanguageInfo(language, customList);
-  const extra = new Map(((info.custom && info.custom.words) || []).filter(w => w && w.word).map(w => [String(w.word), /^#[0-9a-f]{3,8}$|^[a-z]+$/i.test(w.color || '') ? w.color : '#f59e0b']));
+  const okHex = v => /^#[0-9a-f]{6}$/i.test(v || '');
+  const extra = new Map(((info.custom && info.custom.words) || []).filter(w => w && w.word).map((w) => {
+    const dark = okHex(w.color) ? w.color : '#f59e0b';
+    return [String(w.word), { dark, light: okHex(w.colorLight) ? w.colorLight : mirrorColour(dark) }];
+  }));
   if (info.base === 'latex' && !extra.size) return highlightLatex(text);
   const rules = CODE_RULES[info.base] || { comment: /(?!)/, string: /(?!)/, keywords: '', builtins: '' };
   if (info.base === 'plain' && !extra.size) return codeEscape(text);

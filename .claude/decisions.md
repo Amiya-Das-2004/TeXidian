@@ -131,3 +131,4 @@ A separate browser window always shows its address bar, so "Pop out" is a docked
 - 2026-12-22 — Heading numbering copied from the old app (note.autoNumbering in Notes.json, same styles and joining rule), extended to H1–H6. Strip: floats above text blocks; inside the block for headings, equations and pictures (owner). Equation TeX wraps.
 - 2026-12-22 — Customization.json (owner OK'd): app-wide settings (code highlighters now; callout styles, fonts, toolbar later). Changes write to the file at once (no Save), re-reading it first. Notes.json keeps per-notes-file things (heading numbering, macros).
 - 2026-12-22 — Connect menu: folder first (only 2 choices until then), then the 4 files. Own highlighters only with a connected Customization file (no 'kept for this visit').
+- 2026-12-22 — Own colours: one pick per row from the theme's readable half; the other theme = mirror lightness (owner). Stored color (dark) + colorLight.
