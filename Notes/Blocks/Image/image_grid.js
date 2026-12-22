@@ -191,7 +191,7 @@ export function drawImageGrid(grid, { editable = false, state = null } = {}) {
     const pct = cell.fitPercent || 100;
     const pic = url
       ? `<img src="${gridEscape(url)}" alt="" loading="lazy" draggable="false" style="width:${pct}%;height:${pct}%;object-fit:${grid.fit}">`
-      : (editable ? `<button type="button" class="blk-img-celladd" data-cell-add="${i}">${icon('plus', 12)} Picture</button>` : '');
+      : (editable ? `<button type="button" class="blk-img-celladd" data-cell-add="${i}">${icon('plus', 12)} Image</button>` : '');
     const chosen = state && state.chosen.has(i) ? ' is-chosen' : '';
     html += `<figure class="blk-img-cell${url ? '' : ' is-empty'}${chosen}" data-cell="${i}" style="grid-column:${c + 1} / span ${mw};grid-row:${r + 1} / span ${mh}">
       <div class="blk-img-cellpic">${pic}</div>
@@ -237,7 +237,7 @@ export function drawGridTools(grid, state) {
     <div class="blk-img-gridrow">
       <span class="blk-img-width" title="Columns"><button type="button" data-grid="cols-">−</button><span>${grid.cols} col</span><button type="button" data-grid="cols+">+</button></span>
       <span class="blk-img-width" title="Rows"><button type="button" data-grid="rows-">−</button><span>${grid.rows} row</span><button type="button" data-grid="rows+">+</button></span>
-      <button type="button" class="blk-img-btn is-small" data-grid="fit" title="Fill: pictures fill their cell (edges cut) · Fit: the whole picture shows">${grid.fit === 'cover' ? 'Fill' : 'Fit'}</button>
+      <button type="button" class="blk-img-btn is-small" data-grid="fit" title="Fill: images fill their cell (edges cut) · Fit: the whole image shows">${grid.fit === 'cover' ? 'Fill' : 'Fit'}</button>
       <button type="button" class="blk-img-btn is-small" data-grid="same" title="All columns and rows the same size">Same sizes</button>
     </div>
     <div class="blk-img-gridrow">
@@ -246,9 +246,9 @@ export function drawGridTools(grid, state) {
       <button type="button" class="blk-img-btn is-small" data-grid="unmerge"${canUnmerge ? '' : ' disabled'}>Unmerge</button>
       ${one ? `<button type="button" class="blk-img-btn is-small" data-grid="upload">${icon('upload', 13)} Upload</button>
       ${one.src ? `<button type="button" class="blk-img-btn is-small" data-grid="clear">Clear</button>
-      <span class="blk-img-width" title="Picture size inside the cell"><button type="button" data-grid="size-">−</button><span>${one.fitPercent || 100} %</span><button type="button" data-grid="size+">+</button></span>` : ''}` : ''}
+      <span class="blk-img-width" title="Image size inside the cell"><button type="button" data-grid="size-">−</button><span>${one.fitPercent || 100} %</span><button type="button" data-grid="size+">+</button></span>` : ''}` : ''}
     </div>
-    <div class="blk-img-hint">${chosen.length ? `${chosen.length} cell${chosen.length > 1 ? 's' : ''} chosen` : 'Click a cell to choose it'} · Ctrl / Shift + click chooses several · drop or paste pictures into cells</div>`;
+    <div class="blk-img-hint">${chosen.length ? `${chosen.length} cell${chosen.length > 1 ? 's' : ''} chosen` : 'Click a cell to choose it'} · Ctrl / Shift + click chooses several · drop or paste images into cells</div>`;
   return tools;
 }
 
@@ -261,7 +261,7 @@ export function gridAction(grid, state, what) {
     const cols = Math.max(1, Math.min(GRID_MAX, grid.cols + (what === 'cols-' ? -1 : what === 'cols+' ? 1 : 0)));
     const rows = Math.max(1, Math.min(GRID_MAX, grid.rows + (what === 'rows-' ? -1 : what === 'rows+' ? 1 : 0)));
     if (cols === grid.cols && rows === grid.rows) return false;
-    if (!gridResize(grid, cols, rows)) { showToast('Not enough cells for the pictures there are — clear some first', 'error'); return false; }
+    if (!gridResize(grid, cols, rows)) { showToast('Not enough cells for the images there are — clear some first', 'error'); return false; }
     state.chosen.clear();
     return true;
   }
@@ -273,7 +273,7 @@ export function gridAction(grid, state, what) {
     if (!rect) return false;
     let pictures = 0;
     for (let r = rect.rMin; r <= rect.rMax; r++) for (let c = rect.cMin; c <= rect.cMax; c++) if (grid.cells[r * grid.cols + c].src) pictures++;
-    if (pictures > 1) { showToast('Only one of the cells to merge may have a picture — clear the others first', 'error'); return false; }
+    if (pictures > 1) { showToast('Only one of the cells to merge may have an image — clear the others first', 'error'); return false; }
     gridMerge(grid, rect);
     state.chosen = new Set([rect.rMin * grid.cols + rect.cMin]);
     return true;

@@ -83,10 +83,10 @@ function imgSizeText(ref) {
 
 function imgPicture(src, alt) {
   const url = imageUrl(src);
-  if (!url) return '<div class="blk-img-missing">Picture not found in this notes file</div>';
+  if (!url) return '<div class="blk-img-missing">Image not found in this notes file</div>';
   const img = document.createElement('img');
   img.src = url;
-  img.alt = alt || 'Picture';
+  img.alt = alt || 'Image';
   img.loading = 'lazy';
   img.draggable = false;
   return img.outerHTML;
@@ -123,8 +123,8 @@ export function renderImageBlock(block, ctx) {
     if (!src && !isGrid) {
       if (!editable) return; // reading mode: an empty picture block shows nothing
       stage.innerHTML = `<div class="blk-img-empty">${icon('image', 26)}
-        <button type="button" class="blk-img-btn is-primary" data-do="upload">${icon('upload', 14)} Upload picture</button>
-        <span>or paste (Ctrl+V) or drop a picture here</span></div>`;
+        <button type="button" class="blk-img-btn is-primary" data-do="upload">${icon('upload', 14)} Upload image</button>
+        <span>or paste (Ctrl+V) or drop an image here</span></div>`;
       return;
     }
     const frame = document.createElement('div');
@@ -148,7 +148,7 @@ export function renderImageBlock(block, ctx) {
       <span class="blk-img-width" title="Width (% of the note)"><button type="button" data-do="narrower" aria-label="Narrower">−</button>
         <span>${imgWidth(block)} %</span><button type="button" data-do="wider" aria-label="Wider">+</button></span>
       <button type="button" class="blk-img-btn is-small${block.hasBorder ? ' is-on' : ''}" data-do="border">Border</button>
-      <button type="button" class="blk-img-btn is-small${isGrid ? ' is-on' : ''}" data-do="grid" title="Several pictures side by side in this block">${icon('grid', 13)} Grid</button>
+      <button type="button" class="blk-img-btn is-small${isGrid ? ' is-on' : ''}" data-do="grid" title="Several images side by side in this block">${icon('grid', 13)} Grid</button>
       ${isGrid ? '' : `<button type="button" class="blk-img-btn is-small" data-do="upload">${icon('upload', 13)} Replace</button>
       <span class="blk-img-size">${imgSizeText(src)}</span>`}`;
     if (isGrid) stage.appendChild(drawGridTools(normalizeImageGrid(block.grid), gridState));
@@ -176,7 +176,7 @@ export function renderImageBlock(block, ctx) {
     if (block.gridOn && block.grid) {
       const start = cell >= 0 ? cell : (gridState.chosen.size === 1 ? [...gridState.chosen][0] : -1);
       const left = gridPutPictures(gridLive(), refs, start);
-      if (left) showToast(`${left} picture${left > 1 ? 's' : ''} didn't fit — add a row or column first`, 'error');
+      if (left) showToast(`${left} image${left > 1 ? 's' : ''} didn't fit — add a row or column first`, 'error');
       changed();
       draw();
       refocus();

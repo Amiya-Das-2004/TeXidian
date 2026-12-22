@@ -85,8 +85,8 @@ function imageAskQuality(pairs) {
   const smaller = many ? total(pairs.map(p => p.smaller || p.original)) : imageKb(pairs[0].smaller);
   return new Promise((resolve) => {
     openDialog({
-      title: many ? `Add ${pairs.length} pictures` : 'Add picture',
-      body: `<p style="margin:0 0 6px">Which quality should ${many ? 'these pictures' : 'this picture'} keep in your notes?</p>
+      title: many ? `Add ${pairs.length} images` : 'Add image',
+      body: `<p style="margin:0 0 6px">Which quality should ${many ? 'these images' : 'this image'} keep in your notes?</p>
         <p style="margin:0;color:var(--text-secondary);font-size:13px">
           <b>Original quality</b> — exactly as pasted / uploaded (${original}).<br>
           <b>Smaller file</b> — shrunk to save space (about ${smaller}).</p>`,
@@ -118,7 +118,7 @@ export async function imagesFromFiles(fileList) {
     if (!choice) return [];
   }
   const refs = items.map(i => putImage(i.svg || (choice === 'smaller' && i.smaller ? i.smaller : i.original)));
-  if (!refs.length) showToast('That picture could not be read', 'error');
+  if (!refs.length) showToast('That image could not be read', 'error');
   return refs;
 }
 

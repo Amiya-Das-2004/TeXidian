@@ -26,7 +26,7 @@ const HELP_TYPING = [
   ['<kbd>```</kbd> <kbd>Enter</kbd>', 'Code block (```python, ```bash … picks the language)'],
   ['<kbd>-</kbd> <kbd>Space</kbd> or <kbd>1.</kbd> <kbd>Space</kbd>', 'Bullet or numbered list'],
   ['<kbd>&gt;</kbd> <kbd>Space</kbd>', 'Callout box (type Note; change it on the callout)'],
-  ['Paste a picture', 'Image block'],
+  ['Paste an image', 'Image block'],
 ];
 
 // the formatting keys come from format_keys.js (so this list follows any change there)
