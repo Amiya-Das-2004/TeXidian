@@ -1,0 +1,184 @@
+// code_block.js — a code block (step 10a), like the old app's Code_Block.js:
+//   { type: 'code', title (default "Code"), language, code }   (old notes may use `content` for the code)
+// - A card: a header (title, language, Copy button) and the code with line numbers and colours
+//   (Writing_Engine/Highlight/code_highlight.js: Plain, Python, Bash, LaTeX — built in, offline).
+// - Code is kept exactly as typed or pasted (no tidying). Reading mode: only Copy in the header.
+// - Editing: click the code (or arrive with Ctrl+Enter / the picker / ``` + Enter in text / a paste of
+//   ```code```): the shared code editor (line numbers, colours, Tab = 2 spaces, grows, then scrolls),
+//   and the title can be typed in the header. The block's strip (a row inside the block) has its
+//   number, a language button ("Python ▾") and the block buttons.
+// - Ends with Esc, Ctrl+Enter (→ next block), ✓ or a click elsewhere. Backspace in empty code removes it.
+
+import { createCodeEditor } from '../../Writing_Engine/code_editor.js';
+import { highlightCode, codeLanguageInfo, CODE_LANGUAGES, CODE_HIGHLIGHT_CSS } from '../../Writing_Engine/Highlight/code_highlight.js';
+import { refreshEditFocus } from '../Block_Frame/edit_focus.js';
+import { openPopupMenu } from '../../../src/Common/popup_menu.js';
+import { showToast } from '../../../src/Common/toast.js';
+import { icon } from '../../../src/Common/icons.js';
+
+export const CODE_BLOCK_CSS = `
+  .blk-code { margin: 0.6em 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .blk-code-head { display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 12px; background: #161926; color: #e2e8f0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08); font: 600 12px var(--font-ui); }
+  [data-theme="light"] .blk-code-head { background: #eaecf5; color: #1e293b; border-bottom-color: var(--border); }
+  .blk-code-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .blk-code-titlein { flex: 1; min-width: 0; padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent;
+    color: inherit; font: inherit; outline: none; }
+  .blk-code-titlein:hover, .blk-code-titlein:focus { border-color: rgba(127, 127, 127, 0.4); }
+  .blk-code-lang { font: 700 10px var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.65; }
+  .blk-code-copy { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 6px; cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.08); color: inherit; font: 600 11px var(--font-ui); }
+  [data-theme="light"] .blk-code-copy { border-color: rgba(0, 0, 0, 0.1); background: rgba(0, 0, 0, 0.05); }
+  .blk-code-copy:hover { border-color: var(--accent); color: var(--accent); }
+  .blk-code-view { display: flex; margin: 0; background: #12141e; color: #abb2bf; overflow-x: auto; cursor: text;
+    font: 12.5px/1.6 var(--font-code); tab-size: 2; scrollbar-width: thin; }
+  [data-theme="light"] .blk-code-view { background: #f8fafc; color: #1e293b; }
+  .blk-code:not(.can-edit) .blk-code-view { cursor: auto; }
+  .blk-code-nums { flex-shrink: 0; padding: 10px 8px 10px 10px; text-align: right; color: var(--text-dim); user-select: none;
+    border-right: 1px solid rgba(127, 127, 127, 0.2); white-space: pre; }
+  .blk-code-text { flex: 1; margin: 0; padding: 10px 14px; white-space: pre; }
+  .blk-code-view.is-empty .blk-code-text { color: var(--text-dim); font-family: var(--font-ui); }
+  .blk-code .cde { display: none; border: none; border-radius: 0; }
+  .blk-code.is-editing .cde { display: flex; }
+  .blk-code.is-editing .blk-code-view { display: none; }
+  .blk-code.is-editing .cde-body { max-height: 60vh; }
+  .blk-code .cde-head { display: none; } /* the block's own header already names the language */
+  .blk-code-langbtn { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 7px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 700 11px var(--font-ui); white-space: nowrap; }
+  .blk-code-langbtn:hover { border-color: var(--accent); color: var(--accent); }
+${CODE_HIGHLIGHT_CSS}
+`;
+
+function codeText(block) {
+  return String(block.code != null ? block.code : (block.content || ''));
+}
+
+function codeEscapeAttr(text) {
+  return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+// The custom highlighters (step 10b fills this from Customization.json)
+function codeCustoms() {
+  return [];
+}
+
+export function renderCodeBlock(block, ctx) {
+  const el = document.createElement('div');
+  el.className = 'blk-code';
+  el.contentEditable = 'false';
+  const editable = Boolean(ctx && ctx.editable);
+  const info = () => codeLanguageInfo(block.language, codeCustoms());
+  const colour = text => highlightCode(text, block.language, codeCustoms());
+
+  const head = document.createElement('div');
+  head.className = 'blk-code-head';
+  const view = document.createElement('div');
+  view.className = 'blk-code-view';
+  el.append(head, view);
+
+  function drawHead() {
+    const title = block.title || 'Code';
+    head.innerHTML = `${editable ? `<input type="text" class="blk-code-titlein" value="${codeEscapeAttr(title)}" aria-label="Code title" spellcheck="false">`
+      : `<span class="blk-code-title">${codeEscapeAttr(title)}</span>`}
+      <span class="blk-code-lang">${codeEscapeAttr(info().label)}</span>
+      <button type="button" class="blk-code-copy" title="Copy the code">${icon('copy', 12)} Copy</button>`;
+  }
+
+  function drawView() {
+    const code = codeText(block);
+    view.classList.toggle('is-empty', !code);
+    const lines = code ? code.split('\n').length : 1;
+    view.innerHTML = `<div class="blk-code-nums" aria-hidden="true">${Array.from({ length: lines }, (_, i) => i + 1).join('\n')}</div>
+      <pre class="blk-code-text">${code ? colour(code) : (editable ? 'Click to write code' : '')}</pre>`;
+  }
+
+  drawHead();
+  drawView();
+
+  head.addEventListener('click', async (e) => {
+    if (!e.target.closest('.blk-code-copy')) return;
+    try { await navigator.clipboard.writeText(codeText(block)); showToast('Code copied'); } catch (_) { showToast('Could not copy', 'error'); }
+  });
+  if (!editable) return el;
+
+  el.classList.add('can-edit');
+  const store = (text) => {
+    block.code = text;
+    if ('content' in block) delete block.content; // the old name; `code` is used now
+    ctx.changed(block);
+  };
+
+  const editor = createCodeEditor({
+    value: codeText(block), label: info().label.toUpperCase(), highlight: colour,
+    onInput: (text) => { store(text); refreshEditFocus(); },
+    onKeyDown: (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); finish(); ctx.goNextOrNew(block); }
+      else if (e.key === 'Escape') { e.preventDefault(); finish(); }
+      else if (e.key === 'Backspace' && !ta.value && ta.selectionStart === 0) { e.preventDefault(); finish(); ctx.removeBlock(block); }
+    },
+  });
+  const ta = editor.textarea;
+  ta.dataset.focusTarget = '1';
+  ta.setAttribute('aria-label', 'Code');
+  el.appendChild(editor.el);
+
+  // the language button, in the block's strip
+  const langBtn = document.createElement('button');
+  langBtn.type = 'button';
+  langBtn.className = 'blk-code-langbtn';
+  langBtn.title = 'Language (colours)';
+  const drawLangBtn = () => { langBtn.textContent = `${info().label} ▾`; };
+  drawLangBtn();
+  langBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const r = langBtn.getBoundingClientRect();
+    const now = info().key;
+    openPopupMenu({
+      title: 'Language', x: r.left, y: r.bottom + 6, keepFocus: true,
+      items: [...CODE_LANGUAGES, ...codeCustoms().map(c => [c.key, c.name])].map(([k, label]) => ({ key: k, iconName: 'code', label, hint: k === now ? 'now' : '' })),
+      onPick: (key) => {
+        block.language = key;
+        ctx.changed(block);
+        drawLangBtn();
+        drawHead();
+        drawView();
+        el.querySelector('.cde-lang').textContent = info().label.toUpperCase();
+        editor.refresh();
+      },
+    });
+  });
+  el._barTools = langBtn;
+
+  // start / end editing (like the equation)
+  const start = () => { el.classList.add('is-editing'); editor.refresh(); refreshEditFocus(); };
+  const finish = () => { el.classList.remove('is-editing'); drawView(); refreshEditFocus(); };
+  el._finishEditing = finish;
+  ta.addEventListener('focus', start);
+  ta.addEventListener('blur', () => setTimeout(() => {
+    if (!document.hasFocus() || !el.isConnected) return;
+    if (el.contains(document.activeElement)) return; // e.g. typing the title
+    finish();
+  }, 0));
+  view.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    el.classList.add('is-editing'); // show it first: a hidden box can't take the cursor
+    ta.focus();
+  });
+
+  head.addEventListener('focusout', () => setTimeout(() => {
+    if (document.hasFocus() && el.isConnected && !el.contains(document.activeElement) && el.classList.contains('is-editing')) finish();
+  }, 0));
+
+  // the title
+  head.addEventListener('input', (e) => {
+    if (!e.target.classList.contains('blk-code-titlein')) return;
+    block.title = e.target.value;
+    ctx.changed(block);
+  });
+  head.addEventListener('keydown', (e) => {
+    if (!e.target.classList.contains('blk-code-titlein')) return;
+    if (e.key === 'Enter') { e.preventDefault(); el.classList.add('is-editing'); ta.focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.target.blur(); }
+  });
+  return el;
+}

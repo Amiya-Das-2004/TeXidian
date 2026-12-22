@@ -10,7 +10,7 @@ export const BLOCK_KINDS = [
   { key: 'heading', label: 'Heading', iconName: 'heading', make: () => ({ type: 'heading', level: 'h1', title: '' }) },
   { key: 'text', label: 'Text', iconName: 'type', make: () => ({ type: 'text', content: '' }) },
   { key: 'equation', label: 'Equation', iconName: 'sigma', make: () => ({ type: 'equation', tex: '' }) },
-  { key: 'code', label: 'Code', iconName: 'code' },
+  { key: 'code', label: 'Code', iconName: 'code', make: () => ({ type: 'code', title: 'Code', language: 'python', code: '' }) },
   { key: 'table', label: 'Table', iconName: 'grid' },
   { key: 'image', label: 'Picture', iconName: 'image', make: () => ({ type: 'image', url: '', caption: '', width: 100, hasBorder: false }) },
   { key: 'callout', label: 'Callout', iconName: 'bookmark' },

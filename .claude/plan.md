@@ -134,7 +134,7 @@ Order (engines placed by the owner, 2026-12-20):
       - [ ] Later (owner, to review): pasting an SVG asks "Plain picture" or "Editable SVG". Plain → stored like a
             PNG/JPG; Editable → an SVG block whose code can be edited, like TikZ. (Now: SVGs are stored as plain pictures.)
 - [ ] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time
-      10a. Code block — PROPOSED (2026-12-22, waiting for the owner's OK):
+      [x] 10a. Code block — done 2026-12-22 (custom highlighters = 10b):
         - Same fields and behaviour as the old app's Code_Block.js: { type: 'code', title (default "Code"),
           language, code } (old `content` read too); pasted code kept exactly; a header with the title and a
           Copy button (reading mode: only Copy); dark header in both themes, body follows the theme.
@@ -143,7 +143,8 @@ Order (engines placed by the owner, 2026-12-20):
           Bash, LaTeX = built-in, offline) and a "Custom…" button to make a highlighter (a built-in one +
           extra words with colours), saved in Customization.json.
         - The old app used highlight.js from the internet; ours is built in, so it works offline.
-      Where settings live (proposed, owner to confirm): Customization.json = things for the app and every
+      [ ] 10b. Custom highlighters: "Custom…" in the language menu; a small store for Customization.json.
+      Where settings live (owner OK'd 2026-12-22): Customization.json = things for the app and every
       notes file (code highlighters + colours, callout styles, fonts, toolbar); Notes.json = things that
       belong to one notes file and change how its notes are numbered / drawn (heading numbering style like
       the old app, equation / figure numbering, macros).

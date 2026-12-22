@@ -38,6 +38,7 @@ TeXidian/
 │   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); edit mode: .blk-item boxes + .blk-gap "+ Add block"; later kinds = dashed label
 │   │   ├── block_menu.js    ← BLOCK_KINDS, createBlockPicker({title, onPick, onClose}) — the in-place picker row ("+" gaps and "//")
 │   │   ├── Equation/equation_block.js ← renderEquationBlock(block, ctx): drawn equation; click → pinned editor (equation on top, TeX below), Pop out
+│   │   ├── Code/code_block.js       ← renderCodeBlock(block, ctx), CODE_BLOCK_CSS: code card (title, language, Copy; line numbers + colours); editing in the shared code editor; language button in the strip
 │   │   ├── Image/image_block.js     ← renderImageBlock(block, ctx), IMAGE_CSS: picture block — empty drop zone (Upload / paste / drop), width (handle, − +), Border, Grid on/off, Replace, caption
 │   │   ├── Image/image_grid.js      ← the picture grid (old format): normalizeImageGrid(), drawImageGrid(), drawGridTools(), gridAction() (cols/rows, Fill/Fit, Same sizes, merge/unmerge, upload/clear/size), gridChoose(), gridPutPictures(), gridDragLine(), sizeImageGrid()
 │   │   ├── Text/text_block.js       ← renderTextBlock(block, ctx): one .blk-line per line, cursor's line raw / others formatted; keys, lists, tasks, paste; "Type here" hint
@@ -49,6 +50,7 @@ TeXidian/
 │   │   ├── caret.js         ← readLines(el), getSelectionOffsets(el), setCaret(el, pos), caretOnEdgeRow(el, edge); formatted lines via data-raw / data-r; textareas too
 │   │   ├── inline_format.js ← formatInline(text, base), formatLine(line), lineShape(line); FORMAT_CSS
 │   │   ├── code_editor.js   ← createCodeEditor({value, label, highlight, onInput, onKeyDown, wrap}): textarea + coloured copy + line numbers, grows; wrap = long lines wrap (numbers follow)
+│   │   ├── Highlight/code_highlight.js ← highlightCode(text, language, customList), codeLanguageInfo(), CODE_LANGUAGES (Plain, Python, Bash, LaTeX), CODE_HIGHLIGHT_CSS
 │   │   ├── Highlight/latex.js ← highlightLatex(text), LATEX_HIGHLIGHT_CSS (to be changeable in Customization)
 │   │   ├── paste_split.js   ← splitPastedText(text): pasted Markdown / LaTeX → text / heading / equation pieces
 │   │   ├── numbering.js     ← headingNumbers(note) → id → '1.2. ', headingNumberStyle(note, level), formatNumber(n, style), NUMBER_STYLES_LIST (old app's rules; note.autoNumbering)

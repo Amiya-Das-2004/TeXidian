@@ -5,7 +5,7 @@
 //   equations: $$…$$ (one or more lines), \[…\], \begin{equation|align|gather|multline|eqnarray|…}…\end{…}
 //              (align → aligned, gather → gathered … so KaTeX can draw them; \label{} is kept)
 //   in the text: \begin{itemize|enumerate} \item → "- " / "1. " lines; \( x \) → $x$
-//   ``` code ``` and | tables | stay text until the code / table blocks exist (step 10)
+//   ``` code ``` (```python … ```) → a code block, its language from the fence; | tables | stay text until the table block exists
 // If nothing special is found, one text piece comes back (a normal paste).
 
 const PASTE_ENV_MAP = {
@@ -61,11 +61,12 @@ export function splitPastedText(raw) {
     const t = line.trim();
     let m;
 
-    // ``` code ``` — kept whole in the text for now (no splitting inside it)
+    // ``` code ``` → a code block (kept exactly as pasted; the fence names the language)
     if (t.startsWith('```')) {
       let j = i + 1;
       while (j < lines.length && !lines[j].trim().startsWith('```')) j++;
-      text.push(...lines.slice(i, Math.min(j + 1, lines.length)));
+      flushText();
+      pieces.push({ type: 'code', language: t.slice(3).trim().split(/\s+/)[0] || 'plain', code: lines.slice(i + 1, j).join('\n') });
       i = j;
       continue;
     }

@@ -23,7 +23,7 @@ const HELP_TYPING = [
   ['<kbd>$</kbd>', 'Inline maths, ready: $|$ (also around selected text)'],
   ['<kbd>\\</kbd>', 'Inline maths with a backslash, ready: $\\|$'],
   ['<kbd>$</kbd> <kbd>$</kbd>', 'Equation block (the text after it goes into a new text block)'],
-  ['<kbd>```</kbd>', 'Code block'],
+  ['<kbd>```</kbd> <kbd>Enter</kbd>', 'Code block (```python, ```bash … picks the language)'],
   ['<kbd>-</kbd> <kbd>Space</kbd> or <kbd>1.</kbd> <kbd>Space</kbd>', 'Bullet or numbered list'],
   ['<kbd>&gt;</kbd> <kbd>Space</kbd>', 'Callout box'],
   ['Paste a picture', 'Image block'],
