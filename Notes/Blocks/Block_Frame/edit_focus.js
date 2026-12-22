@@ -41,7 +41,7 @@ function focusFindItem() {
 // Put the strip above the block (or at the top of the screen when the block's top is above it)
 function focusPlaceBar(item, area) {
   const bar = item.querySelector(':scope > .blk-actions');
-  if (!bar) return;
+  if (!bar || bar.classList.contains('is-inside')) return; // a row inside the block: nothing to place
   const box = item.getBoundingClientRect();
   const h = bar.offsetHeight || 30;
   let top = box.top - h - FOCUS_GAP;

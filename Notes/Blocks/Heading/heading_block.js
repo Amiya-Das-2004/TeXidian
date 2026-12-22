@@ -1,11 +1,11 @@
 // heading_block.js — a heading block, levels 1 to 6 (like Obsidian; owner's choice).
 // Stored as { type: 'heading', level: 'h1' … 'h6', title }. Older notes only use h1–h3;
 // numbers ("2", 2, "H2") are read too.
-// Editing: you type just the title. The level is picked ONLY with the "H1 ▾" button (owner: one way
-// for one task — no "#" marks inside a heading). Typing "# " in a text block still makes a new heading.
-// Backspace in an empty heading turns it back into an empty text block.
-// Edit mode: a small "H1 ▾" button in front (only while you are in the heading) picks the level H1–H6 (owner's design; numbering and
-// other heading options go to the Customization window later).
+// Editing: you type just the title (no "#" marks inside a heading). Typing "# " in a text block still
+// makes a new heading. Backspace in an empty heading turns it back into an empty text block.
+// The level (H1–H6) and the numbering (on/off, style 1.2.3 / i.ii.iii / I.II.III / A.B.C / a.b.c) are
+// picked on the block's tool strip (Block_Frame/block_bar.js), like the old app's heading header.
+// The number ("1.2. ", Writing_Engine/numbering.js) is shown in front of the title, in both modes.
 // When the cursor is elsewhere the title is shown formatted (**bold**, `code` … — step 6).
 // Keys: Enter = split (the part after the cursor goes into a new text block below) ·
 // Ctrl+Enter = go to the next block · Backspace at the very start / ↑ = block above · ↓ = block below ·
@@ -15,7 +15,6 @@ import { getSelectionOffsets, setCaret } from '../../Writing_Engine/caret.js';
 import { formatInline, inlineSpanAt } from '../../Writing_Engine/inline_format.js';
 import { showToast } from '../../../src/Common/toast.js';
 import { formatForKey, toggleFormat, FORMAT_TOOLS } from '../../Writing_Engine/format_keys.js';
-import { openPopupMenu } from '../../../src/Common/popup_menu.js';
 
 export const HEADING_CSS = `
   .blk-heading { margin: 1.1em 0 0.45em; font-family: var(--font-ui); font-weight: 800; line-height: 1.25;
@@ -29,13 +28,11 @@ export const HEADING_CSS = `
   .blk-heading:first-child { margin-top: 0.2em; }
   .blk-heading:empty::before, .blk-heading .blk-htitle:empty::after { content: '\\200b'; } /* keeps its height when empty */
   .blk-hmark { display: none; color: var(--text-dim); font-weight: 600; }
-  .blk-hwrap { display: flex; align-items: center; gap: 8px; }
-  .blk-hwrap > .blk-heading { flex: 1; min-width: 0; margin: 0.25em 0; }
-  .blk-hlevel { flex-shrink: 0; height: 22px; padding: 0 7px; border-radius: 7px; cursor: pointer;
-    border: 1px solid var(--border); background: var(--card); color: var(--text-secondary);
-    font: 700 11px var(--font-ui); letter-spacing: 0.02em; }
-  .blk-hlevel:hover { border-color: var(--accent); color: var(--accent); }
-  .blk-hwrap:not(:focus-within) .blk-hlevel { display: none; } /* only while you are in the heading */
+  .blk-hwrap { display: flex; align-items: baseline; margin: 1.1em 0 0.45em; }
+  .blk-hwrap:first-child { margin-top: 0.2em; }
+  .blk-item > .blk-hwrap { margin: 0.25em 0; }
+  .blk-hwrap > .blk-heading { flex: 1; min-width: 0; margin: 0; }
+  .blk-hwrap > .blk-hnum { flex: none; margin: 0; padding-right: 0.3em; white-space: pre; user-select: none; }
   .blk-heading:focus .blk-hmark { display: inline; }
 `;
 
@@ -92,7 +89,7 @@ export function renderHeadingBlock(block, ctx) {
   const el = document.createElement('div');
   el.setAttribute('role', 'heading');
   headingDraw(el, block, false);
-  if (!ctx || !ctx.editable) return el;
+  if (!ctx || !ctx.editable) return headingWrap(el, block, ctx);
 
   el.contentEditable = 'true';
   el.spellcheck = true;
@@ -180,27 +177,25 @@ export function renderHeadingBlock(block, ctx) {
     el.dispatchEvent(new Event('input'));
   });
 
-  // the "H1 ▾" level button in front (edit mode)
-  const level = Number(headingLevel(block.level).slice(1));
+  el.dataset.focusTarget = '1';
+  return headingWrap(el, block, ctx);
+}
+
+// The heading with its number in front ("1.2. "; not part of the title, not typed)
+function headingWrap(el, block, ctx) {
   const wrap = document.createElement('div');
   wrap.className = 'blk-hwrap';
   wrap.contentEditable = 'false';
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'blk-hlevel';
-  btn.title = 'Heading level';
-  btn.textContent = `H${level} ▾`;
-  btn.addEventListener('mousedown', e => e.preventDefault());
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const r = btn.getBoundingClientRect();
-    openPopupMenu({
-      title: 'Heading level', x: r.left, y: r.bottom + 4,
-      items: [1, 2, 3, 4, 5, 6].map(n => ({ key: String(n), iconName: 'heading', label: `Heading ${n}`, hint: n === level ? 'now' : '' })),
-      onPick: key => ctx.setHeadingLevel(block, Number(key)),
-    });
-  });
-  el.dataset.focusTarget = '1';
-  wrap.append(btn, el);
+  const number = ctx && typeof ctx.headingNumber === 'function' ? ctx.headingNumber(block) : '';
+  if (number) {
+    const num = document.createElement('span');
+    num.className = `blk-heading ${headingLevel(block.level)} blk-hnum`;
+    num.textContent = number;
+    if (el.isContentEditable || el.contentEditable === 'true') { // editing: a click on the number = into the title, at its start
+      num.addEventListener('mousedown', (e) => { e.preventDefault(); el.focus(); setCaret(el, 0); });
+    }
+    wrap.appendChild(num);
+  }
+  wrap.appendChild(el);
   return wrap;
 }

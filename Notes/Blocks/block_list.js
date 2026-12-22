@@ -120,8 +120,10 @@ export function renderBlockList(blocks, ctx) {
     const item = document.createElement('div');
     item.className = 'blk-item';
     item.appendChild(el);
-    const bar = makeBlockBar(block, ctx, index + 1);
-    if (bar) item.appendChild(bar);
+    // equations, pictures and headings: the strip is a row inside the block (owner); text: it floats above
+    const inside = block.type === 'equation' || block.type === 'image' || block.type === 'heading';
+    const bar = makeBlockBar(block, ctx, index + 1, { inside, extra: el._barTools || null });
+    if (inside) item.prepend(bar); else item.appendChild(bar);
     list.append(listGap(index, ctx), item);
   });
   if (editing) list.appendChild(listGap(blocks.length, ctx));

@@ -76,7 +76,7 @@ export function renderEquationBlock(block, ctx) {
   };
 
   const editor = createCodeEditor({
-    value: eqTex(block), label: 'LATEX', highlight: highlightLatex,
+    value: eqTex(block), label: 'LATEX', highlight: highlightLatex, wrap: true, // long TeX lines wrap (owner)
     onInput: (text) => { store(text); refreshEditFocus(); },
     onKeyDown: (e) => {
       const ta = editor.textarea;

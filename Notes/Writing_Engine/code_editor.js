@@ -3,7 +3,8 @@
 // Owner's change: no drag-to-resize handle — the area grows as you type, until the space it is given
 // is full (its block sets a max height), then it scrolls inside.
 // It is a <textarea> (so typing is plain and reliable) with the coloured copy drawn exactly under it.
-// Tab puts in two spaces. Long lines scroll sideways.
+// Tab puts in two spaces. Long lines scroll sideways — or, with { wrap: true } (equations, owner), they
+// wrap onto the next row; the line number then stands at the first row of its line.
 
 const CODE_CSS = `
   .cde { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--border); border-radius: 8px;
@@ -26,6 +27,12 @@ const CODE_CSS = `
   .cde-hl::-webkit-scrollbar { display: none; }
   .cde-ta { position: relative; display: block; resize: none; outline: none; background: transparent;
     color: transparent; caret-color: var(--text); min-height: 2.6em; }
+  .cde.is-wrap .cde-hl, .cde.is-wrap .cde-ta, .cde-mirror { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; }
+  .cde-mirror { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; margin: 0; padding: 8px 10px;
+    font: 13px var(--font-code); line-height: 20.8px; tab-size: 2; box-sizing: border-box; }
+  .cde-mirror > div { min-height: 20.8px; }
+  .cde.is-wrap .cde-gutter { white-space: normal; }
+  .cde-gutter > div { line-height: 20.8px; }
   .cde-ta::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); color: transparent; }
 `;
 
@@ -37,16 +44,36 @@ function cdeEnsureStyle() {
   document.head.appendChild(style);
 }
 
-// options: { value, label ('LATEX'), highlight(text) → HTML, onInput(text), onKeyDown(e) }
+// Wrapped lines: a hidden copy of the text, one <div> per line, shows how tall each line is;
+// each line number gets that height (so it sits at the first row of its line)
+function cdeWrapGutter(el, text, gutter) {
+  const mirror = el.querySelector('.cde-mirror');
+  const lines = text.split('\n');
+  mirror.innerHTML = '';
+  lines.forEach((line) => {
+    const d = document.createElement('div');
+    d.textContent = line || ' ';
+    mirror.appendChild(d);
+  });
+  gutter.innerHTML = '';
+  [...mirror.children].forEach((d, i) => {
+    const n = document.createElement('div');
+    n.textContent = String(i + 1);
+    n.style.height = `${d.offsetHeight || 20.8}px`;
+    gutter.appendChild(n);
+  });
+}
+
+// options: { value, label ('LATEX'), highlight(text) → HTML, onInput(text), onKeyDown(e), wrap (long lines wrap) }
 // Returns { el, textarea, tools (put buttons here), getValue(), setValue(text), refresh() }
-export function createCodeEditor({ value = '', label = 'CODE', highlight = t => t, onInput = () => {}, onKeyDown = () => {} }) {
+export function createCodeEditor({ value = '', label = 'CODE', highlight = t => t, onInput = () => {}, onKeyDown = () => {}, wrap = false }) {
   cdeEnsureStyle();
   const el = document.createElement('div');
-  el.className = 'cde';
+  el.className = `cde${wrap ? ' is-wrap' : ''}`;
   el.innerHTML = `
     <div class="cde-head"><span class="cde-lang"></span><span class="cde-count"></span><span class="cde-tools"></span></div>
     <div class="cde-body"><div class="cde-gutter" aria-hidden="true"></div>
-      <div class="cde-area"><pre class="cde-hl" aria-hidden="true"></pre><textarea class="cde-ta" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off"></textarea></div></div>`;
+      <div class="cde-area"><pre class="cde-hl" aria-hidden="true"></pre><textarea class="cde-ta" spellcheck="false" wrap="${wrap ? 'soft' : 'off'}" autocomplete="off" autocapitalize="off"></textarea>${wrap ? '<div class="cde-mirror" aria-hidden="true"></div>' : ''}</div></div>`;
   el.querySelector('.cde-lang').textContent = label;
   const ta = el.querySelector('.cde-ta');
   const hl = el.querySelector('.cde-hl');
@@ -58,7 +85,8 @@ export function createCodeEditor({ value = '', label = 'CODE', highlight = t => 
     const text = ta.value;
     const lines = text.split('\n').length;
     hl.innerHTML = `${highlight(text)}\n`;
-    gutter.textContent = Array.from({ length: lines }, (_, i) => i + 1).join('\n');
+    if (wrap) cdeWrapGutter(el, text, gutter);
+    else gutter.textContent = Array.from({ length: lines }, (_, i) => i + 1).join('\n');
     count.textContent = `${lines} line${lines === 1 ? '' : 's'}`;
     ta.style.height = 'auto';
     ta.style.height = `${ta.scrollHeight}px`; // grow with the code (the body scrolls when it is too tall)
@@ -78,6 +106,13 @@ export function createCodeEditor({ value = '', label = 'CODE', highlight = t => 
   });
   requestAnimationFrame(refresh);
   refresh();
+  if (wrap && typeof ResizeObserver !== 'undefined') { // narrower / wider: lines wrap differently
+    let lastWidth = 0;
+    new ResizeObserver(() => {
+      const w = el.querySelector('.cde-area').clientWidth;
+      if (w !== lastWidth) { lastWidth = w; refresh(); }
+    }).observe(el.querySelector('.cde-area'));
+  }
   return {
     el, textarea: ta, tools: el.querySelector('.cde-tools'),
     getValue: () => ta.value,

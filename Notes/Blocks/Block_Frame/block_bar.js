@@ -1,26 +1,31 @@
 // block_bar.js — the tool strip of the block you are editing (owner's design, 2026-12-22).
-// One line (two on narrow screens), as wide as the block, floating just ABOVE it (nothing moves down for it). edit_focus.js
-// places it (it follows the block while scrolling and sticks to the top of the screen) and shows it
-// only on the block being edited. It goes away with ✓, Ctrl+Enter, Esc or a click elsewhere.
-//   Starts with the block's number, faint (#3 = third block of the note), as a reminder (owner).
-//   Text and headings: B I U S · highlight, code, $x$, bullet / numbered / task list (they act on the
-//   text you are in and keep your selection). Every block: move up, move down, duplicate, delete, ✓.
-//   Equations get the strip too (only the block buttons); they are edited in their own place now (no pinning).
-//   On a laptop, pointing at the strip's empty middle makes it almost see-through, to read the line under it.
-// Too long for one line (phones): it wraps onto a second row (owner). (These buttons moved here from the bottom toolbar.)
+// Shown only on the block being edited; it goes away with ✓, Ctrl+Enter, Esc or a click elsewhere.
+// Starts with the block's number, faint (3 = third block of the note), as a reminder (owner).
+// Every block: move up, move down, duplicate, delete, ✓. Then per kind:
+//   Text: B I U S · highlight, code, $x$, bullet / numbered / task list (on the text you are in; the
+//     selection stays). Floats just ABOVE the block, one line (two on narrow screens), nothing moves:
+//     edit_focus.js places it (follows scrolling, sticks to the top of the screen).
+//   Heading: numbering like the old app's heading header — on/off, style (1.2.3 / i.ii.iii / I.II.III /
+//     A.B.C / a.b.c, for this heading's level, saved in the note) and the level H1–H6.
+//   Heading, equation, picture: the strip is a row INSIDE the top of the block (owner); a picture puts
+//     its own tools in it (width, border, grid, replace: `extra`).
+//   On a laptop, pointing at a floating strip's empty middle makes it almost see-through.
 
 import { icon } from '../../../src/Common/icons.js';
 import { showToast } from '../../../src/Common/toast.js';
 import { openPopupMenu } from '../../../src/Common/popup_menu.js';
 import { BULLET_MARKS, NUMBER_STYLES, numberLabel } from '../../Writing_Engine/inline_format.js';
+import { NUMBER_STYLES_LIST } from '../../Writing_Engine/numbering.js';
 
 export const BLOCK_BAR_CSS = `
   .blk-actions { position: fixed; z-index: 64; display: none; box-sizing: border-box; }
+  .blk-actions.is-inside { position: static; width: auto !important; margin: 4px 0 2px; }
+  .blk-actions.is-inside .blk-bar-row { box-shadow: none; border-color: var(--border); background: var(--card); }
   .blk-list.is-editing .blk-item.is-active > .blk-actions { display: block; } /* only on the block being edited */
   .blk-bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px 4px; border-radius: 10px; width: 100%; box-sizing: border-box;
     border: 1px solid var(--accent); background: var(--surface); /* too long for one line: a second row (owner) */
     box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.45); transition: opacity 0.15s; }
-  @media (hover: hover) { .blk-bar-row:hover:not(:has(button:hover)) { opacity: 0.18; } } /* peek at the line under it */
+  @media (hover: hover) { .blk-actions:not(.is-inside) .blk-bar-row:hover:not(:has(button:hover)) { opacity: 0.18; } } /* peek at the line under it */
   .blk-bar-fill { flex: 1 0 6px; align-self: stretch; }
   .blk-act { height: 24px; min-width: 26px; padding: 0 5px; border: none; border-radius: 7px; background: none; color: var(--text-secondary);
     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
@@ -34,6 +39,7 @@ export const BLOCK_BAR_CSS = `
   .blk-act.fmt[data-fmt="underline"] { text-decoration: underline; }
   .blk-act.fmt[data-fmt="strike"] { text-decoration: line-through; }
   .blk-act.txt { padding: 0 7px; font: 700 11px var(--font-ui); color: var(--text); white-space: nowrap; }
+  .blk-act.is-numtoggle.is-on { color: var(--accent); background: var(--accent-soft); }
   .blk-bar-num { flex-shrink: 0; padding: 0 6px 0 4px; font: 700 11px var(--font-code); color: var(--text-dim); opacity: 0.7; user-select: none; }
   .blk-bar-sep { width: 1px; height: 16px; margin: 0 3px; flex-shrink: 0; background: var(--border); }
 `;
@@ -77,26 +83,66 @@ function barListTypes(kind, btn) {
   });
 }
 
+// The heading's part of the strip: numbering on/off, its style, the level
+const barLastStyle = {}; // level → the style it had before numbering was switched off (this visit)
+function barHeadingTools(block, ctx, btn) {
+  const level = `h${Math.min(6, Math.max(1, parseInt(String(block.level || '').replace(/[^0-9]/g, ''), 10) || 1))}`;
+  const style = ctx.numberStyle ? ctx.numberStyle(level) : 'none';
+  const on = style !== 'none';
+  const label = (NUMBER_STYLES_LIST.find(([k]) => k === style) || NUMBER_STYLES_LIST[0])[1];
+  return `${btn('data-head', 'toggle', on ? 'Numbering on — click to switch it off' : 'Numbering off — click to switch it on', `is-numtoggle${on ? ' is-on' : ''}`, icon('listNumbered', 14))}
+    ${btn('data-head', 'style', 'Numbering style for this level', 'txt', `${barEscape(on ? label : 'None')} ▾`)}
+    ${btn('data-head', 'level', 'Heading level', 'txt', `${level.toUpperCase()} ▾`)}`;
+}
+
+function barHeadingClick(block, ctx, b) {
+  const level = `h${Math.min(6, Math.max(1, parseInt(String(block.level || '').replace(/[^0-9]/g, ''), 10) || 1))}`;
+  const r = b.getBoundingClientRect();
+  if (b.dataset.head === 'toggle') {
+    const now = ctx.numberStyle(level);
+    if (now !== 'none') barLastStyle[level] = now;
+    ctx.setNumberStyle(block, level, now !== 'none' ? 'none' : (barLastStyle[level] || 'numeric'));
+  } else if (b.dataset.head === 'style') {
+    openPopupMenu({
+      title: `Numbering of ${level.toUpperCase()} headings`, x: r.left, y: r.bottom + 6, keepFocus: true,
+      items: NUMBER_STYLES_LIST.map(([k, label]) => ({ key: k, iconName: 'listNumbered', label, hint: k === ctx.numberStyle(level) ? 'now' : '' })),
+      onPick: key => ctx.setNumberStyle(block, level, key),
+    });
+  } else if (b.dataset.head === 'level') {
+    const n = Number(level.slice(1));
+    openPopupMenu({
+      title: 'Heading level', x: r.left, y: r.bottom + 6, keepFocus: true,
+      items: [1, 2, 3, 4, 5, 6].map(k => ({ key: String(k), iconName: 'heading', label: `Heading ${k}`, hint: k === n ? 'now' : '' })),
+      onPick: key => ctx.setHeadingLevel(block, Number(key)),
+    });
+  }
+}
+
 // The strip for one block; `number` = its place in the note (1, 2, …), shown faintly at the start.
+// inside: a row inside the top of the block (equation, picture) instead of floating above it.
+// extra: an element with the block's own tools (a picture's), put after the number.
 // ctx.blockAction(block, 'up' | 'down' | 'duplicate' | 'delete' | 'done')
-export function makeBlockBar(block, ctx, number = 0) {
-  const typing = !block.type || block.type === 'text' || block.type === 'heading';
+export function makeBlockBar(block, ctx, number = 0, { inside = false, extra = null } = {}) {
+  const isText = !block.type || block.type === 'text';
   const bar = document.createElement('div');
-  bar.className = 'blk-actions';
+  bar.className = `blk-actions${inside ? ' is-inside' : ''}`;
   bar.contentEditable = 'false';
   bar.setAttribute('role', 'toolbar');
   const btn = (attr, value, title, cls, inner) => `<button type="button" class="blk-act ${cls}" ${attr}="${value}" title="${barEscape(title)}" aria-label="${barEscape(title)}">${inner}</button>`;
   const sep = '<span class="blk-bar-sep" aria-hidden="true"></span>';
-  const formats = typing ? `${BAR_FORMATS.map(([k, label, title]) => btn('data-fmt', k, title, 'fmt', label)).join('')}${sep}
-    ${BAR_MORE.map(([k, label, title]) => btn('data-fmt', k, title, 'txt', barEscape(label))).join('')}` : '';
+  const own = isText ? `${BAR_FORMATS.map(([k, label, title]) => btn('data-fmt', k, title, 'fmt', label)).join('')}${sep}
+    ${BAR_MORE.map(([k, label, title]) => btn('data-fmt', k, title, 'txt', barEscape(label))).join('')}`
+    : (block.type === 'heading' ? barHeadingTools(block, ctx, btn) : '');
   const actions = BAR_ACTIONS.map(([act, ic, title, cls]) => btn('data-act', act, title, cls, icon(ic, 13))).join('');
-  bar.innerHTML = `<div class="blk-bar-row">${number ? `<span class="blk-bar-num" title="Block ${number}">#${number}</span>` : ''}${formats}<span class="blk-bar-fill"></span>${actions}</div>`;
-  bar.addEventListener('mousedown', e => e.preventDefault()); // keep the cursor where it is
+  bar.innerHTML = `<div class="blk-bar-row">${number ? `<span class="blk-bar-num" title="Block ${number}">${number}</span>` : ''}${own}<span class="blk-bar-fill"></span>${actions}</div>`;
+  if (extra) bar.querySelector('.blk-bar-fill').before(extra);
+  bar.addEventListener('mousedown', (e) => { if (!e.target.closest('input')) e.preventDefault(); }); // keep the cursor where it is
   bar.addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (!b) return;
+    if (!b || (extra && extra.contains(b))) return; // the block's own tools handle their clicks
     e.stopPropagation();
     if (b.dataset.act) ctx.blockAction(block, b.dataset.act);
+    else if (b.dataset.head) barHeadingClick(block, ctx, b);
     else if (b.dataset.fmt === 'bullet' || b.dataset.fmt === 'number') barListTypes(b.dataset.fmt, b);
     else if (b.dataset.fmt) barFormat(b.dataset.fmt);
   });

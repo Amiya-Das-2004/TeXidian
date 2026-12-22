@@ -28,6 +28,7 @@ import { renderBlockList, isTypingBlock } from './block_list.js';
 import { headingRaw } from './Heading/heading_block.js';
 import { createBlockPicker } from './block_menu.js';
 import { startEditFocus, refreshEditFocus } from './Block_Frame/edit_focus.js';
+import { headingNumbers, headingNumberStyle } from '../Writing_Engine/numbering.js';
 import { startMathPreview } from '../Writing_Engine/Math/math_preview.js';
 import { imagesFromFiles } from '../Image_Store/image_input.js';
 
@@ -134,8 +135,11 @@ function edElementOf(block) {
   return edHolder ? edHolder.querySelector(`[data-block-id="${CSS.escape(block.id || '')}"]`) : null;
 }
 
+let edNumbers = null; // heading numbers of the open note (made again at every redraw)
+
 function edDraw() {
   if (!edHolder) return;
+  edNumbers = null;
   edHolder.innerHTML = '';
   if (!edNote.blocks.length) {
     edBlocks = [{ id: makeBlockId(), type: 'text', content: '' }]; // waiting: not in the note yet
@@ -196,6 +200,23 @@ function edNewPicture(url) {
 
 const edContext = {
   get editable() { return edEditable; },
+
+  // Heading numbers (Writing_Engine/numbering.js): '1.2. ' or ''
+  headingNumber(block) {
+    if (!edNote) return '';
+    if (!edNumbers) edNumbers = headingNumbers(edNote);
+    return edNumbers.get(block.id) || '';
+  },
+  numberStyle(level) {
+    return headingNumberStyle(edNote, level);
+  },
+  // The heading strip's numbering controls: the style of one level, saved in the note (notes file)
+  setNumberStyle(block, level, style) {
+    if (!edNote) return;
+    edEnsureInNote(block);
+    edNote.autoNumbering = { ...(edNote.autoNumbering || {}), [level]: style };
+    edRestructure(block, 'end'); // saves (counts as a change to the note) and draws the numbers again
+  },
 
   changed(block) {
     if (!edBurst) { // the first change of a burst of typing: remember the state before it

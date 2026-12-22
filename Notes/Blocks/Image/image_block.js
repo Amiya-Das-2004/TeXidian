@@ -6,7 +6,7 @@
 //   - empty block: "Upload picture" button; or paste (Ctrl+V) or drop a picture on it
 //   - click the picture to select the block; then: drag the round handle on its right edge to make it
 //     narrower / wider (snaps to 5 %), or use − / + ; "Border" frame on/off; "Replace" picks another
-//     picture; Ctrl+V / drop replaces it too
+//     picture; Ctrl+V / drop replaces it too. These tools sit in the block's strip row (el._barTools).
 //   - caption under the picture ($maths$ and **bold** etc. work; shown formatted when not typing)
 //   - keys while selected: Backspace / Delete = remove the block (Ctrl+Z brings it back),
 //     Enter = text block below, ↑ / ↓ = block above / below
@@ -44,11 +44,13 @@ export const IMAGE_CSS = IMAGE_GRID_CSS + `
   .blk-img-btn.is-small { height: 26px; padding: 0 9px; font-size: 11.5px; }
   /* tools and caption box: only while the block is selected (edit mode) */
   .blk-img-tools, .blk-img-capin, .blk-img-handle { display: none; }
-  .blk-item:focus-within .blk-img-tools { display: flex; }
+  .blk-item:focus-within .blk-img-tools { display: contents; } /* its buttons flow in the block's strip row */
   .blk-item:focus-within .blk-img-capin { display: block; }
   .blk-item:focus-within .blk-img-handle { display: block; }
   .blk-item:focus-within .blk-img-cap { display: none; }
-  .blk-img-tools { flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+  .blk-img-tools { flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 4px; }
+  .blk-img-tools .blk-img-btn.is-small { height: 24px; }
+  .blk-img-tools .blk-img-width { height: 24px; }
   .blk-img-width { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 3px; border-radius: 999px;
     border: 1px solid var(--border); background: var(--card); font: 600 11.5px var(--font-ui); color: var(--text-secondary); }
   .blk-img-width button { width: 22px; height: 22px; border: none; border-radius: 50%; background: none; color: var(--text); cursor: pointer; font: 700 14px var(--font-ui); }
@@ -108,11 +110,16 @@ export function renderImageBlock(block, ctx) {
   // the grid made tidy before a change (only then: just looking at an old grid changes nothing)
   const gridLive = () => { block.grid = normalizeImageGrid(block.grid); return block.grid; };
   const refocus = () => stage.focus({ preventScroll: true });
+  // the picture's own tools (width, border, grid, replace) go into the block's tool strip
+  const tools = document.createElement('div');
+  tools.className = 'blk-img-tools';
+  el._barTools = editable ? tools : null;
 
   function draw() {
     const src = imgSrc(block);
     const isGrid = Boolean(block.gridOn && block.grid);
     stage.innerHTML = '';
+    tools.innerHTML = '';
     if (!src && !isGrid) {
       if (!editable) return; // reading mode: an empty picture block shows nothing
       stage.innerHTML = `<div class="blk-img-empty">${icon('image', 26)}
@@ -137,8 +144,6 @@ export function renderImageBlock(block, ctx) {
     cap.innerHTML = block.caption ? formatInline(String(block.caption), 0) : '';
     stage.appendChild(cap);
     if (!editable) return;
-    const tools = document.createElement('div');
-    tools.className = 'blk-img-tools';
     tools.innerHTML = `
       <span class="blk-img-width" title="Width (% of the note)"><button type="button" data-do="narrower" aria-label="Narrower">−</button>
         <span>${imgWidth(block)} %</span><button type="button" data-do="wider" aria-label="Wider">+</button></span>
@@ -146,7 +151,6 @@ export function renderImageBlock(block, ctx) {
       <button type="button" class="blk-img-btn is-small${isGrid ? ' is-on' : ''}" data-do="grid" title="Several pictures side by side in this block">${icon('grid', 13)} Grid</button>
       ${isGrid ? '' : `<button type="button" class="blk-img-btn is-small" data-do="upload">${icon('upload', 13)} Replace</button>
       <span class="blk-img-size">${imgSizeText(src)}</span>`}`;
-    stage.appendChild(tools);
     if (isGrid) stage.appendChild(drawGridTools(normalizeImageGrid(block.grid), gridState));
     const capIn = document.createElement('input');
     capIn.type = 'text';
@@ -189,7 +193,7 @@ export function renderImageBlock(block, ctx) {
   draw();
   if (!editable) return el;
 
-  stage.addEventListener('click', async (e) => {
+  const onTool = async (e) => {
     const btn = e.target.closest('[data-do]');
     if (!btn) return;
     e.preventDefault();
@@ -205,7 +209,9 @@ export function renderImageBlock(block, ctx) {
     } else if (what === 'narrower') setWidth(imgWidth(block) - 5);
     else if (what === 'wider') setWidth(imgWidth(block) + 5);
     else if (what === 'grid') gridToggle();
-  });
+  };
+  stage.addEventListener('click', onTool); // "Upload picture" in the empty block
+  tools.addEventListener('click', onTool); // the tools in the strip
 
   // Grid on: the picture goes into the first cell. Grid off: the first grid picture shows alone (the
   // grid is kept, so turning it on again brings it back, like the old app)

@@ -32,7 +32,7 @@ TeXidian/
 │   ├── Blocks/
 │   │   ├── block_editor.js  ← typing across blocks: mountBlockEditor(holder, note, {editable}), joins, splits, "#" → heading, save (0.3 s); block actions; undoNote()/redoNote()
 │   │   ├── Block_Frame/
-│   │   │   ├── block_bar.js     ← makeBlockBar(block, ctx), BLOCK_BAR_CSS: one-line tool strip (two rows when narrow) above the edited block — B I U S, highlight, code, $x$, lists, task (text/headings) + ↑ ↓ duplicate delete ✓
+│   │   │   ├── block_bar.js     ← makeBlockBar(block, ctx, number, {inside, extra}), BLOCK_BAR_CSS: the edited block's tool strip — block number, ↑ ↓ duplicate delete ✓; text: B I U S, highlight, code, $x$, lists, task (floats above); heading: numbering on/off, style, level (row inside); equation / picture: row inside (picture's tools in it)
 │   │   │   ├── edit_focus.js    ← startEditFocus(), refreshEditFocus(): marks the edited block .is-active, places its strip (follows scrolling, sticks to the top), keeps the block from scrolling off screen
 │   │   │   └── dock_panel.js    ← openDockPanel({title, content, onClose}): "Pop out" panel docked right / bottom; dockPanelBox()
 │   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); edit mode: .blk-item boxes + .blk-gap "+ Add block"; later kinds = dashed label
@@ -48,9 +48,10 @@ TeXidian/
 │   ├── Writing_Engine/
 │   │   ├── caret.js         ← readLines(el), getSelectionOffsets(el), setCaret(el, pos), caretOnEdgeRow(el, edge); formatted lines via data-raw / data-r; textareas too
 │   │   ├── inline_format.js ← formatInline(text, base), formatLine(line), lineShape(line); FORMAT_CSS
-│   │   ├── code_editor.js   ← createCodeEditor({value, label, highlight, onInput, onKeyDown}): textarea + coloured copy + line numbers, grows
+│   │   ├── code_editor.js   ← createCodeEditor({value, label, highlight, onInput, onKeyDown, wrap}): textarea + coloured copy + line numbers, grows; wrap = long lines wrap (numbers follow)
 │   │   ├── Highlight/latex.js ← highlightLatex(text), LATEX_HIGHLIGHT_CSS (to be changeable in Customization)
 │   │   ├── paste_split.js   ← splitPastedText(text): pasted Markdown / LaTeX → text / heading / equation pieces
+│   │   ├── numbering.js     ← headingNumbers(note) → id → '1.2. ', headingNumberStyle(note, level), formatNumber(n, style), NUMBER_STYLES_LIST (old app's rules; note.autoNumbering)
 │   │   ├── note_history.js  ← createNoteHistory(): undo / redo lists (block_editor records: typing bursts + block changes)
 │   │   ├── format_keys.js   ← FORMAT_KEYS table (Ctrl+B/I/U, Ctrl+Shift+H/X), formatForKey(e), toggleFormat(); FORMAT_TOOLS + toggleLineFormat() for the toolbar
 │   │   └── Math/            ← the maths engine (KaTeX now; Temml can be added later here)
