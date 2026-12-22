@@ -134,15 +134,15 @@ Order (engines placed by the owner, 2026-12-20):
       - [ ] Later (owner, to review): pasting an SVG asks "Plain picture" or "Editable SVG". Plain → stored like a
             PNG/JPG; Editable → an SVG block whose code can be edited, like TikZ. (Now: SVGs are stored as plain pictures.)
 - [ ] NEXT (owner, 2026-12-22): Interconnected notes — [[links]] between notes, and a graph like Obsidian's
-      - New folder outside src: `Interconnected_Notes/` (owner wrote "Inteconnected_Notes"; confirm the name).
+      - New folder outside src: `Interconnected_Notes/` (name confirmed by the owner).
       - Rebuilt from the old app (Notes branch, 03_Notes/): Writing_Engine/Link_Parser.js ([[Note]] and
         [[Note^block]] parsing), Text_Block/Wiki_Link_Autocomplete.js (typing [[ suggests notes; ^ then
         suggests blocks), Text_Block/Wiki_Link_Popup.js (click a link → the note in a floating reader
         panel; Ctrl+click → new tab), E_Note_Ops/02_Wiki_Link_Rewrite.js (links follow moved / renamed
         notes and blocks). Owner asked to copy the old code; same file format ([[Title]], [[Title^id]]).
       - Graph view (/Graph_View/, now built from shared TAGS): edges from [[links]] instead (only a link
-        makes an edge), like Obsidian. ⚠ This changes how the working graph looks — owner asked for it.
-        Keep groups/tags as an option? (ask.)
+        makes an edge), like Obsidian. ⚠ This changes how the working graph looks — owner agreed:
+        LINKS ONLY, the shared-tag lines are removed.
       - Note page: the [[wiki]] chip already shows (inline_format.js); it becomes a real link.
 - [ ] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time
       [x] 10a. Code block — done 2026-12-22 (custom highlighters = 10b):
