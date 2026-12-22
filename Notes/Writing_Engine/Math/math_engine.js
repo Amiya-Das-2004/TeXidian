@@ -25,7 +25,9 @@ const MATH_CSS = `
   .math-row-bad { outline: 1px dashed rgba(245, 158, 11, 0.6); outline-offset: 2px; border-radius: 4px; }
   .math-inline-warn { color: #f59e0b; font: 700 0.75em var(--font-ui); vertical-align: super; margin-left: 1px; cursor: help; }
   [data-theme="light"] .math-inline-warn { color: #b45309; }
-  .tx-math-cite, .tx-math-ref { color: #38bdf8; }
+  .tx-math-cite, .tx-math-ref, .note-fig-citation { color: #38bdf8; }
+  .note-fig-citation { cursor: pointer; }
+  .note-fig-citation.is-missing { color: var(--text-dim); }
   .katex a { color: var(--accent); }
 `;
 
@@ -33,13 +35,28 @@ function mathEscape(text) {
   return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
+// \fig{tag} → "[Fig. 3]" for the open note's figure with that tag (the block editor tells us the tags:
+// setActiveFigureTags); a click on it goes to the figure (reading mode; editing: Ctrl+click). Old app's way.
+let mathFigureTags = new Map(); // tag → { label, blockId }
+export function setActiveFigureTags(map) {
+  mathFigureTags = map instanceof Map ? map : new Map();
+}
+function mathFigRefs(tex) {
+  return String(tex).replace(/\\fig\{\s*([a-zA-Z0-9_\-.:]+)\s*\}/g, (m, rawTag) => {
+    const norm = rawTag.toLowerCase();
+    const hit = mathFigureTags.get(norm);
+    const text = hit && hit.label ? `[Fig. ${hit.label}]` : `[Fig. ${rawTag}]`;
+    return `\\htmlData{fig-target=${norm}}{\\htmlClass{note-fig-citation${hit ? '' : ' is-missing'}}{\\text{${text}}}}`;
+  });
+}
+
 // Light|dark colour pairs → the one for the current theme
 function mathPrepare(tex) {
   const dark = getTheme() === 'dark';
-  return String(tex).replace(/(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)\|(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)(?=\})/g, (_, light, darkC) => (dark ? darkC : light));
+  return mathFigRefs(tex).replace(/(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)\|(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)(?=\})/g, (_, light, darkC) => (dark ? darkC : light));
 }
 
-const mathTrust = (ctx) => ctx.command === '\\htmlClass'
+const mathTrust = (ctx) => ctx.command === '\\htmlClass' || ctx.command === '\\htmlData'
   || ((ctx.command === '\\href' || ctx.command === '\\url') && /^https?:/i.test(ctx.url || ''));
 
 let mathStarted = false;
@@ -60,6 +77,7 @@ export function renderMathResult(tex, { display = false } = {}) {
     style.textContent = MATH_CSS;
     document.head.appendChild(style);
     startMathAddons();
+    document.addEventListener('click', mathFigClick, true);
   }
   try {
     const html = katex.renderToString(mathPrepare(tex), {
@@ -151,4 +169,22 @@ export function renderMathKeep(tex, { display = false, lastGoodTex = '' } = {}) 
     return { html, error: firstError || res.error };
   }
   return res; // nothing good known: the TeX in amber
+}
+
+// A click on "[Fig. 3]": scroll to that figure and mark it briefly (reading mode: a click; editing: Ctrl+click)
+function mathFigClick(e) {
+  const ref = e.target.closest && e.target.closest('[data-fig-target]');
+  if (!ref) return;
+  const editing = Boolean(ref.closest('[contenteditable="true"]'));
+  if (editing && !(e.ctrlKey || e.metaKey)) return;
+  const tag = ref.getAttribute('data-fig-target');
+  const fig = document.querySelector(`.note-page [data-fig-tag="${CSS.escape(tag)}"]`);
+  if (!fig) return;
+  e.preventDefault();
+  e.stopPropagation();
+  fig.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  fig.style.outline = '2px solid #38bdf8';
+  fig.style.outlineOffset = '4px';
+  fig.style.borderRadius = '8px';
+  setTimeout(() => { fig.style.outline = ''; fig.style.outlineOffset = ''; }, 1800);
 }

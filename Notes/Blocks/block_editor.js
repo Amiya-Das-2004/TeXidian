@@ -28,7 +28,8 @@ import { renderBlockList, isTypingBlock } from './block_list.js';
 import { headingRaw } from './Heading/heading_block.js';
 import { createBlockPicker } from './block_menu.js';
 import { startEditFocus, refreshEditFocus } from './Block_Frame/edit_focus.js';
-import { headingNumbers, headingNumberStyle } from '../Writing_Engine/numbering.js';
+import { headingNumbers, headingNumberStyle, figureNumbers, figureNumberStyle } from '../Writing_Engine/numbering.js';
+import { setActiveFigureTags } from '../Writing_Engine/Math/math_engine.js';
 import { ComputeCalloutNumbers, SetActiveCalloutNumbers, GetCalloutNumbering } from './Callout/callout_numbering.js';
 import { startMathPreview } from '../Writing_Engine/Math/math_preview.js';
 import { imagesFromFiles } from '../Image_Store/image_input.js';
@@ -137,11 +138,14 @@ function edElementOf(block) {
 }
 
 let edNumbers = null; // heading numbers of the open note (made again at every redraw)
+let edFigures = { byBlock: new Map(), byTag: new Map() }; // figure numbers / tags of the open note
 
 function edDraw() {
   if (!edHolder) return;
   edNumbers = null;
   SetActiveCalloutNumbers(ComputeCalloutNumbers(edNote.blocks, GetCalloutNumbering(edNote))); // "Theorem 1" …
+  edFigures = figureNumbers(edNote);                                // "Fig: 3", and $\fig{tag}$ → "[Fig. 3]"
+  setActiveFigureTags(edFigures.byTag);
   edHolder.innerHTML = '';
   if (!edNote.blocks.length) {
     edBlocks = [{ id: makeBlockId(), type: 'text', content: '' }]; // waiting: not in the note yet
@@ -220,6 +224,25 @@ const edContext = {
     const list = Array.isArray(edNote.textColors) ? edNote.textColors.filter(c => c !== pair) : [];
     edNote.textColors = [pair, ...list].slice(0, 24);
     edCommit();
+  },
+  // Figures (images …): the block's number label ('' when not numbered), the note's style (Notes.json)
+  figureLabel(block) {
+    return edFigures.byBlock.get(block.id) || '';
+  },
+  figureStyle() {
+    return figureNumberStyle(edNote);
+  },
+  setFigureStyle(block, style) {
+    if (!edNote) return;
+    edEnsureInNote(block);
+    edNote.figureNumbering = style;
+    edRestructure(block, 'end');
+  },
+  // Draw the whole note again (numbers changed), keeping this block selected
+  redrawAll(block) {
+    if (!edNote) return;
+    edEnsureInNote(block);
+    edRestructure(block, 'end');
   },
   numberStyle(level) {
     return headingNumberStyle(edNote, level);

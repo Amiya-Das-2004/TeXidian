@@ -7,7 +7,9 @@
 //   - click the picture to select the block; then: drag the round handle on its right edge to make it
 //     narrower / wider (snaps to 5 %), or use − / + ; "Border" frame on/off; "Replace" picks another
 //     picture; Ctrl+V / drop replaces it too. These tools sit in the block's strip row (el._barTools).
-//   - caption under the picture ($maths$ and **bold** etc. work; shown formatted when not typing)
+//   - under one image (owner): [Fig No.] numbering on/off · [1, 2, 3 ▾] the note's figure numbering style
+//     (note.figureNumbering, Notes.json) · [Tag (no spacing)] (block.tag; $\fig{tag}$ in the note → "[Fig. 3]",
+//     a click goes to the image) · [Caption]. Shown: "Fig: 3: caption" (old app). A grid: just Caption.
 //   - keys while selected: Backspace / Delete = remove the block (Ctrl+Z brings it back),
 //     Enter = text block below, ↑ / ↓ = block above / below
 // Reading mode: just the picture, centred, and its caption.
@@ -19,6 +21,8 @@ import { imagesFromFiles, imageFilesIn, chooseImageFiles } from '../../Image_Sto
 import { formatInline } from '../../Writing_Engine/inline_format.js';
 import { icon } from '../../../src/Common/icons.js';
 import { showToast } from '../../../src/Common/toast.js';
+import { openPopupMenu } from '../../../src/Common/popup_menu.js';
+import { FIGURE_STYLES_LIST } from '../../Writing_Engine/numbering.js';
 import { IMAGE_GRID_CSS, normalizeImageGrid, drawImageGrid, drawGridTools, gridAction, gridChoose, gridPutPictures, gridDragLine, sizeImageGrid } from './image_grid.js';
 
 export const IMAGE_CSS = IMAGE_GRID_CSS + `
@@ -60,6 +64,13 @@ export const IMAGE_CSS = IMAGE_GRID_CSS + `
   .blk-img-capin { width: min(100%, 560px); box-sizing: border-box; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
     background: var(--card); color: var(--text); font: 13.5px var(--font-note); text-align: center; outline: none; }
   .blk-img-capin:focus { border-color: var(--accent); }
+  .blk-img-figrow { display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; width: min(100%, 760px); }
+  .blk-item:focus-within .blk-img-figrow { display: flex; }
+  .blk-img-figrow .blk-img-capin { display: block; flex: 1 1 220px; width: auto; text-align: left; }
+  .blk-img-tag { flex: 0 1 150px; min-width: 110px; box-sizing: border-box; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font: 12.5px var(--font-code); outline: none; }
+  .blk-img-tag:focus { border-color: var(--accent); }
+  .blk-img-fignum { font-weight: 700; color: var(--text); }
   .blk-img-handle { position: absolute; top: 50%; right: -7px; width: 12px; height: 44px; margin-top: -22px; border-radius: 999px;
     background: var(--accent); border: 2px solid var(--surface); cursor: ew-resize; touch-action: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
 `;
@@ -141,8 +152,10 @@ export function renderImageBlock(block, ctx) {
     stage.appendChild(frame);
     const cap = document.createElement('figcaption');
     cap.className = 'blk-img-cap';
-    cap.innerHTML = block.caption ? formatInline(String(block.caption), 0) : '';
+    cap.innerHTML = imgCaptionHtml();
     stage.appendChild(cap);
+    el.toggleAttribute('data-fig-tag', Boolean(String(block.tag || '').trim()));
+    if (String(block.tag || '').trim()) el.setAttribute('data-fig-tag', String(block.tag).trim().toLowerCase()); // for $\fig{tag}$ links
     if (!editable) return;
     tools.innerHTML = `
       <span class="blk-img-width" title="Width (% of the note)"><button type="button" data-do="narrower" aria-label="Narrower">−</button>
@@ -152,12 +165,37 @@ export function renderImageBlock(block, ctx) {
       ${isGrid ? '' : `<button type="button" class="blk-img-btn is-small" data-do="upload">${icon('upload', 13)} Replace</button>
       <span class="blk-img-size">${imgSizeText(src)}</span>`}`;
     if (isGrid) stage.appendChild(drawGridTools(normalizeImageGrid(block.grid), gridState));
-    const capIn = document.createElement('input');
-    capIn.type = 'text';
-    capIn.className = 'blk-img-capin';
-    capIn.placeholder = 'Caption (optional — $maths$ works)';
-    capIn.value = block.caption || '';
-    stage.appendChild(capIn);
+    if (isGrid) { // a grid: just its caption
+      const capIn = document.createElement('input');
+      capIn.type = 'text';
+      capIn.className = 'blk-img-capin';
+      capIn.placeholder = 'Caption';
+      capIn.value = block.caption || '';
+      stage.appendChild(capIn);
+      return;
+    }
+    // one image (owner): [Fig No.] [style ▾] [Tag (no spacing)] [Caption] — the caption goes to the next
+    // row on a narrow screen
+    const numbered = block.allowNumbering !== false;
+    const styleLabel = (FIGURE_STYLES_LIST.find(([k]) => k === (ctx.figureStyle ? ctx.figureStyle() : 'numeric')) || FIGURE_STYLES_LIST[0])[1];
+    const row = document.createElement('div');
+    row.className = 'blk-img-figrow';
+    row.innerHTML = `<button type="button" class="blk-img-btn is-small${numbered ? ' is-on' : ''}" data-fig="toggle" title="Number this figure (Fig: 1, Fig: 2 …)">Fig No.</button>
+      <button type="button" class="blk-img-btn is-small" data-fig="style" title="How figures are numbered in this note">${styleLabel} ▾</button>
+      <input type="text" class="blk-img-tag" placeholder="Tag (no spacing)" spellcheck="false" autocomplete="off" title="Write $\\fig{tag}$ in the note to link to this figure">
+      <input type="text" class="blk-img-capin" placeholder="Caption" autocomplete="off">`;
+    row.querySelector('.blk-img-tag').value = block.tag || '';
+    row.querySelector('.blk-img-capin').value = block.caption || '';
+    stage.appendChild(row);
+  }
+
+  // "Fig: 3: caption" (the old app's way) when the figure is numbered
+  function imgCaptionHtml() {
+    const label = ctx && typeof ctx.figureLabel === 'function' && block.allowNumbering !== false ? ctx.figureLabel(block) : '';
+    const caption = String(block.caption || '').trim();
+    const text = caption ? formatInline(caption, 0) : '';
+    if (!label) return text;
+    return `<span class="blk-img-fignum">Fig: ${label}${caption ? ':' : ''}</span>${caption ? ' ' : ''}${text}`;
   }
 
   function setWidth(n, redraw = true) {
@@ -194,6 +232,24 @@ export function renderImageBlock(block, ctx) {
   if (!editable) return el;
 
   const onTool = async (e) => {
+    const fig = e.target.closest('[data-fig]');
+    if (fig) { // Fig No. on / off · the note's figure numbering style
+      e.preventDefault();
+      if (fig.dataset.fig === 'toggle') {
+        block.allowNumbering = block.allowNumbering === false;
+        changed();
+        ctx.redrawAll(block); // every figure's number may change
+      } else {
+        const r = fig.getBoundingClientRect();
+        const now = ctx.figureStyle ? ctx.figureStyle() : 'numeric';
+        openPopupMenu({
+          title: 'Figure numbers (this note)', x: r.left, y: r.bottom + 6, keepFocus: true,
+          items: FIGURE_STYLES_LIST.map(([k, label]) => ({ key: k, glyph: '#', label, hint: k === now ? 'now' : '' })),
+          onPick: key => ctx.setFigureStyle(block, key),
+        });
+      }
+      return;
+    }
     const btn = e.target.closest('[data-do]');
     if (!btn) return;
     e.preventDefault();
@@ -274,9 +330,16 @@ export function renderImageBlock(block, ctx) {
       changed();
       return;
     }
+    if (e.target.classList.contains('blk-img-tag')) { // a tag has no spaces
+      const clean = e.target.value.replace(/\s+/g, '');
+      if (clean !== e.target.value) e.target.value = clean;
+      block.tag = clean;
+      changed();
+      return;
+    }
     if (!e.target.classList.contains('blk-img-capin')) return;
     block.caption = e.target.value;
-    stage.querySelector('.blk-img-cap').innerHTML = block.caption ? formatInline(block.caption, 0) : '';
+    stage.querySelector('.blk-img-cap').innerHTML = imgCaptionHtml();
     changed();
   });
 

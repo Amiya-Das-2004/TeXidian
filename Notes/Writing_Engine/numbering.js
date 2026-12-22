@@ -79,3 +79,41 @@ export function headingNumbers(note) {
   });
   return out;
 }
+
+// ---------- figures (images; later TikZ and 3D views) ----------
+// Old app's rules (Numbering_Engine.js computeFigureNumbers): every figure with allowNumbering !== false
+// counts 1, 2, 3 … in reading order, in the note's style note.figureNumbering:
+// 'numeric' | 'alphabetic' (A) | 'alphabetic_small' (a) | 'roman' (I) | 'roman_small' (i).
+// A figure's tag (block.tag, lowercased; first one wins) lets $\fig{tag}$ in the text show "[Fig. 3]".
+
+export const FIGURE_STYLES_LIST = [['numeric', '1, 2, 3'], ['alphabetic', 'A, B, C'], ['alphabetic_small', 'a, b, c'],
+  ['roman', 'I, II, III'], ['roman_small', 'i, ii, iii']];
+
+export function figureNumberStyle(note) {
+  const st = note && note.figureNumbering;
+  return FIGURE_STYLES_LIST.some(([k]) => k === st) ? st : 'numeric';
+}
+
+function figureLabelFor(n, style) {
+  if (style === 'alphabetic') return numberingAlpha(n).toUpperCase();
+  if (style === 'alphabetic_small') return numberingAlpha(n);
+  if (style === 'roman') return numberingRoman(n).toUpperCase();
+  if (style === 'roman_small') return numberingRoman(n);
+  return String(n);
+}
+
+// { byBlock: Map(blockId → label), byTag: Map(tag → { label, blockId }) }
+export function figureNumbers(note) {
+  const byBlock = new Map();
+  const byTag = new Map();
+  const style = figureNumberStyle(note);
+  let n = 0;
+  ((note && note.blocks) || []).forEach((block) => {
+    if (!block || !['image', 'tikz', 'three'].includes(block.type)) return;
+    let label = '';
+    if (block.allowNumbering !== false) { n++; label = figureLabelFor(n, style); byBlock.set(block.id, label); }
+    const tag = String(block.tag || '').trim().toLowerCase();
+    if (tag && !byTag.has(tag)) byTag.set(tag, { label, blockId: block.id });
+  });
+  return { byBlock, byTag };
+}
