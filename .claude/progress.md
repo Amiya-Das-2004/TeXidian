@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-22
+- Save as template (owner): no ready-made groups and no "Custom" filled in — the Group box takes any name (optional; the groups you already used are suggested); a template with no group shows as "No group" in the Templates box.
 - Fixes (owner): a tall-merged grid image now grows to fill the room the other rows' captions add (no blank space above its caption); a \multirow table cell takes the bottom line of its last row (the "One cell down rows" guide example was missing its bottom line under "Fruit").
 - Grid Auto now row by row (owner): column widths stay as set; each row is as tall as its tallest image needs at its cell's width (a cell across columns counts that width); a tall merge (down several rows) that doesn't fit gets the missing height shared between its rows. Multi-select on: only the chosen cells' rows. Tested: 2:1 row → 0.5, squares row + 1:3 tall merge → 1.75 / 1.25; 1280 / 375.
 - Table fix (owner): the top \hline was missing in the drawn table when it sat on the same line as (or just before, without a break) the first row — the reader counted an \hline at the start of a row as a line BELOW it. Now it is the line above; a \cline at the start of a row is drawn above it too. Checked: plain, one-line, \hline\hline, mid-table, \multirow + \cline.

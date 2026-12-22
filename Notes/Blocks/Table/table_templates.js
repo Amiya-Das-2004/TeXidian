@@ -34,7 +34,7 @@ export function SaveCustomTableTemplate({ name, category, code, description = ''
   const newTpl = {
     id: 'custom_tbl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
     name: (name || 'Untitled Template').trim(),
-    category: (category || 'Custom').trim(),
+    category: (category || '').trim(),
     description: String(description || '').trim(),
     code: (code || '').trim(),
     createdAt: new Date().toISOString(),

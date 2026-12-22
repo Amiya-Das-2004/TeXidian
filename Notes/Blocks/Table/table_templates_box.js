@@ -2,7 +2,7 @@
 // Table_Templates_Modal.js; drawn in the new app's look, since the old one used another style library).
 // openTableTemplates({ onInsert(code, how) }): search, category pills (with counts), 1–3 columns,
 //   each template with a small preview; "Insert" (adds it at the end) / "Replace"; ✕ deletes your own.
-// openSaveTableTemplate(code): name + category (suggestions) + the code → saved in Customization.json.
+// openSaveTableTemplate(code): name + group (any name; your groups suggested) + the code → saved in Customization.json.
 // (No built-in templates any more: the Guide shows how to write tables.)
 
 import { GetAllTableTemplates, SaveCustomTableTemplate, DeleteCustomTableTemplate } from './table_templates.js';
@@ -79,11 +79,11 @@ export function openTableTemplates({ onInsert, preview, onCancel = () => {} }) {
         const allTemplates = GetAllTableTemplates();
         const query = search.value.toLowerCase().trim();
         const counts = { ALL: allTemplates.length };
-        allTemplates.forEach((t) => { const cat = t.category || (t.isBuiltin ? 'General' : 'Custom'); counts[cat] = (counts[cat] || 0) + 1; });
+        allTemplates.forEach((t) => { const cat = t.category || 'No group'; counts[cat] = (counts[cat] || 0) + 1; });
         const categories = ['ALL', ...Object.keys(counts).filter(k => k !== 'ALL').sort()];
         box.querySelector('.tpl-cats').innerHTML = categories.map(cat => `<button type="button" class="tpl-cat${activeCategory === cat ? ' is-on' : ''}" data-cat="${tplEscape(cat)}">${tplEscape(cat)}<span>${counts[cat]}</span></button>`).join('');
         let filtered = allTemplates;
-        if (activeCategory !== 'ALL') filtered = filtered.filter(t => (t.category || (t.isBuiltin ? 'General' : 'Custom')) === activeCategory);
+        if (activeCategory !== 'ALL') filtered = filtered.filter(t => (t.category || 'No group') === activeCategory);
         if (query) {
           filtered = filtered.filter(t => (t.name || '').toLowerCase().includes(query) || (t.category || '').toLowerCase().includes(query)
             || (t.code || '').toLowerCase().includes(query) || (t.description || '').toLowerCase().includes(query));
@@ -94,7 +94,7 @@ export function openTableTemplates({ onInsert, preview, onCancel = () => {} }) {
         const grid = box.querySelector('.tpl-grid');
         grid.style.gridTemplateColumns = templateCols === 1 ? '1fr' : `repeat(${templateCols}, minmax(0, 1fr))`;
         grid.innerHTML = filtered.length ? filtered.map(t => `<div class="tpl-tile" data-id="${tplEscape(t.id)}">
-            <div class="tpl-name"><b title="${tplEscape(t.name)}">${tplEscape(t.name)}</b><i>${tplEscape(t.category || (t.isBuiltin ? 'General' : 'Custom'))}</i></div>
+            <div class="tpl-name"><b title="${tplEscape(t.name)}">${tplEscape(t.name)}</b><i>${tplEscape(t.category || 'No group')}</i></div>
             ${t.description ? `<span class="tpl-desc">${tplEscape(t.description)}</span>` : ''}
             <div class="tpl-preview">${preview(t.code)}</div>
             <div class="tpl-btns"><button type="button" class="is-primary" data-tpl="insert">Insert</button><button type="button" data-tpl="replace">Replace</button>
@@ -124,7 +124,8 @@ export function openTableTemplates({ onInsert, preview, onCancel = () => {} }) {
   });
 }
 
-// Save the current table code as your own template (kept in the notes file)
+// Save the current table code as your own template (Customization.json). Group: any name you type (the
+// groups you already use are suggested), or none — no ready-made groups (owner, 2026-12-22).
 export function openSaveTableTemplate(code) {
   tplStyle();
   if (!code || !code.trim()) { showToast('Write a table first, then save it as a template'); return; }
@@ -132,9 +133,9 @@ export function openSaveTableTemplate(code) {
   openDialog({
     title: 'Save table template',
     body: `<label class="tpl-field">Template name<input type="text" class="tpl-in-name" spellcheck="false"></label>
-      <label class="tpl-field">Category / group<input type="text" class="tpl-in-cat" list="tpl-cat-list" value="Custom" spellcheck="false">
-        <datalist id="tpl-cat-list"><option value="Physics & Math"></option><option value="Business & Reports"></option>
-          <option value="Logic & Discrete Math"></option><option value="General & Lists"></option><option value="Custom"></option></datalist></label>
+      <label class="tpl-field">Group (any name; optional)<input type="text" class="tpl-in-cat" list="tpl-cat-list" placeholder="e.g. Physics" spellcheck="false">
+        <datalist id="tpl-cat-list">${[...new Set(GetAllTableTemplates().map(t => (t.category || '').trim()).filter(c => c && c !== 'Custom'))]
+          .map(c => `<option value="${tplEscape(c)}"></option>`).join('')}</datalist></label>
       <div class="tpl-field">Code<pre>${tplEscape(code)}</pre></div>`,
     buttons: [
       { label: 'Cancel' },
@@ -142,7 +143,7 @@ export function openSaveTableTemplate(code) {
         label: 'Save template', primary: true,
         onClick: () => {
           const name = box.querySelector('.tpl-in-name').value.trim() || `My table ${new Date().toLocaleDateString()}`;
-          const category = box.querySelector('.tpl-in-cat').value.trim() || 'Custom';
+          const category = box.querySelector('.tpl-in-cat').value.trim(); // any name; empty = no group (owner)
           SaveCustomTableTemplate({ name, category, code });
           showToast(`Template "${name}" saved`);
         },
