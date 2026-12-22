@@ -2,7 +2,7 @@
 // - Brave: how to switch on folder access (Brave has it off by default).
 // - Host locally: the exact commands to open this page at http://localhost:8080
 //   (needed for Google Drive), for Windows, macOS or Linux.
-// - Google Drive: not built yet.
+// - Google Drive: Gdrive/ (drive_connect.js, drive_setup_help.js).
 // - No folder access: which browsers can do it.
 
 import { openDialog, copyRow } from '../Common/dialog.js';
@@ -93,17 +93,6 @@ export function showHostLocallyHelp() {
       <p class="tx-note">"Address already in use"? Use port ${HELP_SPARE_PORT}: change ${HELP_PORT} to ${HELP_SPARE_PORT} in both lines.
       To stop the server: press <code>Ctrl</code> + <code>C</code> in that window, or close it.</p>`,
     buttons: [{ label: 'Done', primary: true }],
-  });
-}
-
-// ---------- Google Drive (not built yet) ----------
-
-export function showDriveComingSoon() {
-  openDialog({
-    title: 'Connect to Google Drive',
-    body: `<p>Google Drive is coming in a later step.</p>
-      <p class="tx-note">For now, use <strong>Select a folder on this computer</strong>.</p>`,
-    buttons: [{ label: 'OK', primary: true }],
   });
 }
 

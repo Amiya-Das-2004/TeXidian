@@ -24,6 +24,29 @@ No install, no account. Your notes stay on your own computer.
 
 Features are added step by step. See [`.claude/plan.md`](.claude/plan.md) for the order.
 
+## Google Drive
+
+On the live site: **Connect → Connect to Google Drive**, then sign in with your Google account.
+Your files go into a **TeXidian** folder in **your own** Drive. TeXidian can see only the files it
+creates there, never the rest of your Drive.
+
+## Host it yourself
+
+TeXidian is plain files: copy the repository and serve it from any web address (GitHub Pages, your own
+server, or your computer with `python3 -m http.server 8765`).
+
+Google Drive on your own copy needs **your own** Google keys (the live site's keys work only on its
+address):
+
+1. Follow the steps in [`Gdrive/README.md`](Gdrive/README.md), using **your** address
+   (e.g. `https://you.github.io` or `http://localhost:8765`) as the Authorized JavaScript origin.
+2. In TeXidian: **Connect → ⚙ next to Google Drive → Use my own Client ID**, and paste the Client ID
+   (and, to choose other Drive folders, the API key and project number).
+   They stay in your browser only.
+
+Or put them in `Gdrive/drive_config.js` (`DRIVE_SITE_KEYS`, with your address in `origins`) so that
+everyone using your copy just signs in.
+
 ## How it is built
 
 - Plain HTML, CSS and JavaScript. No frameworks, no build step, no npm.

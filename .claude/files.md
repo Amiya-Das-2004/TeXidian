@@ -192,3 +192,15 @@ TeXidian/
 | `Bookmark/bookmark_context_menu.js` | `attachBookmarkContextMenu(container, { getBookmark, onEdit, onDelete })`: menu on right-click, or press and hold 0.5 s on touch; Open in new tab · Copy link · Edit · Delete. Shift + right-click = browser's own menu. Layer 150. | src/Common/icons, toast |
 | `Bookmark/bookmarks_storage.js` | `getBookmarksData()`, `markBookmarksSaved()`, `saveBookmarksToConnectedFolder()`; loads the linked bookmarks file on connect/link; warns before closing with unsaved bookmarks. | 00_State, src/Notes_Data/folder_storage |
 | `src/Notes_Card/*` | (see tree) Old code from `Notes:03_Notes/A_Notes_Card_View/` (+ `02_Utils.js`, `E_Note_Ops/05_Note_Menu.js`), pasted unchanged. Its imports point to old paths, so nothing imports it yet. See CLAUDE.md "Next step". | (old paths) |
+
+## Gdrive/ (Google Drive; outside src)
+| File | Job |
+| :--- | :--- |
+| `Gdrive/README.md` | One-time Google Cloud setup for the site's owner; who sees what |
+| `Gdrive/drive_config.js` | DRIVE_SITE_KEYS (site's keys, its address only) · driveKeys / setDriveOwnKeys ("Use my own Client ID", localStorage) |
+| `Gdrive/drive_auth.js` | Google sign-in (GIS), access token in sessionStorage (~1 h) — old 02_Drive_Auth.js |
+| `Gdrive/drive_files.js` | Drive REST: list / read / write / create files; Find / Create / Get folder — old 03_Drive_Files.js |
+| `Gdrive/drive_folder.js` | makeDriveFolder: a Drive folder as a FileSystemDirectoryHandle; remembered folder |
+| `Gdrive/drive_picker.js` | Google's picker window — old 06_Drive_Picker.js |
+| `Gdrive/drive_connect.js` | connectGoogleDrive, chooseDriveFolder, driveMenuState (Connect menu) |
+| `Gdrive/drive_setup_help.js` | openDriveSetup: the setup helper + own keys boxes |

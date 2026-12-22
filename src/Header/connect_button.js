@@ -3,7 +3,8 @@
 //   1. depends on how the page is open:
 //      - opened as a file in Brave, folder access off → "Allow folder access in Brave"
 //      - opened as a file (Chrome, or Brave with access on) → "Host this page locally"
-//      - opened from a web address (localhost or the GitHub site) → "Connect to Google Drive"
+//      - opened from a web address (localhost or the GitHub site) → "Connect to Google Drive" (Gdrive/:
+//        a "TeXidian" folder in your Drive, used like a computer folder; ⚙ = setup / own Client ID)
 //   2. always → "Select a folder on this computer"
 // Before a folder is connected the menu shows ONLY these two choices (owner, 2026-12-22): a folder
 // comes first. Connecting one looks for Notes.json, Bookmarks.json, Library.json, Customization.json
@@ -11,14 +12,16 @@
 // Notes, Bookmarks, Library, Customization — each with a dot: green = connected, red = not (click to
 // choose or create its file in the folder). Below them, "Connect old files" joins old or loose files
 // into the 4 (Old_File/old_file_import.js).
-// The header dot is green only when all 4 are connected. Google Drive will show the same list later.
+// The header dot is green only when all 4 are connected. Google Drive shows the same list.
 // If this HTML still holds data (a saved TeXidian.html), "Export … from this HTML"
 // items appear at the top of that list.
 
 import { icon } from '../Common/icons.js';
 import { showToast } from '../Common/toast.js';
 import { isFolderSupported, connectFolder, getConnection, onConnectionChange, getRememberedFolderName } from '../Notes_Data/folder_storage.js';
-import { isBrave, showBraveHelp, showHostLocallyHelp, showDriveComingSoon, showNoFolderHelp } from './connect_help.js';
+import { isBrave, showBraveHelp, showHostLocallyHelp, showNoFolderHelp } from './connect_help.js';
+import { driveMenuState, driveRememberedName, drivePrepare, connectGoogleDrive, chooseDriveFolder } from '../../Gdrive/drive_connect.js';
+import { openDriveSetup } from '../../Gdrive/drive_setup_help.js';
 import { openLinkFileDialog } from './link_file_dialog.js';
 import { kindsToExport, exportEmbedded } from '../Standalone/export_embedded.js';
 import { connectOldFile } from '../Old_File/old_file_import.js';
@@ -56,6 +59,9 @@ const CONNECT_CSS = `
   .connect-sep { height: 1px; margin: 6px 4px; background: var(--border); }
   .connect-file-dot { width: 9px; height: 9px; margin: 4px 3px 0; border-radius: 50%; flex-shrink: 0; background: #ef4444; }
   .connect-file-dot.is-on { background: #22c55e; }
+  .connect-gear { margin-left: auto; flex-shrink: 0; display: inline-flex; padding: 4px; border-radius: 6px; color: var(--text-dim); }
+  .connect-gear:hover { background: var(--accent-soft); color: var(--text); }
+  .connect-gear svg { color: inherit; margin: 0; }
 
   @media (max-width: 440px) {
     .connect-chip { height: 32px; padding: 0 9px; font-size: 11.5px; }
@@ -72,7 +78,23 @@ async function connectFirstChoice() {
   if (isFile) {
     return { iconName: 'server', title: 'Host this page locally', text: 'Needed for Google Drive. Shows the commands for your computer.', run: showHostLocallyHelp };
   }
-  return { iconName: 'cloud', title: 'Connect to Google Drive', text: 'Keep your notes files in Google Drive.', run: showDriveComingSoon };
+  // a web address: Google Drive (Gdrive/) — ⚙ opens its setup / "Use my own Client ID"
+  const state = driveMenuState();
+  const gear = () => openDriveSetup();
+  const thenMenu = async (ok) => { if (ok) { const chip = document.querySelector('.connect-chip'); if (chip) openConnectMenu(chip); } };
+  if (state === 'setup') {
+    return { iconName: 'cloud', title: 'Connect to Google Drive', text: 'One-time setup needed for this address — shows how.', run: () => openDriveSetup(async () => thenMenu(await connectGoogleDrive())) };
+  }
+  drivePrepare();
+  if (state === 'connected') {
+    return { iconName: 'cloud', title: 'Use another Google Drive folder', text: 'Google\'s folder window.', run: async () => thenMenu(await chooseDriveFolder()), gear };
+  }
+  const last = driveRememberedName();
+  return {
+    iconName: 'cloud', title: 'Connect to Google Drive',
+    text: last ? `Last used: ${last} (in your Drive)` : 'Sign in with your Google account; your files go in a "TeXidian" folder.',
+    run: async () => thenMenu(await connectGoogleDrive()), gear,
+  };
 }
 
 // ---------- the second menu choice ----------
@@ -184,17 +206,21 @@ export async function openConnectMenu(chip) {
     <button type="button" class="connect-item" role="menuitem" data-i="${i}">
       ${'dot' in it ? `<span class="connect-file-dot${it.dot ? ' is-on' : ''}" aria-label="${it.dot ? 'connected' : 'not connected'}"></span>` : icon(it.iconName, 16)}
       <span><span class="connect-item-title">${connectEscapeHtml(it.title)}</span><span class="connect-item-text">${connectEscapeHtml(it.text)}</span></span>
+      ${it.gear ? `<span class="connect-gear" data-gear="${i}" title="Google Drive setup / use my own Client ID" role="button">${icon('settings', 15)}</span>` : ''}
     </button>`;
 
   const menu = document.createElement('div');
   menu.className = 'connect-menu';
   menu.setAttribute('role', 'menu');
   const folderName = getConnection().folderName;
-  menu.innerHTML = `<div class="connect-head">${folderName ? `Folder: ${connectEscapeHtml(folderName)}` : 'Where to keep your notes'}</div>
+  const where = getConnection().onDrive ? 'Google Drive' : 'Folder';
+  menu.innerHTML = `<div class="connect-head">${folderName ? `${where}: ${connectEscapeHtml(folderName)}` : 'Where to keep your notes'}</div>
        ${fileItems.map(button).join('')}
        ${fileItems.length ? '<div class="connect-sep"></div>' : ''}
        ${items.slice(fileItems.length).map((it, i) => button(it, i + fileItems.length)).join('')}`;
   menu.addEventListener('click', (e) => {
+    const gearBtn = e.target.closest('[data-gear]');
+    if (gearBtn) { connectCloseMenu(); items[Number(gearBtn.getAttribute('data-gear'))].gear(); return; }
     const btn = e.target.closest('[data-i]');
     if (!btn) return;
     connectCloseMenu();
@@ -220,7 +246,7 @@ function connectShowState(chip) {
   const count = Object.values(c.connected).filter(Boolean).length;
   chip.classList.toggle('is-connected', c.allConnected);
   chip.querySelector('.connect-label').textContent = !c.folder ? 'Connect' : (c.allConnected ? 'Connected' : `Connected ${count}/4`);
-  chip.title = c.folder ? `Folder: ${c.folderName} — ${count} of 4 files connected` : 'Choose where your notes are saved';
+  chip.title = c.folder ? `${c.onDrive ? 'Google Drive' : 'Folder'}: ${c.folderName} — ${count} of 4 files connected` : 'Choose where your notes are saved';
 }
 
 export function createConnectButton() {

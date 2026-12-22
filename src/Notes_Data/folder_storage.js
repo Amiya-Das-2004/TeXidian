@@ -9,6 +9,7 @@
 //   Reading and writing any of them goes through readJsonFile / writeJsonFile.
 // - The old app's combined file (notes + bookmarks + more in one .json) can be read, but is
 //   never written: its notes go to Notes.json and its bookmarks to Bookmarks.json (kept separate).
+// - The folder can also be in Google Drive (Gdrive/: useStorageFolder with a Drive folder).
 // - Works in Chrome and Edge (computer). Other browsers (Firefox, Safari, phones)
 //   can't do this: there, use openJsonByUpload and downloadJson instead.
 
@@ -193,6 +194,7 @@ export async function saveNotesFile(dir, name) {
 
 const STORAGE_LINKS_KEY = 'texidian_links::';
 let storageFolder = null; // the connected folder, or null
+let storageOnDrive = false; // the connected folder is in Google Drive
 let storageLinks = { notes: '', library: '', customization: '', bookmarks: '' };
 const STORAGE_ROLES = ['notes', 'library', 'customization', 'bookmarks'];
 const STORAGE_DEFAULT_NAMES = {
@@ -212,6 +214,7 @@ export function getConnection() {
   return {
     folder: storageFolder,
     folderName: storageFolder ? storageFolder.name : '',
+    onDrive: storageOnDrive, // a Google Drive folder (Gdrive/)
     notesFile: storageLinks.notes,
     links: { ...storageLinks },
     connected,
@@ -272,7 +275,12 @@ export async function connectFolder() {
   let dir = await reconnectFolder({ ask: true });
   if (!dir) dir = await pickFolder();
   if (!dir) return false;
+  return useStorageFolder(dir);
+}
 
+// Use this folder for the 4 files: a computer folder, or a Google Drive folder that works the same
+// way (Gdrive/drive_folder.js: entries(), getFileHandle(), name). Same linking as connectFolder.
+export async function useStorageFolder(dir) {
   const files = await listJsonFiles(dir);
   const saved = storageSavedLinks(dir);
   const links = {};
@@ -286,6 +294,7 @@ export async function connectFolder() {
   }
   storageFolder = dir;
   storageLinks = links;
+  storageOnDrive = dir.storage === 'google-drive';
   storagePresent.clear();
   (await listJsonFiles(dir)).forEach(n => storagePresent.add(n));
   storageChanged();
