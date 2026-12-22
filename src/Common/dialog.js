@@ -7,6 +7,7 @@
 //   });
 // Code shown with copyRow('text') gets a Copy button.
 // onOpen(box, close) runs once the box is shown, to add your own click handling.
+// onDismiss() runs when the box is closed WITHOUT a button (Esc, click outside).
 
 import { icon } from './icons.js';
 
@@ -67,7 +68,7 @@ export function copyRow(text) {
 
 // Opens the box. Returns a function that closes it.
 // buttons: [{ label, primary, onClick }]; any button closes the box after onClick.
-export function openDialog({ title, body, buttons = [{ label: 'Close', primary: true }], onOpen = null }) {
+export function openDialog({ title, body, buttons = [{ label: 'Close', primary: true }], onOpen = null, onDismiss = null }) {
   dialogStyle();
   const backdrop = document.createElement('div');
   backdrop.className = 'tx-dialog-backdrop';
@@ -84,10 +85,11 @@ export function openDialog({ title, body, buttons = [{ label: 'Close', primary: 
     backdrop.remove();
     document.removeEventListener('keydown', onKey);
   };
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  const dismiss = () => { close(); if (typeof onDismiss === 'function') onDismiss(); };
+  const onKey = (e) => { if (e.key === 'Escape') dismiss(); };
 
   backdrop.addEventListener('click', async (e) => {
-    if (e.target === backdrop) { close(); return; }          // click outside the box
+    if (e.target === backdrop) { dismiss(); return; }        // click outside the box
     const copyBtn = e.target.closest('[data-copy]');
     if (copyBtn) {
       try { await navigator.clipboard.writeText(copyBtn.getAttribute('data-copy')); } catch (_) {}

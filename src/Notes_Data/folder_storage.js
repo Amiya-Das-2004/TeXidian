@@ -14,6 +14,7 @@
 
 import { NotesState, loadNotes, markNotesSaved, GetNotesUnsavedChangesCount } from './notes_state.js';
 import { parseNotesText } from './notes_format.js';
+import { imagesForSave } from '../../Notes/Image_Store/image_store.js';
 
 const FOLDER_DB_NAME = 'texidian-folder';
 const FOLDER_DB_STORE = 'handles';
@@ -176,7 +177,7 @@ async function storageOpenNotes(dir, name) {
 // Save the open notes into a file in the folder.
 export async function saveNotesFile(dir, name) {
   const savedAt = Date.now();
-  await writeJsonFile(dir, name, { ...NotesState, vaultMeta: { ...NotesState.vaultMeta, lastSaved: savedAt } });
+  await writeJsonFile(dir, name, { ...NotesState, vaultMeta: { ...NotesState.vaultMeta, lastSaved: savedAt }, assets: imagesForSave() });
   markNotesSaved(savedAt); // only after the write worked: unsaved count -> 0
 }
 

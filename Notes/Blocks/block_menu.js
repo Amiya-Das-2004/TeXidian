@@ -13,7 +13,7 @@ export const BLOCK_KINDS = [
   { key: 'equation', label: 'Equation', iconName: 'sigma', make: () => ({ type: 'equation', tex: '' }) },
   { key: 'code', label: 'Code', iconName: 'code' },
   { key: 'table', label: 'Table', iconName: 'grid' },
-  { key: 'image', label: 'Picture', iconName: 'file' },
+  { key: 'image', label: 'Picture', iconName: 'image', make: () => ({ type: 'image', url: '', caption: '', width: 100, hasBorder: false }) },
   { key: 'callout', label: 'Callout', iconName: 'bookmark' },
   { key: 'columns', label: 'Columns', iconName: 'sidebar' },
   { key: 'tikz', label: 'TikZ', iconName: 'edit' },

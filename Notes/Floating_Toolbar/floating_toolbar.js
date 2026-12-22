@@ -21,7 +21,8 @@ import { BULLET_MARKS, NUMBER_STYLES, numberLabel } from '../Writing_Engine/inli
 
 const DOCK_CSS = `
   .note-dock {
-    position: fixed; left: 50%; bottom: 14px; z-index: 66; transform: translateX(-50%); /* above the side panel's backdrop */
+    position: fixed; left: 0; right: 0; bottom: 14px; z-index: 66; margin: 0 auto; width: fit-content; /* above the side panel's backdrop */
+    /* centred with margins, not translateX(-50%): that can land on half a pixel and blur the icons (owner) */
     display: flex; align-items: center; gap: 6px; padding: 5px;
     max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none;
     border-radius: 999px; border: 1px solid var(--border);
@@ -50,7 +51,7 @@ const DOCK_CSS = `
   .note-dock-btn.fmt[data-key="underline"] { text-decoration: underline; }
   .note-dock-btn.fmt[data-key="strike"] { text-decoration: line-through; }
   body.note-reading .note-dock .is-format { display: none; }
-  .note-fmtbar { position: fixed; left: 50%; z-index: 66; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px;
+  .note-fmtbar { position: fixed; left: 0; right: 0; margin: 0 auto; width: fit-content; z-index: 66; display: flex; gap: 4px; padding: 4px;
     border-radius: 999px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
     max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none; }
   .note-fmtbar[hidden], body:not(.note-open) .note-fmtbar, body.note-reading .note-fmtbar { display: none; }

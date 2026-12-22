@@ -16,12 +16,13 @@
 //   "//" = the block picker row (pick a block; it goes in here and the text splits around it)
 //   "$" = "$|$" inline maths ready · "\" (outside maths) = "$\|$" · "$" again in an empty "$$" = an
 //   equation block (the text splits around it) · "$" just before a closing "$" steps over it
-// Paste puts in plain text; pasted Markdown / LaTeX with headings or equations is split into blocks
+// Paste puts in plain text; a copied picture becomes a picture block (quality box first); pasted Markdown / LaTeX with headings or equations is split into blocks
 // (Writing_Engine/paste_split.js). A task's checkbox ("- [ ] ") can be clicked to tick it.
 
 import { readLines, getSelectionOffsets, setCaret, caretOnEdgeRow } from '../../Writing_Engine/caret.js';
 import { showToast } from '../../../src/Common/toast.js';
 import { splitPastedText } from '../../Writing_Engine/paste_split.js';
+import { imageFilesIn } from '../../Image_Store/image_input.js';
 import { formatLine, formatCodeLine, lineShape, inlineSpanAt, numberLabel } from '../../Writing_Engine/inline_format.js';
 import { formatForKey, toggleFormat, toggleLineFormat, FORMAT_TOOLS } from '../../Writing_Engine/format_keys.js';
 
@@ -331,6 +332,8 @@ export function renderTextBlock(block, ctx) {
     const raw = String(block.content || '');
     const text = ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\r\n?/g, '\n');
     const at = sel || { start: raw.length, end: raw.length };
+    const pictures = imageFilesIn(e.clipboardData); // a copied picture (or SVG code) → picture block(s)
+    if (pictures.length && (!text.trim() || pictures[0].name === 'pasted.svg')) { ctx.pastePictures(block, at.start, at.end, pictures); return; }
     const pieces = splitPastedText(text);
     if (pieces.length > 1 || pieces[0].type !== 'text') { ctx.pasteBlocks(block, at.start, at.end, pieces); return; }
     const plain = pieces[0].content;

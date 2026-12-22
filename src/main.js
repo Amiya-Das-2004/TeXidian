@@ -7,6 +7,7 @@
 import { applyTheme } from './Theme/theme.js';
 import { showLoadingScreen, hideLoadingScreen } from './loading_screen.js';
 import './Notes_Data/notes_state.js';              // the open notes (window.NotesState)
+import '../Notes/Image_Store/image_store.js';          // pictures: stored once each in the notes file (must load before notes are opened)
 import { startBrowserBackup } from './Notes_Data/browser_backup.js';
 import { loadEmbeddedNotes } from './Standalone/embedded_data.js';
 import { createHeader } from './Header/header.js';

@@ -29,6 +29,7 @@ import { headingRaw } from './Heading/heading_block.js';
 import { createBlockPicker } from './block_menu.js';
 import { unpinBlockItem } from './Block_Frame/pinned_editor.js';
 import { startMathPreview } from '../Writing_Engine/Math/math_preview.js';
+import { imagesFromFiles } from '../Image_Store/image_input.js';
 
 const EDITOR_SAVE_DELAY_MS = 300;
 
@@ -152,6 +153,11 @@ function edFocus(block, where) {
   if (!box) return;
   const el = box.contentEditable === 'true' ? box : box.querySelector('[data-focus-target]'); // equations: their TeX
   if (!el) return;
+  if (el.dataset.focusTarget === 'plain') { // e.g. a picture: select it, no text cursor
+    el.focus({ preventScroll: true });
+    box.scrollIntoView({ block: 'nearest' });
+    return;
+  }
   if (el !== box) box.classList.add('is-editing'); // show it first: a hidden box can't take the cursor
   el.focus({ preventScroll: true });
   const raw = block.type === 'heading' ? headingRaw(block)
@@ -180,6 +186,10 @@ function edNeighbour(block, step) {
 
 function edNewText(content = '') {
   return { id: makeBlockId(), type: 'text', content };
+}
+
+function edNewPicture(url) {
+  return { type: 'image', url, caption: '', width: 100, hasBorder: false };
 }
 
 // ---------- what the blocks ask for ----------
@@ -295,18 +305,40 @@ const edContext = {
 
   // Put `fresh` into a text block at raw position `pos`: the text splits around it, and a text block
   // (maybe empty) follows it (owner's design: no need to pick blocks each time)
+  // `fresh` may be a list of blocks (e.g. several pasted pictures); the cursor goes to the first
   insertInText(block, pos, fresh) {
     edBefore();
     edEnsureInNote(block);
-    if (!fresh.id) fresh.id = makeBlockId();
+    const list = Array.isArray(fresh) ? fresh : [fresh];
+    list.forEach((b) => { if (!b.id) b.id = makeBlockId(); });
+    fresh = list[list.length - 1];
     const raw = String(block.content || '');
     const pieces = [];
     if (raw.slice(0, pos).trim()) { block.content = raw.slice(0, pos).replace(/\n$/, ''); pieces.push(block); }
-    pieces.push(fresh);
+    pieces.push(...list);
     if (fresh.type !== 'text') pieces.push(edNewText(raw.slice(pos).replace(/^\n/, '')));
     else if (raw.slice(pos)) fresh.content = raw.slice(pos).replace(/^\n/, '');
     edNote.blocks.splice(edNote.blocks.indexOf(block), 1, ...pieces);
-    edRestructure(fresh, 'start');
+    edRestructure(list[0], 'start');
+  },
+
+  // Pictures pasted into a text block (files from the clipboard): the selected text goes, and one
+  // picture block per picture goes in at the cursor (the text splits around them)
+  async pastePictures(block, start, end, files) {
+    const refs = await imagesFromFiles(files);
+    if (!refs.length) return;
+    const raw = String(block.content || '');
+    block.content = raw.slice(0, start) + raw.slice(end);
+    this.insertInText(block, start, refs.map(url => edNewPicture(url)));
+  },
+
+  // More pictures for a picture block (e.g. three files dropped on it): new picture blocks after it
+  addPicturesAfter(block, refs) {
+    edBefore();
+    edEnsureInNote(block);
+    const made = refs.map(url => ({ id: makeBlockId(), ...edNewPicture(url) }));
+    edNote.blocks.splice(edNote.blocks.indexOf(block) + 1, 0, ...made);
+    edRestructure(made[made.length - 1], 'start');
   },
 
   // Pasted Markdown / LaTeX split into pieces (paste_split.js) replacing raw[start…end] of a text block:

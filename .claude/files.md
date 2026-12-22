@@ -37,8 +37,12 @@ TeXidian/
 │   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); edit mode: .blk-item boxes + .blk-gap "+ Add block"; later kinds = dashed label
 │   │   ├── block_menu.js    ← BLOCK_KINDS, createBlockPicker({title, onPick, onClose}) — the in-place picker row ("+" gaps and "//")
 │   │   ├── Equation/equation_block.js ← renderEquationBlock(block, ctx): drawn equation; click → pinned editor (equation on top, TeX below), Pop out
+│   │   ├── Image/image_block.js     ← renderImageBlock(block, ctx), IMAGE_CSS: picture block — empty drop zone (Upload / paste / drop), width (handle, − +), Border, Replace, caption; old grids shown (editing in 9d)
 │   │   ├── Text/text_block.js       ← renderTextBlock(block, ctx): one .blk-line per line, cursor's line raw / others formatted; keys, lists, tasks, paste; "Type here" hint
 │   │   └── Heading/heading_block.js ← renderHeadingBlock(block, ctx): "## " marks shown while editing; edit mode wraps it with an "H1 ▾" level button; headingLevel(), headingRaw()
+│   ├── Image_Store/
+│   │   ├── image_store.js   ← pictures once each in NotesState.assets, blocks hold "asset:<hash>" (old format): putImage(), imageUrl(), imageData(), imagesForSave(), forEachBlockImage(); moves old inline pictures on load
+│   │   └── image_input.js   ← imagesFromFiles(files) (quality box: Original / Smaller), imageFilesIn(clipboardData|dataTransfer), chooseImageFiles()
 │   ├── Writing_Engine/
 │   │   ├── caret.js         ← readLines(el), getSelectionOffsets(el), setCaret(el, pos), caretOnEdgeRow(el, edge); formatted lines via data-raw / data-r; textareas too
 │   │   ├── inline_format.js ← formatInline(text, base), formatLine(line), lineShape(line); FORMAT_CSS

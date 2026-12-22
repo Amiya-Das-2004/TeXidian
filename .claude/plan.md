@@ -126,7 +126,13 @@ Order (engines placed by the owner, 2026-12-20):
       - [x] Mistakes must never turn the correct part red (math_engine.js renderMathKeep): keep the last good drawing (faded + amber badge)
         also after editing ends and for inline $…$; for multi-line equations (\\ rows / aligned) draw row
         by row so only the broken row is marked.
-- [ ] 9. Image store and image block
+- [ ] 9. Image store and image block (owner 2026-12-22: same file format as the old app, clean code; all old features, refreshed look)
+      - [x] 9a. Picture store (`Notes/Image_Store/image_store.js`): old format, only used pictures saved
+      - [x] 9b. Paste / upload / drop + quality box each time: Original (exact) or Smaller (`image_input.js`)
+      - [x] 9c. Picture block: caption, width (handle, − +), border, replace; paste a copied picture in text → picture block
+      - [ ] 9d. Picture grid: several pictures in one block (rows × columns, sizes, merge cells, sub-captions) — old notes' grids already show
+      - [ ] Later (owner, to review): pasting an SVG asks "Plain picture" or "Editable SVG". Plain → stored like a
+            PNG/JPG; Editable → an SVG block whose code can be edited, like TikZ. (Now: SVGs are stored as plain pictures.)
 - [ ] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time
       Code colours (owner): built-in, offline highlighters for Python, Bash and LaTeX first (rebuilt
       from the old Code_Highlighter.js). Their colours can be changed. Own highlighters can be made

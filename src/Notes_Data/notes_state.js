@@ -64,12 +64,22 @@ function stateCaptureBaseline() {
 
 // ---------- loading ----------
 
+// Steps run on every opened notes file before it counts as "saved" (so they never count as changes),
+// e.g. Notes/Image_Store/image_store.js moves old pictures into the picture store.
+const stateLoadSteps = [];
+export function addNotesLoadStep(fn) {
+  stateLoadSteps.push(fn);
+}
+
 // Replace everything with a notes file (parsed JSON, old or new). Returns false if it isn't one.
 export function loadNotes(parsed) {
   const file = parsed ? normalizeNotesFile(parsed) : newNotesFile();
   if (!file) return false;
   Object.keys(NotesState).forEach(k => delete NotesState[k]);
   Object.assign(NotesState, file);
+  stateLoadSteps.forEach((fn) => {
+    try { fn(NotesState); } catch (e) { console.error('[notes] load step failed:', e); }
+  });
   stateCaptureBaseline();
   stateNotify('load');
   return true;

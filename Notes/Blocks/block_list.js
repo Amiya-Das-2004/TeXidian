@@ -11,6 +11,7 @@
 import { renderTextBlock, TEXT_CSS } from './Text/text_block.js';
 import { renderHeadingBlock, HEADING_CSS } from './Heading/heading_block.js';
 import { renderEquationBlock, EQUATION_CSS } from './Equation/equation_block.js';
+import { renderImageBlock, IMAGE_CSS } from './Image/image_block.js';
 import { FORMAT_CSS } from '../Writing_Engine/inline_format.js';
 import { icon } from '../../src/Common/icons.js';
 import { PICKER_CSS } from './block_menu.js';
@@ -21,7 +22,7 @@ const LIST_CSS = `
   .blk-list.is-editing .blk-item:hover { border-color: var(--border); }
   .blk-list.is-editing .blk-item:focus-within { border-color: var(--accent); background: var(--surface);
     box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.5); }
-  .blk-item > .blk-text, .blk-item > .blk-heading, .blk-item > .blk-eq, .blk-item > .blk-soon { margin-top: 0.25em; margin-bottom: 0.25em; }
+  .blk-item > .blk-text, .blk-item > .blk-heading, .blk-item > .blk-eq, .blk-item > .blk-img, .blk-item > .blk-soon { margin-top: 0.25em; margin-bottom: 0.25em; }
   .blk-gap { position: relative; height: 14px; margin: -2px 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .blk-gap::before { content: ''; position: absolute; left: 12px; right: 12px; top: 50%; height: 1.5px; background: transparent; transition: background 0.2s; }
   .blk-gap:hover::before { background: color-mix(in srgb, var(--accent) 50%, transparent); }
@@ -62,11 +63,12 @@ const LIST_RENDERERS = {
   text: renderTextBlock,
   heading: renderHeadingBlock,
   equation: renderEquationBlock,
+  image: renderImageBlock,
 };
 
 // Names for kinds that come later
 const LIST_LATER = {
-  code: 'Code', table: 'Table', tables: 'Table', image: 'Picture',
+  code: 'Code', table: 'Table', tables: 'Table',
   block: 'Callout', theorem: 'Callout', columns: 'Columns', multicolumn: 'Columns', 'multi-column': 'Columns',
   tikz: 'TikZ drawing', three: '3D view',
 };
@@ -75,7 +77,7 @@ function listEnsureStyle() {
   if (document.getElementById('blk-list-style')) return;
   const style = document.createElement('style');
   style.id = 'blk-list-style';
-  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS + EQUATION_CSS + PICKER_CSS;
+  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS + EQUATION_CSS + IMAGE_CSS + PICKER_CSS;
   document.head.appendChild(style);
 }
 
