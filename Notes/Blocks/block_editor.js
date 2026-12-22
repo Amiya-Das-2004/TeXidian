@@ -28,6 +28,7 @@ import { renderBlockList, isTypingBlock } from './block_list.js';
 import { headingRaw } from './Heading/heading_block.js';
 import { createBlockPicker } from './block_menu.js';
 import { unpinBlockItem } from './Block_Frame/pinned_editor.js';
+import { startMathPreview } from '../Writing_Engine/Math/math_preview.js';
 
 const EDITOR_SAVE_DELAY_MS = 300;
 
@@ -446,6 +447,7 @@ export function mountBlockEditor(holder, note, { editable }) {
   edEditable = Boolean(editable);
   if (!Array.isArray(edNote.blocks)) edNote.blocks = [];
   edStable = JSON.stringify(edNote.blocks);
+  startMathPreview(); // the maths preview strip above a block while typing in $…$
   edDraw();
 }
 
