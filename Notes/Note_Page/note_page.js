@@ -1,6 +1,6 @@
 // note_page.js — the page of one open note (step 1 of the note editor).
 // It covers the cards page (the green navbar and the cards are hidden), under the header.
-// From the top: the note's title, its folder and tags, then the note space with the note's
+// From the top: the note's title, its folder (tags show only at the bottom of the note's card: owner), then the note space with the note's
 // blocks (/Notes/Blocks/: typed in through block_editor.js; read-only in reading mode).
 // The page scrolls on its own, with its scrollbar on the right.
 // The header slides away while scrolling down and has a collapse button (header_hide.js).
@@ -93,13 +93,11 @@ function pageBuild() {
 
 function pageFill(note) {
   if (!note) return;
-  const tags = (note.tags || []).filter(Boolean);
   pageEl.innerHTML = `
     <div class="note-page-inner">
       <h1 class="note-page-title">${pageEscape(note.title || 'Untitled Note')}</h1>
       <div class="note-page-details">
         <span class="note-page-folder">${icon('folder', 13)} ${pageEscape(note.folder || 'General')}</span>
-        ${tags.map(t => `<span class="note-page-tag">${pageEscape(t)}</span>`).join('')}
       </div>
       <div class="note-page-line"></div>
       <div class="note-page-space"></div>

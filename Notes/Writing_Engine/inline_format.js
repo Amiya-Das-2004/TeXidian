@@ -8,7 +8,7 @@
 //   <u>underline</u>  \underline{}         ==highlight==  <mark>
 //   ~~strike~~  <s> <del>                  `code`  <code>
 //   \textcolor{red}{text}                  [text](https://…)   bare https://… links
-//   [[Wiki link]] (shown as a chip; it opens notes in a later step)
+//   [[Wiki link]] / [[Note^block]] → a link to that note (Interconnected_Notes/; grey if no such note)
 //   $maths$ and $$maths$$ on one line are drawn by the maths engine (Math/math_engine.js)
 //   \* \_ \~ \= \` \$ \[ \< \\ = the character itself
 // Whole lines (also the old app's):
@@ -20,6 +20,11 @@
 // and to stop formatting inside maths and code).
 
 import { renderMath } from './Math/math_engine.js';
+import { splitWikiInner, resolveWikiTarget } from '../../Interconnected_Notes/link_parser.js';
+
+function fmtAttr(text) {
+  return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
 
 export const FORMAT_CSS = `
   .fmt-strong { font-weight: 700; }
@@ -31,7 +36,9 @@ export const FORMAT_CSS = `
   .fmt-code { font-family: var(--font-code); font-size: 0.86em; padding: 1px 5px; border-radius: 5px;
     background: var(--bg-secondary); border: 1px solid var(--border); }
   .fmt-link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-  .fmt-wiki { color: #a78bfa; background: rgba(167, 139, 250, 0.12); border-radius: 5px; padding: 0 4px; }
+  .fmt-wiki { color: #a78bfa; background: rgba(167, 139, 250, 0.12); border-radius: 5px; padding: 0 4px; text-decoration: none; }
+  a.fmt-wiki { cursor: pointer; text-decoration: underline dotted rgba(167, 139, 250, 0.7); }
+  .fmt-wiki.is-missing { color: var(--text-dim); background: none; font-style: italic; }
   .fmt-math { cursor: text; }
   .fmt-math-display { display: block; text-align: center; }
   .blk-line.is-fmt.fmt-li { padding-left: calc(var(--lvl, 0) * 1.5em + 1.5em); }
@@ -108,7 +115,14 @@ export function formatInline(s, base = 0) {
     }
     // [[Wiki link]]
     if ((m = /^\[\[([^\]\n]+)\]\]/.exec(rest))) {
-      flush(at); out += `<span class="fmt-wiki">${fmtText(m[1], at + 2)}</span>`; i += m[0].length; runStart = base + i; continue;
+      // a link to another note (Interconnected_Notes/): click (reading) or Ctrl+click (editing) → reader panel
+      const { title: wikiTitle, blockRef } = splitWikiInner(m[1]);
+      const target = resolveWikiTarget(wikiTitle);
+      flush(at);
+      out += target
+        ? `<a class="fmt-wiki notes-wikilink" href="#Notes?id=${encodeURIComponent(target.id)}${blockRef ? `&goto=${encodeURIComponent(blockRef)}` : ''}" data-note-id="${fmtAttr(target.id)}" data-block-ref="${fmtAttr(blockRef)}" title="Open “${fmtAttr(target.title || 'Untitled')}” (editing: Ctrl+click)">${fmtText(m[1], at + 2)}</a>`
+        : `<span class="fmt-wiki is-missing" title="No note with this name yet">${fmtText(m[1], at + 2)}</span>`;
+      i += m[0].length; runStart = base + i; continue;
     }
     // [text](url)
     if ((m = /^\[([^\]\n]+)\]\(([^)\s]+)\)/.exec(rest))) {

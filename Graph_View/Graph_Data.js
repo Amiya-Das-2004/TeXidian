@@ -1,13 +1,14 @@
 /**
- * 03_Notes/C_Graph_View/Graph_Data.js
+ * Graph_Data.js (from the old app's C_Graph_View/Graph_Data.js)
  * Builds the graph model for the knowledge graph view:
- *   Groups (folders) → membership links → Notes → shared-tag links → Notes.
- * Tags are relationship metadata ONLY — they never become nodes or labels.
+ *   Groups (folders) → membership links → Notes → [[link]] edges → Notes
+ * (owner, 2026-12-22: only [[links]] connect notes, like Obsidian; Interconnected_Notes/link_parser.js).
  */
+
+import { buildGraphData } from '../Interconnected_Notes/link_parser.js';
 
 const GRAPH_MODEL_NOTE_RADIUS = 11;
 const GRAPH_MODEL_GROUP_RADIUS = GRAPH_MODEL_NOTE_RADIUS * 1.2; // groups stay modest, just 1.2× a note orb
-const GRAPH_MODEL_COMPLETE_TAG_LIMIT = 8; // tags shared by > this many notes chain instead of pair-_LINKING
 
 /**
  * Build { nodes, links, groupNodes, noteNodes } from the Notes vault.
@@ -62,29 +63,20 @@ export function BuildGraphModel(notes, folders) {
     memberLinks.push({ kind: 'member', source: group, target: node });
   });
 
-  // Note ↔ Note edges come from shared tags; multiple shared tags between the
-  // same pair collapse into ONE edge (pairSeen dedupe).
-  const tagMap = new Map();
-  noteNodes.forEach(node => node.tags.forEach(tag => {
-    if (!tagMap.has(tag)) tagMap.set(tag, []);
-    tagMap.get(tag).push(node);
-  }));
+  // Note ↔ Note edges come ONLY from [[links]] (owner, 2026-12-22: like Obsidian; shared tags no
+  // longer connect notes). A link either way between the same pair is ONE edge.
+  const graph = buildGraphData(list.filter(n => n && n.id));
+  const byNoteId = new Map(noteNodes.map(node => [node.noteId, node]));
   const pairSeen = new Set();
-  const tagLinks = [];
-  tagMap.forEach(members => {
-    if (members.length < 2) return;
-    const complete = members.length <= GRAPH_MODEL_COMPLETE_TAG_LIMIT;
-    for (let i = 0; i < members.length; i++) {
-      const jEnd = complete ? members.length : Math.min(i + 2, members.length);
-      for (let j = i + 1; j < jEnd; j++) {
-        const a = members[i];
-        const b = members[j];
-        const key = a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id;
-        if (pairSeen.has(key)) continue;
-        pairSeen.add(key);
-        tagLinks.push({ kind: 'tag', source: a, target: b });
-      }
-    }
+  const tagLinks = []; // (the name is kept: Graph_View draws every non-member edge the same way)
+  graph.links.forEach(({ source, target }) => {
+    const a = byNoteId.get(source);
+    const b = byNoteId.get(target);
+    if (!a || !b) return;
+    const key = a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id;
+    if (pairSeen.has(key)) return;
+    pairSeen.add(key);
+    tagLinks.push({ kind: 'link', source: a, target: b });
   });
 
   return {

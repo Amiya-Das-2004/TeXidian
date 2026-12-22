@@ -15,6 +15,7 @@ import { createHeader } from './Header/header.js';
 import { createNavbar } from './Navbar/navbar.js';
 import { createNotesArea } from './Notes_Card/notes_cards.js';
 import '../Notes/Note_Page/note_route.js';           // a note card opens the note page (#Notes?id=…)
+import '../Interconnected_Notes/link_popup.js';      // [[links]]: click → the linked note in a floating reader
 
 function startApp() {
   applyTheme();         // colours, fonts, light/dark

@@ -13,6 +13,7 @@
 
 import { getSelectionOffsets, setCaret } from '../../Writing_Engine/caret.js';
 import { formatInline, inlineSpanAt } from '../../Writing_Engine/inline_format.js';
+import { maybeShowWikiAutocomplete, handleWikiAutocompleteKeydown } from '../../../Interconnected_Notes/link_autocomplete.js';
 import { showToast } from '../../../src/Common/toast.js';
 import { formatForKey, toggleFormat, FORMAT_TOOLS } from '../../Writing_Engine/format_keys.js';
 
@@ -122,6 +123,7 @@ export function renderHeadingBlock(block, ctx) {
 
   el.addEventListener('keydown', (e) => {
     if (e.isComposing) return;
+    if (handleWikiAutocompleteKeydown(e, el)) return; // the [[ link suggestions are open: arrows / Enter / Esc are theirs
     const sel = getSelectionOffsets(el);
     const fmt = formatForKey(e);
     if (fmt && sel) {
@@ -158,6 +160,7 @@ export function renderHeadingBlock(block, ctx) {
     }
   });
 
+  el.addEventListener('input', () => setTimeout(() => maybeShowWikiAutocomplete(el), 0)); // "[[" → note suggestions
   el.addEventListener('input', () => {
     const sel = getSelectionOffsets(el);
     const raw = el.textContent.replace(/\u00a0/g, ' ').replace(/\n/g, ' ');

@@ -132,3 +132,4 @@ A separate browser window always shows its address bar, so "Pop out" is a docked
 - 2026-12-22 — Customization.json (owner OK'd): app-wide settings (code highlighters now; callout styles, fonts, toolbar later). Changes write to the file at once (no Save), re-reading it first. Notes.json keeps per-notes-file things (heading numbering, macros).
 - 2026-12-22 — Connect menu: folder first (only 2 choices until then), then the 4 files. Own highlighters only with a connected Customization file (no 'kept for this visit').
 - 2026-12-22 — Own colours: one pick per row from the theme's readable half; the other theme = mirror lightness (owner). Stored color (dark) + colorLight.
+- 2026-12-22 — [[links]]: old app's code copied into Interconnected_Notes/ (owner: copy, don't rewrite). Graph edges from links only (tags dropped, owner agreed). Tags shown only on cards. Rename rewrites links.

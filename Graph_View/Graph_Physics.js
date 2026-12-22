@@ -25,7 +25,7 @@ const GRAPH_SIM_COLLISION_PAD = 14;      // extra breathing room between orbs
 
 /**
  * @param {Array} nodes [{x, y, vx, vy, r, kind, pinned}, ...] (mutated in place)
- * @param {Array} links [{kind: 'member'|'tag', source, target}, ...]
+ * @param {Array} links [{kind: 'member'|'link', source, target}, ...]
  */
 export function CreateGraphSimulation(nodes, links) {
   let alpha = 0;
@@ -58,7 +58,7 @@ export function CreateGraphSimulation(nodes, links) {
       }
     }
 
-    // Springs: membership (stiff) vs shared tags (loose, stretch freely)
+    // Springs: membership (stiff) vs [[links]] (loose, stretch freely)
     links.forEach(l => {
       const s = l.source;
       const t = l.target;

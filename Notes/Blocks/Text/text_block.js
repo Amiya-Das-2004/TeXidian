@@ -23,6 +23,7 @@ import { readLines, getSelectionOffsets, setCaret, caretOnEdgeRow } from '../../
 import { showToast } from '../../../src/Common/toast.js';
 import { splitPastedText } from '../../Writing_Engine/paste_split.js';
 import { imageFilesIn } from '../../Image_Store/image_input.js';
+import { maybeShowWikiAutocomplete, handleWikiAutocompleteKeydown } from '../../../Interconnected_Notes/link_autocomplete.js';
 import { formatLine, formatCodeLine, lineShape, inlineSpanAt, numberLabel } from '../../Writing_Engine/inline_format.js';
 import { formatForKey, toggleFormat, toggleLineFormat, FORMAT_TOOLS } from '../../Writing_Engine/format_keys.js';
 
@@ -199,6 +200,7 @@ export function renderTextBlock(block, ctx) {
   el.addEventListener('compositionstart', () => sync(true));
   el.addEventListener('keydown', (e) => {
     if (e.isComposing) return;
+    if (handleWikiAutocompleteKeydown(e, el)) return; // the [[ link suggestions are open: arrows / Enter / Esc are theirs
     sync(true); // a key right after a click: make the cursor's line raw first, so nothing typed is lost
     const sel = getSelectionOffsets(el);
     const raw = String(block.content || '');
@@ -303,6 +305,9 @@ export function renderTextBlock(block, ctx) {
     }
   });
 
+  el.addEventListener('input', () => setTimeout(() => maybeShowWikiAutocomplete(el), 0)); // (after the line is drawn again) typing "[[" suggests notes (then "^" blocks)
+  // Ctrl+click on a drawn [[link]] while editing opens it (the line must not turn raw first)
+  el.addEventListener('mousedown', (e) => { if ((e.ctrlKey || e.metaKey) && e.target.closest('.notes-wikilink')) e.preventDefault(); });
   el.addEventListener('input', (e) => {
     const sel = getSelectionOffsets(el);
     block.content = textRead(el);

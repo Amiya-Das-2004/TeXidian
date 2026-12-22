@@ -133,7 +133,7 @@ Order (engines placed by the owner, 2026-12-20):
       - [x] 9d. Picture grid: several pictures in one block (rows × columns, sizes, merge cells, sub-captions)
       - [ ] Later (owner, to review): pasting an SVG asks "Plain picture" or "Editable SVG". Plain → stored like a
             PNG/JPG; Editable → an SVG block whose code can be edited, like TikZ. (Now: SVGs are stored as plain pictures.)
-- [ ] NEXT (owner, 2026-12-22): Interconnected notes — [[links]] between notes, and a graph like Obsidian's
+- [x] (done 2026-12-22) Interconnected notes — [[links]] between notes, and a graph like Obsidian's
       - New folder outside src: `Interconnected_Notes/` (name confirmed by the owner).
       - Rebuilt from the old app (Notes branch, 03_Notes/): Writing_Engine/Link_Parser.js ([[Note]] and
         [[Note^block]] parsing), Text_Block/Wiki_Link_Autocomplete.js (typing [[ suggests notes; ^ then

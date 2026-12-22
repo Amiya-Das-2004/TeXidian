@@ -8,6 +8,11 @@ TeXidian/
 ├── README.md             ← for visitors
 ├── .gitignore            ← keeps images (test screenshots) out of the repo
 ├── .claude/              ← project memory (this folder)
+├── Interconnected_Notes/  ← [[links]] between notes (from the old app's code, adapted)
+│   ├── link_parser.js       ← splitWikiInner(), resolveWikiTarget(name), extractOutgoingLinks(note), buildGraphData(notes)
+│   ├── link_autocomplete.js ← typing [[ suggests notes, then ^ suggests blocks: maybeShowWikiAutocomplete(el), handleWikiAutocompleteKeydown(e, el)
+│   ├── link_popup.js        ← openWikiNotePopup(id, blockRef): floating reader panel; click handling for a.notes-wikilink
+│   └── link_rewrite.js      ← RewriteWikiLinks(), renameWikiLinks(note, old, new): links follow moved / renamed notes
 ├── Graph_View/           ← knowledge graph (old C_Graph_View, only imports changed)
 │   ├── Graph_Data.js, Graph_Physics.js, Graph_View.js ← old
 │   └── graph_page.js        ← NEW: createGraphPage(); styles for the old Tailwind class names

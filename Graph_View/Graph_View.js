@@ -1,7 +1,7 @@
 /**
  * 03_Notes/C_Graph_View/Graph_View.js
  * Interactive physics-based knowledge graph: Groups (folders) anchor their
- * notes; notes connect to each other through SHARED TAGS (tags are invisible
+ * notes; notes connect to each other through [[LINKS]] (owner, 2026-12-22; was: shared tags) (tags are invisible
  * relationship metadata, never nodes/labels).
  *
  * Interaction model: drag any group/note orb (connections stretch, never
@@ -71,7 +71,7 @@ export function renderGraphView() {
       <div class="flex flex-col items-center justify-center w-full h-full p-8 text-center">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="w-12 h-12 text-gray-500 mb-3"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
         <div class="text-xl font-bold">Knowledge Graph is Empty</div>
-        <div class="text-sm text-gray-500 mt-1">Create notes and organize them into folders — notes sharing tags will connect automatically.</div>
+        <div class="text-sm text-gray-500 mt-1">Create notes and organize them into folders — notes linked with [[Note name]] connect automatically.</div>
       </div>
     `;
     return container;

@@ -2,6 +2,7 @@
 // new-note / edit-note box. TeXidian change: only the import lines.
 import { NotesState, SaveNotesState } from '../Notes_Data/notes_state.js';
 import { escapeHtml, getAvailableFolders } from './02_Utils.js';
+import { renameWikiLinks } from '../../Interconnected_Notes/link_rewrite.js';
 import { Icon } from './04_Icons.js';
 
 let EditingNoteId = null;
@@ -732,7 +733,9 @@ function saveNoteFromModal() {
     }
 
     if (existing) {
+      const oldTitle = existing.title;
       existing.title = title;
+      if (oldTitle && oldTitle !== title) renameWikiLinks(existing, oldTitle, title); // [[Old title]] links follow the new name
       existing.folder = folder;
       existing.tags = tags;
       existing.properties = properties;
