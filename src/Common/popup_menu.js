@@ -62,7 +62,9 @@ function popupEsc(e) {
   if (e.key === 'Escape') { e.stopPropagation(); closePopupMenu(); }
 }
 
-export function openPopupMenu({ title = '', items = [], x = 0, y = 0, onPick }) {
+// keepFocus: the menu does not take the cursor (e.g. a list type picked while typing: the text stays
+// selected and in editing; owner, 2026-12-22)
+export function openPopupMenu({ title = '', items = [], x = 0, y = 0, onPick, keepFocus = false }) {
   closePopupMenu();
   popupEnsureStyle();
   const menu = document.createElement('div');
@@ -87,6 +89,7 @@ export function openPopupMenu({ title = '', items = [], x = 0, y = 0, onPick }) 
     document.addEventListener('pointerdown', popupOutside, true);
     document.addEventListener('keydown', popupEsc, true);
   }, 0);
+  if (keepFocus) { menu.addEventListener('mousedown', e => e.preventDefault()); return; }
   const first = menu.querySelector('.tx-menu-item:not(.is-disabled)');
   if (first) first.focus({ preventScroll: true });
 }

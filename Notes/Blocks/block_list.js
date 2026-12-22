@@ -120,7 +120,7 @@ export function renderBlockList(blocks, ctx) {
     const item = document.createElement('div');
     item.className = 'blk-item';
     item.appendChild(el);
-    const bar = makeBlockBar(block, ctx);
+    const bar = makeBlockBar(block, ctx, index + 1);
     if (bar) item.appendChild(bar);
     list.append(listGap(index, ctx), item);
   });

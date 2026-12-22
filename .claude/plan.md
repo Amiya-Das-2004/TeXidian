@@ -134,6 +134,19 @@ Order (engines placed by the owner, 2026-12-20):
       - [ ] Later (owner, to review): pasting an SVG asks "Plain picture" or "Editable SVG". Plain → stored like a
             PNG/JPG; Editable → an SVG block whose code can be edited, like TikZ. (Now: SVGs are stored as plain pictures.)
 - [ ] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time
+      10a. Code block — PROPOSED (2026-12-22, waiting for the owner's OK):
+        - Same fields and behaviour as the old app's Code_Block.js: { type: 'code', title (default "Code"),
+          language, code } (old `content` read too); pasted code kept exactly; a header with the title and a
+          Copy button (reading mode: only Copy); dark header in both themes, body follows the theme.
+        - Editing: the shared code editor (line numbers, colours, grows then scrolls), Tab = spaces.
+        - The strip (common: #n, ↑ ↓ duplicate delete ✓) + for code: a language drop-down (Plain, Python,
+          Bash, LaTeX = built-in, offline) and a "Custom…" button to make a highlighter (a built-in one +
+          extra words with colours), saved in Customization.json.
+        - The old app used highlight.js from the internet; ours is built in, so it works offline.
+      Where settings live (proposed, owner to confirm): Customization.json = things for the app and every
+      notes file (code highlighters + colours, callout styles, fonts, toolbar); Notes.json = things that
+      belong to one notes file and change how its notes are numbered / drawn (heading numbering style like
+      the old app, equation / figure numbering, macros).
       Code colours (owner): built-in, offline highlighters for Python, Bash and LaTeX first (rebuilt
       from the old Code_Highlighter.js). Their colours can be changed. Own highlighters can be made
       from a built-in one + extra words with colours (e.g. "Julia" = Python + extra words). Saved in
