@@ -117,3 +117,102 @@ export function figureNumbers(note) {
   });
   return { byBlock, byTag };
 }
+
+// ---------- equations (owner, 2026-12-22: two levels) ----------
+// A numbered equation (block.allowNumbering === true; old notes: a \label{} in its TeX and no choice made)
+// counts 1, 2, 3 … in the note's level-1 style. Its lines get level-2 numbers (1a, 1b … / 1.1, 1.2 …)
+// when the TeX is one aligned / gathered / align / gather block and at least one line has a \label{} —
+// written inside the TeX, at the end of that line; a line with \notag / \nonumber gets none.
+// note.equationNumbering = { level1, level2 } (old notes: a plain style name = level1; level3 is ignored).
+// Tags: the block's own tag (block.tag) → the equation; a line's \label{name} → that line.
+
+export const EQUATION_LINE_STYLES_LIST = [['alphabetic_small', 'a, b, c'], ['numeric', '1, 2, 3'], ['roman_small', 'i, ii, iii'],
+  ['alphabetic', 'A, B, C'], ['roman', 'I, II, III']];
+
+export function equationNumberStyles(note) {
+  const raw = note && note.equationNumbering;
+  const obj = typeof raw === 'string' ? { level1: raw } : (raw && typeof raw === 'object' ? raw : {});
+  const level1 = FIGURE_STYLES_LIST.some(([k]) => k === obj.level1) ? obj.level1 : 'numeric';
+  const level2 = EQUATION_LINE_STYLES_LIST.some(([k]) => k === obj.level2) ? obj.level2 : 'alphabetic_small';
+  return { level1, level2 };
+}
+
+// 1 + a → "1a"; 1 + 1 → "1.1"; 1 + i → "1.i" (a letter right after a number needs no dot)
+export function equationLineLabel(base, n, level2) {
+  const part = figureLabelFor(n, level2);
+  return /^[0-9]+$/.test(base) && /^[a-z]$/i.test(part) && level2.startsWith('alphabetic') ? `${base}${part}` : `${base}.${part}`;
+}
+
+// Split "\begin{aligned} … \end{aligned}" (or gathered / align(*) / gather(*)) into its lines.
+// → { env, rows: [{ text, label, skip }] } — or null when the TeX isn't one such block.
+export function equationRows(tex) {
+  const src = String(tex || '').trim();
+  const m = /^\\begin\{(aligned|gathered|align\*?|gather\*?)\}([\s\S]*)\\end\{\1\}$/.exec(src);
+  if (!m) return null;
+  const body = m[2];
+  const rows = [];
+  let depth = 0;
+  let cur = '';
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (body.startsWith('\\begin{', i)) depth++;
+    if (body.startsWith('\\end{', i)) depth--;
+    if (ch === '{') depth++;
+    if (ch === '}') depth--;
+    if (ch === '\\' && body[i + 1] === '\\' && depth === 0) { rows.push(cur); cur = ''; i++; continue; }
+    if (ch === '\\') { cur += ch + (body[i + 1] || ''); i++; continue; }
+    cur += ch;
+  }
+  if (cur.trim()) rows.push(cur);
+  return {
+    env: m[1].replace('*', '').replace('ed', ''), // aligned → align, gathered → gather
+    rows: rows.map((text) => {
+      const lab = /\\label\{([^}]*)\}/.exec(text);
+      return {
+        text: text.replace(/\\label\{[^}]*\}/g, '').replace(/\\(notag|nonumber)\b/g, ''),
+        label: lab ? lab[1].trim() : '',
+        skip: /\\(notag|nonumber)\b/.test(text),
+      };
+    }),
+  };
+}
+
+function equationTexOf(block) {
+  return String(block.tex != null ? block.tex : (block.content || ''));
+}
+
+export function equationIsNumbered(block) {
+  if (block.allowNumbering === true) return true;
+  if (block.allowNumbering === false) return false;
+  return /\\label\{/.test(equationTexOf(block)); // old notes: numbered when the TeX has a \label
+}
+
+// The numbers of one equation: { label: '3', lines: ['3a', null, '3b'] | null }
+export function equationLabels(block, base, styles) {
+  if (!base) return { label: '', lines: null };
+  const split = equationRows(equationTexOf(block));
+  if (!split || !split.rows.some(r => r.label)) return { label: base, lines: null };
+  let k = 0;
+  return { label: base, lines: split.rows.map(r => (r.skip ? null : equationLineLabel(base, ++k, styles.level2))) };
+}
+
+// { byBlock: Map(id → { label, lines }), byTag: Map(tag → { label, blockId }), styles }
+export function equationNumbers(note) {
+  const byBlock = new Map();
+  const byTag = new Map();
+  const styles = equationNumberStyles(note);
+  let n = 0;
+  const claim = (tag, label, blockId) => { const t = String(tag || '').trim().toLowerCase(); if (t && !byTag.has(t)) byTag.set(t, { label, blockId }); };
+  ((note && note.blocks) || []).forEach((block) => {
+    if (!block || block.type !== 'equation') return;
+    const base = equationIsNumbered(block) ? figureLabelFor(++n, styles.level1) : '';
+    const info = equationLabels(block, base, styles);
+    byBlock.set(block.id, info);
+    claim(block.tag, info.label, block.id);
+    const split = equationRows(equationTexOf(block));
+    if (split && info.lines) split.rows.forEach((r, i) => { if (r.label) claim(r.label, info.lines[i] || info.label, block.id); });
+    else (equationTexOf(block).match(/\\label\{([^}]*)\}/g) || []).forEach(l => claim(l.slice(7, -1), info.label, block.id));
+  });
+  return { byBlock, byTag, styles };
+}
+

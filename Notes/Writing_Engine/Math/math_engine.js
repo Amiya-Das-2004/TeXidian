@@ -41,8 +41,23 @@ let mathFigureTags = new Map(); // tag → { label, blockId }
 export function setActiveFigureTags(map) {
   mathFigureTags = map instanceof Map ? map : new Map();
 }
+// \eq{tag} → "Eq. 2" / "Eq. 2a" (a line's \label), \eqref{tag} → "(2)" — the open note's equations
+// (setActiveEquationTags); a click goes to the equation, like figures (owner, 2026-12-22)
+let mathEquationTags = new Map(); // tag → { label, blockId }
+export function setActiveEquationTags(map) {
+  mathEquationTags = map instanceof Map ? map : new Map();
+}
+function mathEqRefs(tex) {
+  return String(tex).replace(/\\(eqref|eq)\{\s*([a-zA-Z0-9_\-.:]+)\s*\}/g, (m, kind, rawTag) => {
+    const norm = rawTag.toLowerCase();
+    const hit = mathEquationTags.get(norm);
+    const num = hit && hit.label ? hit.label : rawTag;
+    const text = kind === 'eqref' ? `(${num})` : `Eq. ${num}`;
+    return `\\htmlData{eq-target=${norm}}{\\htmlClass{note-fig-citation${hit && hit.label ? '' : ' is-missing'}}{\\text{${text}}}}`;
+  });
+}
 function mathFigRefs(tex) {
-  return String(tex).replace(/\\fig\{\s*([a-zA-Z0-9_\-.:]+)\s*\}/g, (m, rawTag) => {
+  return mathEqRefs(tex).replace(/\\fig\{\s*([a-zA-Z0-9_\-.:]+)\s*\}/g, (m, rawTag) => {
     const norm = rawTag.toLowerCase();
     const hit = mathFigureTags.get(norm);
     const text = hit && hit.label ? `Fig. ${hit.label}` : `Fig. ${rawTag}`; // (no brackets: owner)
@@ -173,12 +188,13 @@ export function renderMathKeep(tex, { display = false, lastGoodTex = '' } = {}) 
 
 // A click on "[Fig. 3]": scroll to that figure and mark it briefly (reading mode: a click; editing: Ctrl+click)
 function mathFigClick(e) {
-  const ref = e.target.closest && e.target.closest('[data-fig-target]');
+  const ref = e.target.closest && e.target.closest('[data-fig-target], [data-eq-target]');
   if (!ref) return;
   const editing = Boolean(ref.closest('[contenteditable="true"]'));
   if (editing && !(e.ctrlKey || e.metaKey)) return;
-  const tag = ref.getAttribute('data-fig-target');
-  const fig = document.querySelector(`.note-page [data-fig-tag="${CSS.escape(tag)}"]`);
+  const isEq = ref.hasAttribute('data-eq-target');
+  const tag = ref.getAttribute(isEq ? 'data-eq-target' : 'data-fig-target');
+  const fig = document.querySelector(isEq ? `.note-page [data-eq-tags~="${CSS.escape(tag)}"]` : `.note-page [data-fig-tag="${CSS.escape(tag)}"]`);
   if (!fig) return;
   e.preventDefault();
   e.stopPropagation();

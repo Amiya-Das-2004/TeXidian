@@ -28,8 +28,8 @@ import { renderBlockList, isTypingBlock } from './block_list.js';
 import { headingRaw } from './Heading/heading_block.js';
 import { createBlockPicker } from './block_menu.js';
 import { startEditFocus, refreshEditFocus } from './Block_Frame/edit_focus.js';
-import { headingNumbers, headingNumberStyle, figureNumbers, figureNumberStyle } from '../Writing_Engine/numbering.js';
-import { setActiveFigureTags } from '../Writing_Engine/Math/math_engine.js';
+import { headingNumbers, headingNumberStyle, figureNumbers, figureNumberStyle, equationNumbers, equationNumberStyles } from '../Writing_Engine/numbering.js';
+import { setActiveFigureTags, setActiveEquationTags } from '../Writing_Engine/Math/math_engine.js';
 import { ComputeCalloutNumbers, SetActiveCalloutNumbers, GetCalloutNumbering } from './Callout/callout_numbering.js';
 import { startMathPreview } from '../Writing_Engine/Math/math_preview.js';
 import { imagesFromFiles } from '../Image_Store/image_input.js';
@@ -139,6 +139,7 @@ function edElementOf(block) {
 
 let edNumbers = null; // heading numbers of the open note (made again at every redraw)
 let edFigures = { byBlock: new Map(), byTag: new Map() }; // figure numbers / tags of the open note
+let edEquations = { byBlock: new Map(), byTag: new Map() }; // equation numbers / tags (\eq{tag})
 
 function edDraw() {
   if (!edHolder) return;
@@ -146,6 +147,8 @@ function edDraw() {
   SetActiveCalloutNumbers(ComputeCalloutNumbers(edNote.blocks, GetCalloutNumbering(edNote))); // "Theorem 1" …
   edFigures = figureNumbers(edNote);                                // "Fig: 3", and $\fig{tag}$ → "[Fig. 3]"
   setActiveFigureTags(edFigures.byTag);
+  edEquations = equationNumbers(edNote);                            // "(2)", "(2a)", and $\eq{tag}$ → "Eq. 2"
+  setActiveEquationTags(edEquations.byTag);
   edHolder.innerHTML = '';
   if (!edNote.blocks.length) {
     edBlocks = [{ id: makeBlockId(), type: 'text', content: '' }]; // waiting: not in the note yet
@@ -236,6 +239,25 @@ const edContext = {
     if (!edNote) return;
     edEnsureInNote(block);
     edNote.figureNumbering = style;
+    edRestructure(block, 'end');
+  },
+  // Equations: the block's numbers { label, lines } and the note's two styles { level1, level2 }
+  equationNumber(block) {
+    return edEquations.byBlock.get(block.id) || { label: '', lines: null };
+  },
+  equationStyles() {
+    return equationNumberStyles(edNote);
+  },
+  // after a \label{} was written: the tag list again (text drawn from now on links to it)
+  refreshEquationTags() {
+    if (!edNote) return;
+    edEquations = equationNumbers(edNote);
+    setActiveEquationTags(edEquations.byTag);
+  },
+  setEquationStyle(block, level, style) {
+    if (!edNote) return;
+    edEnsureInNote(block);
+    edNote.equationNumbering = { ...equationNumberStyles(edNote), [level]: style };
     edRestructure(block, 'end');
   },
   // Draw the whole note again (numbers changed), keeping this block selected
