@@ -72,6 +72,7 @@ TeXidian/
 └── src/                  ← all app code (modules)
     ├── main.js           ← start file: header + page, loading page, safety copy
     ├── loading_screen.js ← loading page: page icon with a feather pen writing + shimmering text
+    ├── Customization/customization_store.js ← Customization.json in memory: startCustomization(), getCustomization(key), setCustomization(key, value) (writes the linked file at once, keeps its other settings), getCustomizationData(), onCustomizationChange(fn)
     ├── Common/           ← small pieces used everywhere
     │   ├── icons.js        ← all icons (inline SVG)
     │   ├── dialog.js       ← pop-up box in the middle of the screen
@@ -133,8 +134,8 @@ TeXidian/
 | `index.html` | The page the browser opens. Holds no app code. | `src/main.js` |
 | `src/main.js` | Start file: look, loading page, notes inside the HTML, safety copy, header, page body. | `Theme/theme.js`, `loading_screen.js`, `Notes_Data/notes_state.js`, `Notes_Data/browser_backup.js`, `Standalone/embedded_data.js`, `Header/header.js`, `Navbar/navbar.js` |
 | `src/loading_screen.js` | `showLoadingScreen()` / `hideLoadingScreen()` (at least 1.5 s). | — |
-| `src/Common/icons.js` | `icon(name, size)` → SVG string. Names: save, sun, moon, folder, cloud, server, shield, copy, file, code, clipboard, sidebar, arrowLeft, eye, sigma, type, textSize, hash, help, external, layers, edit, grid, list, filter, chevronDown, search, graph, trash, book, bookmark, plus, upload, check, close. | — |
-| `src/Common/dialog.js` | `openDialog({ title, body, buttons, onOpen })`; `copyRow(text)` = code line with Copy button. Layer 200. | `icons.js` |
+| `src/Common/icons.js` | `icon(name, size)` → SVG string. Names: save, sun, moon, folder, cloud, server, shield, copy, file, code, clipboard, sidebar, arrowLeft, eye, sigma, type, textSize, hash, help, external, layers, edit, grid, list, filter, chevronDown, search, graph, trash, book, bookmark, plus, upload, check, close, image, heading, listNumbered. | — |
+| `src/Common/dialog.js` | `openDialog({ title, body, buttons, onOpen, onDismiss })`; `copyRow(text)` = code line with Copy button. Layer 200. | `icons.js` |
 | `src/Common/toast.js` | `showToast(message, kind, ms)`; one at a time. Layer 400. | — |
 | `src/Theme/theme.js` | Page styles, same colours as the old app. `applyTheme()`, `getTheme()`, `setTheme(t)`, `toggleTheme()`. | — |
 | `src/Header/header.js` | `createHeader()`: fixed bar, logo left; Connect · Save · theme right. Sets `--header-height`. Layer 70. | logo, connect_button, save_button, theme_toggle |
