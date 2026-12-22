@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-22
+- Callout symbols (owner): checked against the old app — the 13 types and their symbols in the callout are the same. The "Callout type ▾" menu showed a dot for every type; it now shows each type's own symbol in its colour (popup_menu items take `svg`).
 - Equation code right-click (owner): only Format code · \begin{aligned} … \end{aligned} · Cut · Copy · Paste (the wrap items are gone).
 - Table code right-click (a long hold on phones) now has only: Format code · Empty Markdown table · Empty LaTeX table · Select all · Cut · Copy · Paste (owner). The row / column / \hline helpers are gone; the equation's menu is unchanged.
 - Table column widths fixed (owner): the reader now reads the column list with nested braces (p{3cm} broke tables before), tabular* / tabularx, *{n}{…}, >{\hsize=…} shares. Widths: p{3cm} (mm, pt, px, %), p{0.3\linewidth} → 30 %, X columns share the width (by their \hsize shares). Widths are checked before use (anything else is ignored). 4 new examples in the ? box's Tables guide (13 in all, all drawn). Tested 1280 / 375.

@@ -28,7 +28,8 @@ const POPUP_CSS = `
     padding: 8px 10px; border: none; border-radius: 8px; background: none;
     color: inherit; font: inherit; text-align: left; cursor: pointer;
   }
-  .tx-menu-glyph { width: 18px; flex-shrink: 0; text-align: center; font-weight: 700; } /* an item's mark instead of an icon (glyph, glyphStyle) */
+  .tx-menu-glyph { width: 18px; flex-shrink: 0; text-align: center; font-weight: 700; } /* an item's mark instead of an icon (glyph, glyphStyle; or svg: our own drawing) */
+  .tx-menu-item .tx-menu-glyph svg { display: block; margin: 0 auto; color: inherit; opacity: 1; }
   .tx-menu-item:hover, .tx-menu-item:focus-visible { background: var(--card-hover); outline: none; }
   .tx-menu-item svg { flex-shrink: 0; color: var(--text-secondary); }
   .tx-menu-item.is-danger, .tx-menu-item.is-danger svg { color: #ef4444; }
@@ -75,7 +76,7 @@ export function openPopupMenu({ title = '', items = [], x = 0, y = 0, onPick, ke
     ? '<div class="tx-menu-sep"></div>'
     : (it && it.head) ? `<div class="tx-menu-head">${popupEscape(it.head)}</div>`
     : `<button type="button" role="menuitem" class="tx-menu-item${it.danger ? ' is-danger' : ''}${it.disabled ? ' is-disabled' : ''}"
-         data-key="${popupEscape(it.key)}"${it.disabled ? ' aria-disabled="true"' : ''}>${it.glyph != null ? `<span class="tx-menu-glyph"${it.glyphStyle ? ` style="${popupEscape(it.glyphStyle)}"` : ''}>${popupEscape(it.glyph)}</span>` : icon(it.iconName, 15)}<span>${popupEscape(it.label)}</span>${it.hint ? `<span class="tx-menu-hint">${popupEscape(it.hint)}</span>` : ''}</button>`).join('');
+         data-key="${popupEscape(it.key)}"${it.disabled ? ' aria-disabled="true"' : ''}>${it.svg ? `<span class="tx-menu-glyph"${it.glyphStyle ? ` style="${popupEscape(it.glyphStyle)}"` : ''}>${it.svg}</span>` : it.glyph != null ? `<span class="tx-menu-glyph"${it.glyphStyle ? ` style="${popupEscape(it.glyphStyle)}"` : ''}>${popupEscape(it.glyph)}</span>` : icon(it.iconName, 15)}<span>${popupEscape(it.label)}</span>${it.hint ? `<span class="tx-menu-hint">${popupEscape(it.hint)}</span>` : ''}</button>`).join('');
 
   menu.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-key]');

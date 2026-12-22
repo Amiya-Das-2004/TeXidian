@@ -114,7 +114,7 @@ export function renderCalloutBlock(block, ctx) {
     if (!types.some(t => t.name === env)) types.push(GetCalloutType(env)); // an unknown stored type stays choosable
     openPopupMenu({
       title: 'Callout type', x: r.left, y: r.bottom + 6, keepFocus: true,
-      items: types.map(t => ({ key: t.name, glyph: '●', glyphStyle: `color:${light ? t.light.accent : t.dark.accent}`, label: t.name, hint: t.name === env ? 'now' : '' })),
+      items: types.map(t => ({ key: t.name, svg: calloutIcon(t.icon, 15), glyphStyle: `color:${light ? t.light.accent : t.dark.accent}`, label: t.name, hint: t.name === env ? 'now' : '' })),
       onPick: (name) => { block.env = name; changed(); drawTools(); drawView(); },
     });
   });
