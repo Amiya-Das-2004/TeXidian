@@ -3,8 +3,8 @@
 //   Format code — tidies the LaTeX: \begin / \end, \hline-like rules and each row ("\\") on their own
 //     lines, the inside of environments indented by 2 spaces, the "&" columns lined up, extra spaces and
 //     empty lines removed. Markdown tables: the "|" columns lined up.
-//   Wrap the selection (equations) — \frac{…}{}, \sqrt{…}, \left( … \right), \text{…}, \mathbf{…},
-//     \begin{aligned} … \end{aligned}. With nothing selected, an empty one is put in at the cursor.
+// Equation code (owner, 2026-12-22) has only: Format code · \begin{aligned} … \end{aligned} (around the
+//   selection, or empty at the cursor) · Cut · Copy · Paste.
 // Table code (owner, 2026-12-22) has only: Format code · Empty Markdown table · Empty LaTeX table · Select all ·
 //   Cut · Copy · Paste (a long press opens it on a phone).
 // Changes go in through the browser's own typing (Ctrl+Z undoes them) and count as typing in the block.
@@ -109,12 +109,6 @@ export function formatLatexCode(code) {
 
 // ---------- the menu ----------
 
-const LATEX_WRAPS = [
-  ['frac', '\\frac{a}{b}', '\\frac{', '}{}'], ['sqrt', '\\sqrt{…}', '\\sqrt{', '}'],
-  ['left', '\\left( … \\right)', '\\left( ', ' \\right)'], ['text', '\\text{…}', '\\text{', '}'],
-  ['mathbf', '\\mathbf{…}', '\\mathbf{', '}'],
-];
-
 // Empty tables to start from (table code menu)
 const EMPTY_MARKDOWN_TABLE = '| Column 1 | Column 2 | Column 3 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |';
 const EMPTY_LATEX_TABLE = '\\begin{tabular}{|l|l|l|}\n  \\hline\n   &  &  \\\\\n  \\hline\n   &  &  \\\\\n  \\hline\n\\end{tabular}';
@@ -162,11 +156,12 @@ export function attachLatexMenu(ta, { kind = 'equation' } = {}) {
         { key: 'paste', glyph: '⎘', label: 'Paste' },
       ];
     } else {
-      items = [
+      items = [ // equation code (owner, 2026-12-22): only these
         { key: 'format', glyph: '⇥', label: 'Format code', hint: 'tidy' },
-        { head: 'Wrap the selection' },
-        ...LATEX_WRAPS.map(([k, label]) => ({ key: `wrap:${k}`, glyph: '∘', label })),
         { key: 'aligned', glyph: '∘', label: '\\begin{aligned} … \\end{aligned}' },
+        { key: 'cut', glyph: '✂', label: 'Cut' },
+        { key: 'copy', glyph: '⧉', label: 'Copy' },
+        { key: 'paste', glyph: '⎘', label: 'Paste' },
       ];
     }
     openPopupMenu({
@@ -182,13 +177,6 @@ export function attachLatexMenu(ta, { kind = 'equation' } = {}) {
         if (key === 'aligned') {
           latexReplace(ta, a, b, `\\begin{aligned}\n  ${sel}\n\\end{aligned}`, a + 18 + sel.length);
           return;
-        }
-        const wrap = LATEX_WRAPS.find(([k]) => `wrap:${k}` === key);
-        if (wrap) {
-          const [, , open, close] = wrap;
-          // the cursor ends inside: after the selection (or inside the empty braces); \frac: in the denominator
-          const at = a + open.length + sel.length + (wrap[0] === 'frac' && sel ? 2 : 0);
-          latexReplace(ta, a, b, `${open}${sel}${close}`, at);
         }
       },
     });
