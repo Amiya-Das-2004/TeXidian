@@ -11,15 +11,17 @@
 //   - keys while selected: Backspace / Delete = remove the block (Ctrl+Z brings it back),
 //     Enter = text block below, ↑ / ↓ = block above / below
 // Reading mode: just the picture, centred, and its caption.
-// A picture grid (several pictures in one block, old notes: gridOn + grid) is shown; editing the
-// grid comes in step 9d. Figure numbering (allowNumbering, tag) is kept for the numbering step.
+// "Grid" turns the block into a picture grid (several pictures as one figure; image_grid.js) and back.
+// Figure numbering (allowNumbering, tag) is kept for the numbering step.
 
 import { imageUrl, imageBytes } from '../../Image_Store/image_store.js';
 import { imagesFromFiles, imageFilesIn, chooseImageFiles } from '../../Image_Store/image_input.js';
 import { formatInline } from '../../Writing_Engine/inline_format.js';
 import { icon } from '../../../src/Common/icons.js';
+import { showToast } from '../../../src/Common/toast.js';
+import { IMAGE_GRID_CSS, normalizeImageGrid, drawImageGrid, drawGridTools, gridAction, gridChoose, gridPutPictures, gridDragLine, sizeImageGrid } from './image_grid.js';
 
-export const IMAGE_CSS = `
+export const IMAGE_CSS = IMAGE_GRID_CSS + `
   .blk-img { margin: 0.5em 0; font-family: var(--font-ui); }
   .blk-img-stage { outline: none; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .blk-img-frame { position: relative; max-width: 100%; border-radius: 10px; border: 1px solid transparent; padding: 4px; box-sizing: border-box; }
@@ -58,12 +60,6 @@ export const IMAGE_CSS = `
   .blk-img-capin:focus { border-color: var(--accent); }
   .blk-img-handle { position: absolute; top: 50%; right: -7px; width: 12px; height: 44px; margin-top: -22px; border-radius: 999px;
     background: var(--accent); border: 2px solid var(--surface); cursor: ew-resize; touch-action: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
-  /* picture grid (old notes; editing in step 9d) */
-  .blk-img-grid { display: grid; gap: 6px; width: 100%; }
-  .blk-img-cell { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: 7px; overflow: hidden; background: var(--surface); }
-  .blk-img-cell .blk-img-cellpic { flex: 1; min-height: 60px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  .blk-img-cell img { width: 100%; height: 100%; display: block; }
-  .blk-img-cell figcaption { padding: 2px 6px; text-align: center; font: 11px var(--font-ui); color: var(--text-secondary); }
 `;
 
 const IMAGE_MIN_WIDTH = 10;
@@ -94,36 +90,6 @@ function imgPicture(src, alt) {
   return img.outerHTML;
 }
 
-// The old app's grid: cols × rows cells (row-major), column / row size ratios, merged cells
-// (mw × mh, the covered ones marked `gone`), cell fit 'cover' | 'contain', sub-captions
-function imgGridHtml(grid) {
-  const cols = Math.max(1, Math.min(6, Number(grid.cols) || 2));
-  const rows = Math.max(1, Math.min(6, Number(grid.rows) || 2));
-  const ratio = (arr, n) => Array.from({ length: n }, (_, i) => {
-    const v = Number(Array.isArray(arr) ? arr[i] : 1);
-    return Number.isFinite(v) && v > 0 ? v : 1;
-  });
-  const fit = grid.fit === 'contain' ? 'contain' : 'cover';
-  const cells = Array.isArray(grid.cells) ? grid.cells : [];
-  let html = '';
-  for (let i = 0; i < cols * rows; i++) {
-    const cell = cells[i] || {};
-    if (cell.gone) continue;
-    const r = Math.floor(i / cols);
-    const c = i % cols;
-    const mw = Math.max(1, Math.min(cols - c, Number(cell.mw) || 1));
-    const mh = Math.max(1, Math.min(rows - r, Number(cell.mh) || 1));
-    const pct = Math.max(10, Math.min(100, Number(cell.fitPercent) || 100));
-    const url = cell.src ? imageUrl(cell.src) : '';
-    const pic = url ? `<img src="${url}" alt="" loading="lazy" draggable="false" style="object-fit:${fit};width:${pct}%;height:${pct}%">` : '';
-    const cap = cell.caption ? `<figcaption>${formatInline(String(cell.caption), 0)}</figcaption>` : '';
-    html += `<figure class="blk-img-cell" style="margin:0;grid-column:${c + 1} / span ${mw};grid-row:${r + 1} / span ${mh}"><div class="blk-img-cellpic">${pic}</div>${cap}</figure>`;
-  }
-  const colT = ratio(grid.colRatios, cols).map(v => `${v}fr`).join(' ');
-  const rowT = ratio(grid.rowRatios, rows).map(v => `minmax(80px, ${v}fr)`).join(' ');
-  return `<div class="blk-img-grid" style="grid-template-columns:${colT};grid-template-rows:${rowT}">${html}</div>`;
-}
-
 export function renderImageBlock(block, ctx) {
   const el = document.createElement('figure');
   el.className = 'blk-img';
@@ -138,6 +104,10 @@ export function renderImageBlock(block, ctx) {
   }
 
   const changed = () => { if (ctx) ctx.changed(block); };
+  const gridState = { chosen: new Set(), more: false }; // chosen grid cells (edit mode)
+  // the grid made tidy before a change (only then: just looking at an old grid changes nothing)
+  const gridLive = () => { block.grid = normalizeImageGrid(block.grid); return block.grid; };
+  const refocus = () => stage.focus({ preventScroll: true });
 
   function draw() {
     const src = imgSrc(block);
@@ -153,7 +123,8 @@ export function renderImageBlock(block, ctx) {
     const frame = document.createElement('div');
     frame.className = `blk-img-frame${block.hasBorder ? ' has-border' : ''}`;
     frame.style.width = `${imgWidth(block)}%`;
-    frame.innerHTML = isGrid ? imgGridHtml(block.grid) : imgPicture(src, block.caption);
+    if (isGrid) frame.appendChild(drawImageGrid(normalizeImageGrid(block.grid), { editable, state: gridState }));
+    else frame.innerHTML = imgPicture(src, block.caption);
     if (editable) {
       const handle = document.createElement('div');
       handle.className = 'blk-img-handle';
@@ -172,9 +143,11 @@ export function renderImageBlock(block, ctx) {
       <span class="blk-img-width" title="Width (% of the note)"><button type="button" data-do="narrower" aria-label="Narrower">−</button>
         <span>${imgWidth(block)} %</span><button type="button" data-do="wider" aria-label="Wider">+</button></span>
       <button type="button" class="blk-img-btn is-small${block.hasBorder ? ' is-on' : ''}" data-do="border">Border</button>
+      <button type="button" class="blk-img-btn is-small${isGrid ? ' is-on' : ''}" data-do="grid" title="Several pictures side by side in this block">${icon('grid', 13)} Grid</button>
       ${isGrid ? '' : `<button type="button" class="blk-img-btn is-small" data-do="upload">${icon('upload', 13)} Replace</button>
       <span class="blk-img-size">${imgSizeText(src)}</span>`}`;
     stage.appendChild(tools);
+    if (isGrid) stage.appendChild(drawGridTools(normalizeImageGrid(block.grid), gridState));
     const capIn = document.createElement('input');
     capIn.type = 'text';
     capIn.className = 'blk-img-capin';
@@ -191,10 +164,20 @@ export function renderImageBlock(block, ctx) {
     if (redraw) { draw(); stage.focus({ preventScroll: true }); }
   }
 
-  // new pictures from files: fill / replace this block (more than one: the others go in new blocks below)
-  async function takeFiles(files) {
+  // new pictures from files: fill / replace this block (more than one: the others go in new blocks below);
+  // a grid: they fill cell `cell` (or the chosen one) and then the empty cells
+  async function takeFiles(files, cell = -1) {
     const refs = await imagesFromFiles(files);
     if (!refs.length) return;
+    if (block.gridOn && block.grid) {
+      const start = cell >= 0 ? cell : (gridState.chosen.size === 1 ? [...gridState.chosen][0] : -1);
+      const left = gridPutPictures(gridLive(), refs, start);
+      if (left) showToast(`${left} picture${left > 1 ? 's' : ''} didn't fit — add a row or column first`, 'error');
+      changed();
+      draw();
+      refocus();
+      return;
+    }
     block.url = refs[0];
     delete block.content;
     changed();
@@ -221,10 +204,70 @@ export function renderImageBlock(block, ctx) {
       stage.focus({ preventScroll: true });
     } else if (what === 'narrower') setWidth(imgWidth(block) - 5);
     else if (what === 'wider') setWidth(imgWidth(block) + 5);
+    else if (what === 'grid') gridToggle();
   });
 
-  // caption typing
+  // Grid on: the picture goes into the first cell. Grid off: the first grid picture shows alone (the
+  // grid is kept, so turning it on again brings it back, like the old app)
+  function gridToggle() {
+    if (!block.gridOn) {
+      const grid = normalizeImageGrid(block.grid || { cols: 2, rows: 1 });
+      const src = imgSrc(block);
+      if (src && !grid.cells.some(c => c.src)) grid.cells[0].src = src;
+      block.grid = grid;
+      block.gridOn = true;
+    } else {
+      block.gridOn = false;
+      const first = (block.grid.cells || []).find(c => c && !c.gone && c.src);
+      if (!imgSrc(block) && first) block.url = first.src;
+    }
+    gridState.chosen.clear();
+    changed();
+    draw();
+    refocus();
+  }
+
+  // the grid's buttons and cells
+  stage.addEventListener('click', async (e) => {
+    if (!block.gridOn || !block.grid || e.target.closest('[data-do]') || e.target.closest('input')) return;
+    const tool = e.target.closest('[data-grid]');
+    const add = e.target.closest('[data-cell-add]');
+    const cell = e.target.closest('[data-cell]');
+    if (tool) {
+      e.preventDefault();
+      const result = gridAction(gridLive(), gridState, tool.dataset.grid);
+      if (result === 'upload') {
+        const files = await chooseImageFiles({ multiple: true });
+        if (files.length) takeFiles(files);
+        return;
+      }
+      if (result === true) changed();
+      if (result) { draw(); refocus(); }
+    } else if (add) {
+      e.preventDefault();
+      const i = Number(add.dataset.cellAdd);
+      gridState.chosen = new Set([i]);
+      const files = await chooseImageFiles({ multiple: true });
+      if (files.length) takeFiles(files, i);
+      else { draw(); refocus(); }
+    } else if (cell) {
+      gridChoose(gridState, Number(cell.dataset.cell), e.ctrlKey || e.metaKey || e.shiftKey);
+      draw();
+      refocus();
+    }
+  });
+
+  // caption typing (the block's caption, or a grid cell's)
   stage.addEventListener('input', (e) => {
+    if (e.target.dataset.cellCap !== undefined) {
+      const i = Number(e.target.dataset.cellCap);
+      const grid = gridLive();
+      grid.cells[i].caption = e.target.value;
+      const shown = e.target.parentElement.querySelector('figcaption');
+      if (shown) shown.innerHTML = e.target.value ? formatInline(e.target.value, 0) : '';
+      changed();
+      return;
+    }
     if (!e.target.classList.contains('blk-img-capin')) return;
     block.caption = e.target.value;
     stage.querySelector('.blk-img-cap').innerHTML = block.caption ? formatInline(block.caption, 0) : '';
@@ -233,7 +276,7 @@ export function renderImageBlock(block, ctx) {
 
   // keys while the picture (not the caption box) is selected
   stage.addEventListener('keydown', (e) => {
-    if (e.target.classList.contains('blk-img-capin')) {
+    if (e.target.tagName === 'INPUT') { // a caption box
       if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); stage.focus({ preventScroll: true }); }
       return;
     }
@@ -246,24 +289,41 @@ export function renderImageBlock(block, ctx) {
 
   // paste or drop a picture onto the block: fill / replace it
   stage.addEventListener('paste', (e) => {
-    if (e.target.classList.contains('blk-img-capin')) return;
+    if (e.target.tagName === 'INPUT') return; // pasting text into a caption box
     const files = imageFilesIn(e.clipboardData);
     if (!files.length) return;
     e.preventDefault();
     takeFiles(files);
   });
+  const dropCell = (e) => (block.gridOn ? e.target.closest('[data-cell]') : null);
+  const clearDrop = () => stage.querySelectorAll('.is-drop').forEach(n => n.classList.remove('is-drop'));
   stage.addEventListener('dragover', (e) => {
     if (![...(e.dataTransfer.types || [])].includes('Files')) return;
     e.preventDefault();
-    stage.classList.add('is-drop');
+    clearDrop();
+    (dropCell(e) || stage).classList.add('is-drop');
   });
-  stage.addEventListener('dragleave', () => stage.classList.remove('is-drop'));
+  stage.addEventListener('dragleave', clearDrop);
   stage.addEventListener('drop', (e) => {
-    stage.classList.remove('is-drop');
+    clearDrop();
     const files = imageFilesIn(e.dataTransfer);
     if (!files.length) return;
     e.preventDefault();
-    takeFiles(files);
+    const cell = dropCell(e);
+    takeFiles(files, cell ? Number(cell.dataset.cell) : -1);
+  });
+
+  // drag a line between grid columns / rows
+  stage.addEventListener('pointerdown', (e) => {
+    const line = e.target.closest('[data-div-col], [data-div-row]');
+    if (!line) return;
+    e.preventDefault();
+    const gridEl = line.parentElement;
+    const kind = line.dataset.divCol ? 'col' : 'row';
+    gridDragLine(gridLive(), gridEl, kind, Number(line.dataset.divCol || line.dataset.divRow), e, {
+      onMove: () => sizeImageGrid(gridEl, block.grid),
+      onEnd: () => changed(),
+    });
   });
 
   // drag the handle: the picture stays centred, so its width = 2 × (pointer − centre)
