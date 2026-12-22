@@ -1,7 +1,7 @@
 // code_editor.js — the writing area for code (equation TeX now; later code, tables, TikZ).
 // Like the old app's: a bar ("LATEX · 6 lines" + buttons), line numbers on the left, coloured code.
 // Owner's change: no drag-to-resize handle — the area grows as you type, until the space it is given
-// is full (the pinned block sets that), then it scrolls inside.
+// is full (its block sets a max height), then it scrolls inside.
 // It is a <textarea> (so typing is plain and reliable) with the coloured copy drawn exactly under it.
 // Tab puts in two spaces. Long lines scroll sideways.
 

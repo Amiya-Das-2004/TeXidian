@@ -1,18 +1,19 @@
 // equation_block.js — a displayed (centred) equation, drawn by the maths engine.
 // Stored as { type: 'equation', tex } (very old notes: `content`). Other old fields (label numbers,
 // alignment, border) are kept untouched; numbering comes in a later step (\label{} is hidden for now).
-// Editing (owner's design, step 8c), like the old app's but pinned:
-//   click the equation (or arrive with Ctrl+Enter / "$$" / the picker) → the block is FIXED just under
-//   the header and the note stops scrolling (Block_Frame/pinned_editor.js). Inside: the equation on top,
-//   the TeX below (Writing_Engine/code_editor.js: line numbers, LaTeX colours, grows until the space is
-//   full, then scrolls). "Pop out" moves the TeX into a panel docked at the right or bottom
-//   (Block_Frame/dock_panel.js) — the block then shows only the equation; "Reattach" brings it back. Editing ends ONLY with Ctrl+Enter (then the next block), Esc, or the ✓ button.
+// Editing (owner's design, 2026-12-22): in its own place in the note (no more pinning under the header),
+//   with the block's tool strip above it and the note kept from scrolling it off screen
+//   (Block_Frame/edit_focus.js). Click the equation (or arrive with Ctrl+Enter / "$$" / the picker):
+//   the equation on top, the TeX below (Writing_Engine/code_editor.js: line numbers, LaTeX colours, grows
+//   to half the screen, then scrolls). "Pop out" moves the TeX into a panel docked at the right or bottom
+//   (Block_Frame/dock_panel.js) — the block then shows only the equation; "Reattach" brings it back.
+//   Editing ends with Ctrl+Enter (then the next block), Esc, ✓, or a click elsewhere.
 //   Backspace in an empty equation removes it.
 
 import { renderMathKeep, rememberGoodMath } from '../../Writing_Engine/Math/math_engine.js';
 import { createCodeEditor } from '../../Writing_Engine/code_editor.js';
 import { highlightLatex, LATEX_HIGHLIGHT_CSS } from '../../Writing_Engine/Highlight/latex.js';
-import { pinBlockItem, unpinBlockItem, pinnedItem, refreshPinnedPlace } from '../Block_Frame/pinned_editor.js';
+import { refreshEditFocus } from '../Block_Frame/edit_focus.js';
 import { openDockPanel } from '../Block_Frame/dock_panel.js';
 
 export const EQUATION_CSS = `
@@ -31,6 +32,7 @@ export const EQUATION_CSS = `
   .blk-eq .cde { display: none; margin-top: 6px; }
   .blk-eq.is-editing .cde { display: flex; flex: 0 1 auto; }
   .blk-eq.is-editing .cde:focus-within { border-color: var(--accent); }
+  .blk-eq.is-editing .cde-body { max-height: 50vh; } /* longer TeX scrolls inside */
 ${LATEX_HIGHLIGHT_CSS}
 `;
 
@@ -65,7 +67,7 @@ export function renderEquationBlock(block, ctx) {
   el.classList.add('can-edit');
   let timer = null;
   let pop = null; // the docked pop-out panel, if any
-  const redraw = () => { clearTimeout(timer); timer = setTimeout(() => { eqDrawView(view, block); refreshPinnedPlace(); }, 120); };
+  const redraw = () => { clearTimeout(timer); timer = setTimeout(() => { eqDrawView(view, block); refreshEditFocus(); }, 120); };
   const store = (text) => {
     block.tex = text;
     if ('content' in block) delete block.content; // the old name; tex is used now
@@ -75,7 +77,7 @@ export function renderEquationBlock(block, ctx) {
 
   const editor = createCodeEditor({
     value: eqTex(block), label: 'LATEX', highlight: highlightLatex,
-    onInput: (text) => { store(text); refreshPinnedPlace(); },
+    onInput: (text) => { store(text); refreshEditFocus(); },
     onKeyDown: (e) => {
       const ta = editor.textarea;
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -124,15 +126,13 @@ export function renderEquationBlock(block, ctx) {
   // Start / end editing
   const start = () => {
     el.classList.add('is-editing');
-    const item = el.closest('.blk-item');
-    if (item && pinnedItem() !== item) pinBlockItem(item, { onCoverClick: () => ta.focus() });
     editor.refresh();
-    refreshPinnedPlace();
+    refreshEditFocus();
   };
   const finish = () => {
     el.classList.remove('is-editing'); // first, so the returning writing area doesn't take the cursor back
     if (pop) pop.close();
-    if (pinnedItem() === el.closest('.blk-item')) unpinBlockItem();
+    refreshEditFocus();
     eqDrawView(view, block);
   };
   el._finishEditing = finish;

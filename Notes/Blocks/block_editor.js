@@ -27,7 +27,7 @@ import { showToast } from '../../src/Common/toast.js';
 import { renderBlockList, isTypingBlock } from './block_list.js';
 import { headingRaw } from './Heading/heading_block.js';
 import { createBlockPicker } from './block_menu.js';
-import { unpinBlockItem } from './Block_Frame/pinned_editor.js';
+import { startEditFocus, refreshEditFocus } from './Block_Frame/edit_focus.js';
 import { startMathPreview } from '../Writing_Engine/Math/math_preview.js';
 import { imagesFromFiles } from '../Image_Store/image_input.js';
 
@@ -136,7 +136,6 @@ function edElementOf(block) {
 
 function edDraw() {
   if (!edHolder) return;
-  unpinBlockItem(); // a pinned (being edited) block is drawn again unpinned
   edHolder.innerHTML = '';
   if (!edNote.blocks.length) {
     edBlocks = [{ id: makeBlockId(), type: 'text', content: '' }]; // waiting: not in the note yet
@@ -145,6 +144,7 @@ function edDraw() {
   }
   edHolder.appendChild(renderBlockList(edBlocks, edContext));
   edHint();
+  refreshEditFocus();
 }
 
 // Put the cursor in a block: where = 'start' | 'end' | a raw-text position
@@ -417,7 +417,7 @@ const edContext = {
     if (act === 'done') { // ✓: stop editing this block
       edEndBurst();
       const box = edElementOf(block);
-      if (box && typeof box._finishEditing === 'function') box._finishEditing(); // e.g. an equation: unpin
+      if (box && typeof box._finishEditing === 'function') box._finishEditing(); // e.g. an equation: close its TeX
       if (document.activeElement && edHolder.contains(document.activeElement)) document.activeElement.blur();
       return;
     }
@@ -460,6 +460,7 @@ export function mountBlockEditor(holder, note, { editable }) {
   if (!Array.isArray(edNote.blocks)) edNote.blocks = [];
   edStable = JSON.stringify(edNote.blocks);
   startMathPreview(); // the maths preview strip above a block while typing in $…$
+  startEditFocus();   // the edited block's tool strip, kept on screen
   edDraw();
 }
 
@@ -472,7 +473,6 @@ export function setBlockEditorEditable(editable) {
 
 export function unmountBlockEditor() {
   flushBlockEditor();
-  unpinBlockItem();
   edHolder = null;
   edNote = null;
   edBlocks = [];

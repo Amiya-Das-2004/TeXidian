@@ -1,10 +1,12 @@
-// block_bar.js — the small floating bar of the block you are editing (owner's design, 2026-12-22).
-// It floats in the gap ABOVE the block (not on its text, so it never covers what you type) and shows
-// only while you are in that block (edit mode).
-//   Text and headings: B I U S and "^" (more formatting: highlight, code, $x$, bullet / numbered / task
-//   list; the extra row opens above the bar). They act on the text you are in and keep your selection.
-//   Every block: move up, move down, duplicate, delete, ✓ done.
-// Moved here from the bottom toolbar (floating_toolbar.js), which keeps only the note's own buttons.
+// block_bar.js — the tool strip of the block you are editing (owner's design, 2026-12-22).
+// One line (two on narrow screens), as wide as the block, floating just ABOVE it (nothing moves down for it). edit_focus.js
+// places it (it follows the block while scrolling and sticks to the top of the screen) and shows it
+// only on the block being edited. It goes away with ✓, Ctrl+Enter, Esc or a click elsewhere.
+//   Text and headings: B I U S · highlight, code, $x$, bullet / numbered / task list (they act on the
+//   text you are in and keep your selection). Every block: move up, move down, duplicate, delete, ✓.
+//   Equations get the strip too (only the block buttons); they are edited in their own place now (no pinning).
+//   On a laptop, pointing at the strip's empty middle makes it almost see-through, to read the line under it.
+// Too long for one line (phones): it wraps onto a second row (owner). (These buttons moved here from the bottom toolbar.)
 
 import { icon } from '../../../src/Common/icons.js';
 import { showToast } from '../../../src/Common/toast.js';
@@ -13,32 +15,29 @@ import { getSelectionOffsets, setCaret } from '../../Writing_Engine/caret.js';
 import { BULLET_MARKS, NUMBER_STYLES, numberLabel } from '../../Writing_Engine/inline_format.js';
 
 export const BLOCK_BAR_CSS = `
-  .blk-actions { position: absolute; right: 10px; bottom: calc(100% - 4px); z-index: 5; display: none;
-    flex-direction: column; align-items: flex-end; gap: 4px; }
-  .blk-list.is-editing .blk-item:focus-within > .blk-actions, .blk-item.is-pinned > .blk-actions { display: flex; } /* only while editing */
-  .blk-item.is-pinned > .blk-actions { bottom: auto; top: 4px; flex-direction: column-reverse; } /* pinned under the header: inside */
-  .blk-bar-row { display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; max-width: calc(100vw - 24px);
-    overflow-x: auto; scrollbar-width: none; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
-  .blk-bar-row::-webkit-scrollbar { display: none; }
-  .blk-bar-more[hidden] { display: none; }
-  .blk-act { height: 22px; min-width: 24px; padding: 0 4px; border: none; border-radius: 999px; background: none; color: var(--text-secondary);
+  .blk-actions { position: fixed; z-index: 64; display: none; box-sizing: border-box; }
+  .blk-list.is-editing .blk-item.is-active > .blk-actions { display: block; } /* only on the block being edited */
+  .blk-bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px 4px; border-radius: 10px; width: 100%; box-sizing: border-box;
+    border: 1px solid var(--accent); background: var(--surface); /* too long for one line: a second row (owner) */
+    box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.45); transition: opacity 0.15s; }
+  @media (hover: hover) { .blk-bar-row:hover:not(:has(button:hover)) { opacity: 0.18; } } /* peek at the line under it */
+  .blk-bar-fill { flex: 1 0 6px; align-self: stretch; }
+  .blk-act { height: 24px; min-width: 26px; padding: 0 5px; border: none; border-radius: 7px; background: none; color: var(--text-secondary);
     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
-  .blk-act:hover, .blk-act.is-on { background: var(--card-hover); color: var(--text); }
+  .blk-act:hover { background: var(--card-hover); color: var(--text); }
   .blk-act.is-up svg { transform: rotate(180deg); }
-  .blk-act.is-more svg { transform: rotate(180deg); }     /* points up: the extra row opens above */
-  .blk-act.is-more.is-on svg { transform: none; }
   .blk-act.is-danger:hover { color: #ef4444; }
-  .blk-act.is-done { color: #fff; background: #16a34a; margin-left: 2px; width: 24px; }
+  .blk-act.is-done { color: #fff; background: #16a34a; margin-left: 2px; }
   .blk-act.is-done:hover { background: #22c55e; color: #fff; }
-  .blk-act.fmt { font: 800 12.5px var(--font-note); color: var(--text); }
+  .blk-act.fmt { font: 800 13px var(--font-note); color: var(--text); }
   .blk-act.fmt[data-fmt="italic"] { font-style: italic; }
   .blk-act.fmt[data-fmt="underline"] { text-decoration: underline; }
   .blk-act.fmt[data-fmt="strike"] { text-decoration: line-through; }
-  .blk-act.txt { padding: 0 8px; font: 700 11px var(--font-ui); color: var(--text); white-space: nowrap; }
+  .blk-act.txt { padding: 0 7px; font: 700 11px var(--font-ui); color: var(--text); white-space: nowrap; }
   .blk-bar-sep { width: 1px; height: 16px; margin: 0 3px; flex-shrink: 0; background: var(--border); }
 `;
 
-// The formatting buttons: B I U S in the bar, the rest in the extra row
+// The formatting buttons: B I U S, then the rest
 const BAR_FORMATS = [['bold', 'B', 'Bold (Ctrl+B)'], ['italic', 'I', 'Italic (Ctrl+I)'], ['underline', 'U', 'Underline (Ctrl+U)'], ['strike', 'S', 'Strike-through (Ctrl+Shift+X)']];
 const BAR_MORE = [
   ['highlight', '==H==', 'Highlight (Ctrl+Shift+H)'], ['code', '</>', 'Code'], ['maths', '$x$', 'Inline maths'],
@@ -82,31 +81,26 @@ function barListTypes(kind, btn) {
   });
 }
 
-// The bar for one block. ctx.blockAction(block, 'up' | 'down' | 'duplicate' | 'delete' | 'done')
+// The strip for one block. ctx.blockAction(block, 'up' | 'down' | 'duplicate' | 'delete' | 'done')
 export function makeBlockBar(block, ctx) {
   const typing = !block.type || block.type === 'text' || block.type === 'heading';
   const bar = document.createElement('div');
   bar.className = 'blk-actions';
   bar.contentEditable = 'false';
+  bar.setAttribute('role', 'toolbar');
   const btn = (attr, value, title, cls, inner) => `<button type="button" class="blk-act ${cls}" ${attr}="${value}" title="${barEscape(title)}" aria-label="${barEscape(title)}">${inner}</button>`;
-  const more = typing ? `<div class="blk-bar-row blk-bar-more" hidden>${BAR_MORE.map(([k, label, title]) => btn('data-fmt', k, title, 'txt', barEscape(label))).join('')}</div>` : '';
-  const formats = typing ? `${BAR_FORMATS.map(([k, label, title]) => btn('data-fmt', k, title, 'fmt', label)).join('')}
-    ${btn('data-more', '1', 'More formatting', 'is-more', icon('chevronDown', 13))}<span class="blk-bar-sep" aria-hidden="true"></span>` : '';
+  const sep = '<span class="blk-bar-sep" aria-hidden="true"></span>';
+  const formats = typing ? `${BAR_FORMATS.map(([k, label, title]) => btn('data-fmt', k, title, 'fmt', label)).join('')}${sep}
+    ${BAR_MORE.map(([k, label, title]) => btn('data-fmt', k, title, 'txt', barEscape(label))).join('')}` : '';
   const actions = BAR_ACTIONS.map(([act, ic, title, cls]) => btn('data-act', act, title, cls, icon(ic, 13))).join('');
-  bar.innerHTML = `${more}<div class="blk-bar-row">${formats}${actions}</div>`;
+  bar.innerHTML = `<div class="blk-bar-row">${formats}<span class="blk-bar-fill"></span>${actions}</div>`;
   bar.addEventListener('mousedown', e => e.preventDefault()); // keep the cursor where it is
   bar.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     e.stopPropagation();
-    if (b.dataset.act) { ctx.blockAction(block, b.dataset.act); return; }
-    if (b.dataset.more) {
-      const row = bar.querySelector('.blk-bar-more');
-      row.hidden = !row.hidden;
-      b.classList.toggle('is-on', !row.hidden);
-      return;
-    }
-    if (b.dataset.fmt === 'bullet' || b.dataset.fmt === 'number') barListTypes(b.dataset.fmt, b);
+    if (b.dataset.act) ctx.blockAction(block, b.dataset.act);
+    else if (b.dataset.fmt === 'bullet' || b.dataset.fmt === 'number') barListTypes(b.dataset.fmt, b);
     else if (b.dataset.fmt) barFormat(b.dataset.fmt);
   });
   return bar;

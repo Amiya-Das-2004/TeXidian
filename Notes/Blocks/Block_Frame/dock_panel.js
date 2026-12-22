@@ -44,7 +44,7 @@ function dockpPlace() {
   const vv = window.visualViewport;
   const hidden = vv ? Math.max(0, window.innerHeight - (vv.offsetTop + vv.height)) : 0;
   dockPanel.style.bottom = side === 'bottom' && hidden > 40 ? `${hidden}px` : '';
-  window.dispatchEvent(new Event('texidian-dock-panel')); // the pinned block makes room
+  window.dispatchEvent(new Event('texidian-dock-panel')); // the edited block's strip is placed again
 }
 
 export function dockPanelBox() {
