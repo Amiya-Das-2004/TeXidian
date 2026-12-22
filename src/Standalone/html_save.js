@@ -10,6 +10,7 @@ import { readEmbedded } from './embedded_data.js';
 import { buildStandaloneHtml } from './build_standalone.js';
 import { getBookmarksData, markBookmarksSaved } from '../../Bookmark/bookmarks_storage.js';
 import { imagesForSave } from '../../Notes/Image_Store/image_store.js';
+import { getCustomizationData } from '../Customization/customization_store.js';
 
 const HTML_DB_NAME = 'texidian-html-file';
 const HTML_DB_STORE = 'handles';
@@ -87,9 +88,9 @@ export async function saveHtmlFile() {
   const html = await buildStandaloneHtml({
     notes: { ...NotesState, vaultMeta: { ...NotesState.vaultMeta, lastSaved: savedAt }, assets: imagesForSave() },
     bookmarks: getBookmarksData(),
-    // not built yet: keep whatever this HTML already holds
+    // the library is not built yet: keep whatever this HTML already holds
     library: readEmbedded('library'),
-    customization: readEmbedded('customization'),
+    customization: getCustomizationData(),
   });
 
   let name = htmlSuggestedName();

@@ -10,6 +10,7 @@ import './Notes_Data/notes_state.js';              // the open notes (window.Not
 import '../Notes/Image_Store/image_store.js';          // pictures: stored once each in the notes file (must load before notes are opened)
 import { startBrowserBackup } from './Notes_Data/browser_backup.js';
 import { loadEmbeddedNotes } from './Standalone/embedded_data.js';
+import { startCustomization } from './Customization/customization_store.js';
 import { createHeader } from './Header/header.js';
 import { createNavbar } from './Navbar/navbar.js';
 import { createNotesArea } from './Notes_Card/notes_cards.js';
@@ -19,6 +20,7 @@ function startApp() {
   applyTheme();         // colours, fonts, light/dark
   showLoadingScreen();  // feather pen page while the app starts
   loadEmbeddedNotes();  // a saved TeXidian.html: open the notes stored inside it
+  startCustomization(); // Customization.json (or what the HTML holds): code colours, later styles …
   startBrowserBackup(); // keep a safety copy of unsaved work
 
   const root = document.getElementById('root');

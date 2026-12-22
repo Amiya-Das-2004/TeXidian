@@ -6,7 +6,8 @@
 // - Editing: click the code (or arrive with Ctrl+Enter / the picker / ``` + Enter in text / a paste of
 //   ```code```): the shared code editor (line numbers, colours, Tab = 2 spaces, grows, then scrolls),
 //   and the title can be typed in the header. The block's strip (a row inside the block) has its
-//   number, a language button ("Python ▾") and the block buttons.
+//   number, a language button ("Python ▾": built-in languages, your own highlighters, and "Custom…" to
+//   make or change one — code_custom_dialog.js, saved in Customization.json) and the block buttons.
 // - Ends with Esc, Ctrl+Enter (→ next block), ✓ or a click elsewhere. Backspace in empty code removes it.
 
 import { createCodeEditor } from '../../Writing_Engine/code_editor.js';
@@ -15,6 +16,8 @@ import { refreshEditFocus } from '../Block_Frame/edit_focus.js';
 import { openPopupMenu } from '../../../src/Common/popup_menu.js';
 import { showToast } from '../../../src/Common/toast.js';
 import { icon } from '../../../src/Common/icons.js';
+import { codeCustomList, openCodeCustomDialog } from './code_custom_dialog.js';
+import { onCustomizationChange } from '../../../src/Customization/customization_store.js';
 
 export const CODE_BLOCK_CSS = `
   .blk-code { margin: 0.6em 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
@@ -57,9 +60,9 @@ function codeEscapeAttr(text) {
   return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
-// The custom highlighters (step 10b fills this from Customization.json)
+// The custom highlighters (Customization.json, code_custom_dialog.js)
 function codeCustoms() {
-  return [];
+  return codeCustomList();
 }
 
 export function renderCodeBlock(block, ctx) {
@@ -94,6 +97,13 @@ export function renderCodeBlock(block, ctx) {
 
   drawHead();
   drawView();
+  // a highlighter changed (made, changed or deleted in the Custom box): colour again
+  const stopListening = onCustomizationChange(() => {
+    if (!el.isConnected) { stopListening(); return; }
+    drawHead();
+    if (!el.classList.contains('is-editing')) drawView();
+    if (el._afterCustom) el._afterCustom();
+  });
 
   head.addEventListener('click', async (e) => {
     if (!e.target.closest('.blk-code-copy')) return;
@@ -135,8 +145,16 @@ export function renderCodeBlock(block, ctx) {
     const now = info().key;
     openPopupMenu({
       title: 'Language', x: r.left, y: r.bottom + 6, keepFocus: true,
-      items: [...CODE_LANGUAGES, ...codeCustoms().map(c => [c.key, c.name])].map(([k, label]) => ({ key: k, iconName: 'code', label, hint: k === now ? 'now' : '' })),
+      items: [...[...CODE_LANGUAGES, ...codeCustoms().map(c => [c.key, c.name])].map(([k, label]) => ({ key: k, iconName: 'code', label, hint: k === now ? 'now' : '' })),
+        'sep', { key: '__custom', iconName: 'edit', label: info().custom ? `Change "${info().label}"…` : 'Custom…', hint: 'own colours' }],
       onPick: (key) => {
+        if (key === '__custom') {
+          openCodeCustomDialog({
+            editKey: info().custom ? info().key : '', base: info().base,
+            onSaved: (saved) => { if (saved) { block.language = saved; ctx.changed(block); } el._afterCustom(); },
+          });
+          return;
+        }
         block.language = key;
         ctx.changed(block);
         drawLangBtn();
@@ -148,6 +166,7 @@ export function renderCodeBlock(block, ctx) {
     });
   });
   el._barTools = langBtn;
+  el._afterCustom = () => { drawLangBtn(); drawHead(); drawView(); el.querySelector('.cde-lang').textContent = info().label.toUpperCase(); editor.refresh(); };
 
   // start / end editing (like the equation)
   const start = () => { el.classList.add('is-editing'); editor.refresh(); refreshEditFocus(); };
