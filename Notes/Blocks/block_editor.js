@@ -166,7 +166,8 @@ function edFocus(block, where) {
   el.focus({ preventScroll: true });
   const raw = block.type === 'heading' ? headingRaw(block)
     : block.type === 'equation' ? String(block.tex != null ? block.tex : (block.content || ''))
-      : block.type === 'code' ? String(block.code != null ? block.code : (block.content || '')) : String(block.content || '');
+      : block.type === 'code' ? String(block.code != null ? block.code : (block.content || ''))
+        : (block.type === 'table' || block.type === 'tables') ? String(block.content != null ? block.content : (block.table || '')) : String(block.content || '');
   const markLen = block.type === 'heading' ? headingRaw({ ...block, title: '' }).length : 0;
   const pos = where === 'end' ? raw.length : (where === 'start' ? markLen : Math.min(where, raw.length));
   setCaret(el, pos);
@@ -285,7 +286,7 @@ const edContext = {
       if (lines.length) block.content = lines.join('\n');
       else edNote.blocks.splice(edNote.blocks.indexOf(block), 1);
       edRestructure(prev, at);
-    } else if (prev.type === 'equation' || prev.type === 'code') {
+    } else if (prev.type === 'equation' || prev.type === 'code' || prev.type === 'table' || prev.type === 'tables') {
       // after an equation: an empty text block goes away; otherwise just go into the equation
       if (!block.content && edNote.blocks.includes(block)) {
         edNote.blocks.splice(edNote.blocks.indexOf(block), 1);
@@ -384,6 +385,7 @@ const edContext = {
     const made = pieces.map((p) => (p.type === 'heading' ? { id: makeBlockId(), type: 'heading', level: `h${p.level}`, title: p.title }
       : p.type === 'equation' ? { id: makeBlockId(), type: 'equation', tex: p.tex }
       : p.type === 'code' ? { id: makeBlockId(), type: 'code', title: 'Code', language: p.language, code: p.code }
+      : p.type === 'table' ? { id: makeBlockId(), type: 'table', content: p.content, hasBorder: false }
         : { id: makeBlockId(), type: 'text', content: p.content }));
     const out = [];
     if (made[0].type === 'text') made[0].content = before + made[0].content;

@@ -5,7 +5,8 @@
 //   equations: $$…$$ (one or more lines), \[…\], \begin{equation|align|gather|multline|eqnarray|…}…\end{…}
 //              (align → aligned, gather → gathered … so KaTeX can draw them; \label{} is kept)
 //   in the text: \begin{itemize|enumerate} \item → "- " / "1. " lines; \( x \) → $x$
-//   ``` code ``` (```python … ```) → a code block, its language from the fence; | tables | stay text until the table block exists
+//   ``` code ``` (```python … ```) → a code block, its language from the fence;
+//   Markdown tables (| a | b | then | --- |) and \begin{table|tabular}…\end{…} → a table block
 // If nothing special is found, one text piece comes back (a normal paste).
 
 const PASTE_ENV_MAP = {
@@ -67,6 +68,25 @@ export function splitPastedText(raw) {
       while (j < lines.length && !lines[j].trim().startsWith('```')) j++;
       flushText();
       pieces.push({ type: 'code', language: t.slice(3).trim().split(/\s+/)[0] || 'plain', code: lines.slice(i + 1, j).join('\n') });
+      i = j;
+      continue;
+    }
+    // a Markdown table: a "| … |" line with a "| --- |" line under it, and the "|" lines that follow
+    if (t.startsWith('|') && i + 1 < lines.length && /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(lines[i + 1].trim())) {
+      let j = i;
+      while (j < lines.length && lines[j].trim().startsWith('|')) j++;
+      flushText();
+      pieces.push({ type: 'table', content: lines.slice(i, j).map(l => l.trim()).join('\n') });
+      i = j - 1;
+      continue;
+    }
+    // a LaTeX table: \begin{table} … \end{table} or \begin{tabular} … \end{tabular}
+    if ((m = /^\\begin\{(table\*?|tabular\*?|tabularx)\}/.exec(t))) {
+      const endRe = new RegExp(`\\\\end\\{${m[1].replace('*', '\\*')}\\}`);
+      let j = i;
+      while (j < lines.length && !endRe.test(lines[j])) j++;
+      flushText();
+      pieces.push({ type: 'table', content: lines.slice(i, Math.min(j + 1, lines.length)).join('\n') });
       i = j;
       continue;
     }

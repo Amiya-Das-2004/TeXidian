@@ -34,7 +34,7 @@ This folder is the project's memory. Claude Code loads this file automatically.
 **Built:** everything up to plan.md Phase 4 step 8 (note page, side panel, floating toolbar, blocks:
 text / heading / equation, formatting + KaTeX maths engines, block look, undo/redo, pinned equation
 editor with docked pop-out, paste splitting). Details: progress.md (newest first).
-**Next:** the table block (plan.md step 10), then callout, columns, TikZ, 3D. Linked notes are done. Ask the owner before starting.
+**Next:** the callout block (plan.md step 10), then columns, TikZ, 3D. Table block is done. Ask the owner before starting.
 
 **Owner's working rules (short):** see `rules.md`. Go slowly, explain in plain words, wait for OK.
 Keep chat replies short; details go in this folder. **Commit after each step and push to `main`

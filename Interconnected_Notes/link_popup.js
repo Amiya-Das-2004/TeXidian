@@ -24,7 +24,7 @@ const WIKI_POPUP_CSS = `
   .wiki-pop-pulse { outline: 2px solid #38bdf8; outline-offset: 4px; border-radius: 6px; transition: outline-color 0.3s; }
   .wiki-pop-error { font: 11px var(--font-code); color: #f87171; padding: 8px; }
 `;
-function escapeHtml(text) {
+function wikiEscapeHtml(text) {
   return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
@@ -77,7 +77,7 @@ function renderWikiNoteBody(body, note, blockRef) {
       if (n) el.setAttribute('data-block-index', String(n));
     });
   } catch (err) {
-    body.innerHTML = `<div class="wiki-pop-error">[note could not be drawn: ${escapeHtml(err.message)}]</div>`;
+    body.innerHTML = `<div class="wiki-pop-error">[note could not be drawn: ${wikiEscapeHtml(err.message)}]</div>`;
   }
 
   // Scroll to the referenced block (id or 1-based index) + pulse ring

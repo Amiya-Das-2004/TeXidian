@@ -43,6 +43,10 @@ TeXidian/
 │   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); edit mode: .blk-item boxes + .blk-gap "+ Add block"; later kinds = dashed label
 │   │   ├── block_menu.js    ← BLOCK_KINDS, createBlockPicker({title, onPick, onClose}) — the in-place picker row ("+" gaps and "//")
 │   │   ├── Equation/equation_block.js ← renderEquationBlock(block, ctx): drawn equation; click → pinned editor (equation on top, TeX below), Pop out
+│   │   ├── Table/table_block.js     ← renderTableBlock(block, ctx), TABLE_CSS, renderTableHtml(code): table drawn from LaTeX / Markdown; editing in the code editor; strip: Border, Templates, Save as template
+│   │   ├── Table/table_parser.js    ← old app's Table_Parser.js: parseLatexTabular(), parseMarkdownTable(), splitRowCells() …
+│   │   ├── Table/table_templates.js ← old app's Table_Templates.js: built-in + own templates (NotesState.tableTemplates)
+│   │   ├── Table/table_templates_box.js ← openTableTemplates({onInsert, preview, onCancel}), openSaveTableTemplate(code) (old logic, new look)
 │   │   ├── Code/code_custom_dialog.js ← openCodeCustomDialog(), codeCustomList(): own highlighters (built-in base + words with colours) in Customization.json `codeHighlighters`
 │   │   ├── Code/code_block.js       ← renderCodeBlock(block, ctx), CODE_BLOCK_CSS: code card (title, language, Copy; line numbers + colours); editing in the shared code editor; language button in the strip
 │   │   ├── Image/image_block.js     ← renderImageBlock(block, ctx), IMAGE_CSS: picture block — empty drop zone (Upload / paste / drop), width (handle, − +), Border, Grid on/off, Replace, caption

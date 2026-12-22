@@ -154,6 +154,7 @@ Order (engines placed by the owner, 2026-12-20):
           Bash, LaTeX = built-in, offline) and a "Custom…" button to make a highlighter (a built-in one +
           extra words with colours), saved in Customization.json.
         - The old app used highlight.js from the internet; ours is built in, so it works offline.
+      [x] 10c. Table block (done 2026-12-22, old app's code: parser, templates)
       [x] 10b. Custom highlighters: "Custom…" in the language menu; a small store for Customization.json (done 2026-12-22).
       Where settings live (owner OK'd 2026-12-22): Customization.json = things for the app and every
       notes file (code highlighters + colours, callout styles, fonts, toolbar); Notes.json = things that
