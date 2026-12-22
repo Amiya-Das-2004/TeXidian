@@ -150,7 +150,8 @@ export function getNoteRawDescription(note, { forPreview = false } = {}) {
   return '';
 }
 
-// Extracts unique list of available folder/group names from state and notes
+// Extracts unique list of available folder/group names from state and notes (a note with no folder
+// counts as "General", since the cards show it there)
 export function getAvailableFolders(state) {
   const folders = (state && Array.isArray(state.folders)) ? [...state.folders] : [];
   const notes = (state && Array.isArray(state.notes)) ? state.notes : [];
@@ -160,8 +161,6 @@ export function getAvailableFolders(state) {
       folders.push(folder);
     }
   });
-  if (!folders.includes('General')) {
-    folders.unshift('General');
-  }
+  // (no "General" added when there are no folders: no folders → no suggestions; owner, 2026-12-22)
   return Array.from(new Set(folders.filter(Boolean)));
 }

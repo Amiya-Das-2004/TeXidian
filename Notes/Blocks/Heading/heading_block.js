@@ -196,7 +196,7 @@ export function renderHeadingBlock(block, ctx) {
     const r = btn.getBoundingClientRect();
     openPopupMenu({
       title: 'Heading level', x: r.left, y: r.bottom + 4,
-      items: [1, 2, 3, 4, 5, 6].map(n => ({ key: String(n), iconName: 'hash', label: `Heading ${n}`, hint: n === level ? 'now' : '' })),
+      items: [1, 2, 3, 4, 5, 6].map(n => ({ key: String(n), iconName: 'heading', label: `Heading ${n}`, hint: n === level ? 'now' : '' })),
       onPick: key => ctx.setHeadingLevel(block, Number(key)),
     });
   });

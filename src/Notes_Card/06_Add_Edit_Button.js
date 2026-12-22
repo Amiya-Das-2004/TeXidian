@@ -424,6 +424,7 @@ function renderFolderComboDropdown(filterText = '') {
   const filtered = q ? allFolders.filter(f => f.toLowerCase().includes(q)) : allFolders;
 
   dropdown.innerHTML = '';
+  if (filtered.length === 0 && !q) { dropdown.classList.add('hidden'); return; } // no folders yet: no suggestions (owner)
   if (filtered.length === 0) {
     const emptyEl = document.createElement('div');
     emptyEl.className = 'notes-folder-dropdown-item';
@@ -736,7 +737,7 @@ export function InitNoteModal(onUpdate) {
     if (e.target.closest('#notes-modal-folder-input')) {
       if (folderInput) {
         renderFolderComboDropdown(folderInput.value);
-        if (folderDropdown) folderDropdown.classList.remove('hidden');
+        if (folderDropdown && folderDropdown.children.length) folderDropdown.classList.remove('hidden');
       }
       return;
     }
@@ -783,7 +784,7 @@ export function InitNoteModal(onUpdate) {
     if (e.target.id === 'notes-modal-folder-input') {
       renderFolderComboDropdown(e.target.value);
       const dd = document.getElementById('notes-modal-folder-dropdown');
-      if (dd) dd.classList.remove('hidden');
+      if (dd && dd.children.length) dd.classList.remove('hidden');
       return;
     }
     const row = e.target.closest('.note-prop-edit-row');

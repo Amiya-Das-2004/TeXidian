@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-22
+- Owner's fixes: (1) new-note box: with no folders yet the folder box suggests nothing (no auto "General"; `getAvailableFolders` in 02_Utils.js, dropdown in 06_Add_Edit_Button.js stays hidden when empty). (2) Heading icon is now a capital "H" (new `heading` icon in icons.js) in the block picker and the heading level menu ("#" kept for Numbering). Tested.
 - Step 8e part 1 — maths preview strip (`Notes/Writing_Engine/Math/math_preview.js`, started from block_editor.js): while the cursor is inside $…$ in a text block or heading (editing mode), a small strip floats just above the block and shows the drawn maths as you type; it goes away when the cursor leaves the maths (Enter jumps out, click elsewhere). No room above the block (header) → above the cursor's line, else below it. A mistake: the last good drawing stays faded with the amber "⚠ LaTeX incomplete" line (KaTeX's message). Empty "$|$" shows "Type maths…". Tested 1280 / 768 / 375 px, both themes, heading + text, one-file build OK.
 
 ## 2026-12-21

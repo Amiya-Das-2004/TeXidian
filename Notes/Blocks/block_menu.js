@@ -8,7 +8,7 @@ import { icon } from '../../src/Common/icons.js';
 
 // key, label, icon, and how to make a new one (no make = comes in a later step)
 export const BLOCK_KINDS = [
-  { key: 'heading', label: 'Heading', iconName: 'hash', make: () => ({ type: 'heading', level: 'h1', title: '' }) },
+  { key: 'heading', label: 'Heading', iconName: 'heading', make: () => ({ type: 'heading', level: 'h1', title: '' }) },
   { key: 'text', label: 'Text', iconName: 'type', make: () => ({ type: 'text', content: '' }) },
   { key: 'equation', label: 'Equation', iconName: 'sigma', make: () => ({ type: 'equation', tex: '' }) },
   { key: 'code', label: 'Code', iconName: 'code' },
