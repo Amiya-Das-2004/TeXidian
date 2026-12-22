@@ -5,8 +5,9 @@
 //   with the block's tool strip above it and the note kept from scrolling it off screen
 //   (Block_Frame/edit_focus.js). Click the equation (or arrive with Ctrl+Enter / "$$" / the picker):
 //   the equation on top, the TeX below (Writing_Engine/code_editor.js: line numbers, LaTeX colours, grows
-//   to half the screen, then scrolls). "Pop out" moves the TeX into a panel docked at the right or bottom
-//   (Block_Frame/dock_panel.js) — the block then shows only the equation; "Reattach" brings it back.
+//   to half the screen, then scrolls). "Pop out" moves the TeX into a panel (Block_Frame/dock_panel.js) that
+//   floats or is attached on the left / right / bottom (the note makes room) — the block then shows only
+//   the equation; "Reattach" brings it back.
 //   Editing ends with Ctrl+Enter (then the next block), Esc, ✓, or a click elsewhere.
 //   Backspace in an empty equation removes it.
 
@@ -103,12 +104,13 @@ export function renderEquationBlock(block, ctx) {
   const popBtn = document.createElement('button');
   popBtn.type = 'button';
   popBtn.textContent = 'Pop out';
-  popBtn.title = 'Write in a panel docked at the right or bottom (the block shows only the equation)';
+  popBtn.title = 'Write in a panel: floating, or attached on the left / right / bottom (the block shows only the equation)';
   popBtn.addEventListener('mousedown', e => e.preventDefault());
   popBtn.addEventListener('click', () => {
     if (pop) { pop.close(); return; }
     pop = openDockPanel({
-      title: 'Equation (TeX)', content: editor.el,
+      title: 'Equation (TeX)', content: editor.el, kind: 'equation', defaultSide: 'bottom',
+      buttons: [{ label: 'Reattach', title: 'Put the TeX back into the block', onClick: done => done() }],
       onClose: () => {
         pop = null;
         popBtn.style.display = '';

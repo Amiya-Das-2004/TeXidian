@@ -20,12 +20,14 @@ let focusQueued = false;
 // The visible part of the note: under the header, above the bottom toolbar and a phone keyboard
 function focusVisibleArea() {
   const page = document.querySelector('.note-page');
-  const top = page ? Math.max(0, page.getBoundingClientRect().top) : 0;
+  const pageBox = page ? page.getBoundingClientRect() : null;
+  const top = pageBox ? Math.max(0, pageBox.top) : 0;
   const vv = window.visualViewport;
   let bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
   const dock = document.querySelector('.note-dock');
   const box = dock ? dock.getBoundingClientRect() : null;
   if (box && box.height > 0) bottom = Math.min(bottom, box.top - 6);
+  if (pageBox && pageBox.height > 0) bottom = Math.min(bottom, pageBox.bottom); // a panel attached at the bottom
   return { page, top, bottom };
 }
 

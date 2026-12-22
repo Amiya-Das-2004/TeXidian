@@ -39,7 +39,7 @@ TeXidian/
 │   │   ├── Block_Frame/
 │   │   │   ├── block_bar.js     ← makeBlockBar(block, ctx, number, {inside, extra}), BLOCK_BAR_CSS: the edited block's tool strip — block number, ↑ ↓ duplicate delete ✓; text: B I U S, highlight, code, $x$, lists, task (floats above); heading: numbering on/off, style, level (row inside); equation / picture: row inside (picture's tools in it)
 │   │   │   ├── edit_focus.js    ← startEditFocus(), refreshEditFocus(): marks the edited block .is-active, places its strip (follows scrolling, sticks to the top), keeps the block from scrolling off screen
-│   │   │   └── dock_panel.js    ← openDockPanel({title, content, onClose}): "Pop out" panel docked right / bottom; dockPanelBox()
+│   │   │   └── dock_panel.js    ← openDockPanel({title, content, kind, defaultSide, buttons, onClose}): a panel that floats or is attached left / right / bottom (the note makes room; resize by its divider; remembered per kind); used by the equation's Pop out and the [[link]] reader; dockPanelBox()
 │   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); edit mode: .blk-item boxes + .blk-gap "+ Add block"; later kinds = dashed label
 │   │   ├── block_menu.js    ← BLOCK_KINDS, createBlockPicker({title, onPick, onClose}) — the in-place picker row ("+" gaps and "//")
 │   │   ├── Equation/equation_block.js ← renderEquationBlock(block, ctx): drawn equation; click → pinned editor (equation on top, TeX below), Pop out

@@ -134,3 +134,4 @@ A separate browser window always shows its address bar, so "Pop out" is a docked
 - 2026-12-22 — Own colours: one pick per row from the theme's readable half; the other theme = mirror lightness (owner). Stored color (dark) + colorLight.
 - 2026-12-22 — [[links]]: old app's code copied into Interconnected_Notes/ (owner: copy, don't rewrite). Graph edges from links only (tags dropped, owner agreed). Tags shown only on cards. Rename rewrites links.
 - 2026-12-22 — Text colour: \textcolor{light|dark}{…} (same convention as the maths); used colours per note in note.textColors (Notes.json). List types in one menu.
+- 2026-12-22 — One shared panel for pop-outs (equation TeX, link reader): float or attach left/right/bottom; attached = part of the page (note makes room). One panel at a time.

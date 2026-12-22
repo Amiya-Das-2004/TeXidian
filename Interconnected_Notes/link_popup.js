@@ -2,6 +2,7 @@
  * link_popup.js (from the old app's Text_Block/Wiki_Link_Popup.js)
  * Obsidian-style floating note reader opened by clicking a [[wiki-link]].
  * Reading mode: click a link → this panel; Ctrl/Cmd + click → the note in a new browser tab.
+ * The panel (Notes/Blocks/Block_Frame/dock_panel.js) floats, or is attached left / right / bottom.
  * Editing: a click edits the text as usual; Ctrl/Cmd + click → this panel.
  *
  * - Renders the target note in reading (view) mode inside a draggable panel
@@ -15,22 +16,10 @@
 import { NotesState } from '../src/Notes_Data/notes_state.js';
 import { renderBlockList } from '../Notes/Blocks/block_list.js';
 import { headingNumbers } from '../Notes/Writing_Engine/numbering.js';
-import { icon } from '../src/Common/icons.js';
+import { openDockPanel } from '../Notes/Blocks/Block_Frame/dock_panel.js';
 
 const WIKI_POPUP_CSS = `
-  .wiki-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px;
-    border-bottom: 1px solid var(--border); background: var(--surface); user-select: none; cursor: grab; }
-  .wiki-pop-head:active { cursor: grabbing; }
-  .wiki-pop-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .wiki-pop-name svg { color: #38bdf8; flex-shrink: 0; }
-  #wiki-popup-title { font: 700 12px var(--font-ui); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .wiki-pop-mode { font: 10px var(--font-ui); color: var(--text-secondary); opacity: 0.7; flex-shrink: 0; }
-  .wiki-pop-btns { display: flex; gap: 4px; flex-shrink: 0; }
-  .wiki-pop-btns button { height: 24px; min-width: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border);
-    background: none; color: var(--text-secondary); font: 500 10.5px var(--font-ui); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-  .wiki-pop-btns button:hover { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
-  #wiki-popup-close:hover { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
-  #wiki-popup-body { flex: 1; overflow-y: auto; padding: 8px 16px; scrollbar-width: thin; }
+  #wiki-popup-body { flex: 1; overflow-y: auto; padding: 8px 18px 16px; scrollbar-width: thin; }
   #wiki-popup-body .blk-list { font-size: 15px; }
   .wiki-pop-pulse { outline: 2px solid #38bdf8; outline-offset: 4px; border-radius: 6px; transition: outline-color 0.3s; }
   .wiki-pop-error { font: 11px var(--font-code); color: #f87171; padding: 8px; }
@@ -39,8 +28,14 @@ function escapeHtml(text) {
   return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
-const WIKI_NOTE_POPUP_ID = 'wiki-note-popup-panel';
-let wikiNotePanelEl = null;
+let wikiPanel = null; // the open reader panel ({ close, body, panel }) or null
+function wikiStyle() {
+  if (document.getElementById('wiki-popup-style')) return;
+  const style = document.createElement('style');
+  style.id = 'wiki-popup-style';
+  style.textContent = WIKI_POPUP_CSS;
+  document.head.appendChild(style);
+}
 
 /** URL that opens the note (optionally at a block) in a new browser tab. */
 export function wikiLinkTabUrl(noteId, blockRef) {
@@ -67,63 +62,8 @@ function resolveWikiTargetBlock(note, ref) {
   return { block: null, index: -1 };
 }
 
-function ensureWikiNotePanel() {
-  if (wikiNotePanelEl) return wikiNotePanelEl;
-  if (!document.getElementById('wiki-popup-style')) {
-    const style = document.createElement('style');
-    style.id = 'wiki-popup-style';
-    style.textContent = WIKI_POPUP_CSS;
-    document.head.appendChild(style);
-  }
-  wikiNotePanelEl = document.createElement('div');
-  wikiNotePanelEl.id = WIKI_NOTE_POPUP_ID;
-  wikiNotePanelEl.style.cssText = `position: fixed; z-index: 120; top: 96px; right: 48px; width: 580px;
-    max-width: calc(100vw - 32px); height: min(68vh, 620px); display: none;
-    flex-direction: column; border-radius: 14px; overflow: hidden; resize: both;
-    min-width: 380px; min-height: 240px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px);
-    border: 1px solid var(--border, #2a2e40); background: var(--card, #1c1f2e);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);`;
-  document.body.appendChild(wikiNotePanelEl);
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && wikiNotePanelEl.style.display !== 'none') {
-      closeWikiNotePopup();
-    }
-  });
-  return wikiNotePanelEl;
-}
-
-function makeWikiNoteDraggable(panel, header) {
-  header.addEventListener('mousedown', (e) => {
-    if (e.target.closest('button')) return;
-    e.preventDefault();
-    const rect = panel.getBoundingClientRect();
-    const offX = e.clientX - rect.left;
-    const offY = e.clientY - rect.top;
-    panel.style.right = 'auto';
-    panel.style.left = `${rect.left}px`;
-    panel.style.top = `${rect.top}px`;
-
-    const move = (ev) => {
-      const left = Math.max(8, Math.min(window.innerWidth - 120, ev.clientX - offX));
-      const top = Math.max(8, Math.min(window.innerHeight - 60, ev.clientY - offY));
-      panel.style.left = `${left}px`;
-      panel.style.top = `${top}px`;
-    };
-    const up = () => {
-      document.removeEventListener('mousemove', move);
-      document.removeEventListener('mouseup', up);
-    };
-    document.addEventListener('mousemove', move);
-    document.addEventListener('mouseup', up);
-  });
-}
-
-function renderWikiNoteBody(panel, note, blockRef) {
-  const body = panel.querySelector('#wiki-popup-body');
-  const titleEl = panel.querySelector('#wiki-popup-title');
-
-  titleEl.textContent = note.title || 'Untitled';
+function renderWikiNoteBody(body, note, blockRef) {
+  wikiStyle();
   body.innerHTML = '';
 
   // the note's blocks in reading mode, with its heading numbers (the note page's own block list)
@@ -160,56 +100,28 @@ function renderWikiNoteBody(panel, note, blockRef) {
 }
 
 /**
- * Opens (or refocuses) the floating reader panel with the given note in
- * reading mode. blockRef (block id or 1-based index) scrolls to that block.
+ * Opens the reader panel with the given note in reading mode (Block_Frame/dock_panel.js: it floats,
+ * or is attached on the left / right / bottom with the note making room; remembered).
+ * blockRef (block id or 1-based index) scrolls to that block.
  */
 export function openWikiNotePopup(noteId, blockRef = '') {
   const note = findWikiTargetNote(noteId);
   if (!note) return;
-  const panel = ensureWikiNotePanel();
-  panel.innerHTML = `
-    <div id="wiki-popup-header" class="wiki-pop-head">
-      <div class="wiki-pop-name">${icon('file', 14)}<span id="wiki-popup-title"></span><span class="wiki-pop-mode">reading mode</span></div>
-      <div class="wiki-pop-btns">
-        <button type="button" id="wiki-popup-tab" title="Open this note in a new browser tab">↗ Tab</button>
-        <button type="button" id="wiki-popup-close" title="Close (Esc)">${icon('close', 12)}</button>
-      </div>
-    </div>
-    <div id="wiki-popup-body"></div>
-  `;
-
-  makeWikiNoteDraggable(panel, panel.querySelector('#wiki-popup-header'));
-  panel.querySelector('#wiki-popup-close').addEventListener('click', closeWikiNotePopup);
-  panel.querySelector('#wiki-popup-tab').addEventListener('click', () => {
-    window.open(wikiLinkTabUrl(noteId, blockRef), '_blank');
+  const body = document.createElement('div');
+  body.id = 'wiki-popup-body';
+  wikiPanel = openDockPanel({
+    title: note.title || 'Untitled', content: body, kind: 'reader', defaultSide: 'float',
+    buttons: [
+      { label: '↗ Tab', title: 'Open this note in a new browser tab', onClick: () => window.open(wikiLinkTabUrl(noteId, blockRef), '_blank') },
+      { label: '✕', title: 'Close (Esc)', onClick: done => done() },
+    ],
+    onClose: () => { wikiPanel = null; },
   });
-
-  renderWikiNoteBody(panel, note, blockRef);
-  if (window.innerWidth < 640) { // phones: the panel fills the width (its 380 px minimum would not fit)
-    Object.assign(panel.style, { left: '8px', right: 'auto', width: 'calc(100vw - 16px)', minWidth: '0', top: '72px' });
-  }
-  panel.style.display = 'flex';
-  // Clamp the panel fully into the viewport on EVERY open (a previous drag/resize
-  // could otherwise leave the header off-screen).
-  requestAnimationFrame(() => {
-    const vh = window.innerHeight, vw = window.innerWidth;
-    const r = panel.getBoundingClientRect();
-    let left = parseFloat(panel.style.left);
-    let top = parseFloat(panel.style.top);
-    if (!isNaN(left) || !isNaN(top)) {
-      if (isNaN(left)) left = Math.max(8, vw - r.width - 48);
-      if (isNaN(top)) top = 96;
-      panel.style.right = 'auto';
-      panel.style.left = `${Math.max(8, Math.min(vw - Math.min(r.width, vw - 16) - 8, left))}px`;
-      panel.style.top = `${Math.max(8, Math.min(vh - 64, top))}px`;
-      const h = Math.min(panel.getBoundingClientRect().height, vh - parseFloat(panel.style.top) - 8);
-      panel.style.height = `${Math.max(240, h)}px`;
-    }
-  });
+  renderWikiNoteBody(body, note, blockRef);
 }
 
 export function closeWikiNotePopup() {
-  if (wikiNotePanelEl) wikiNotePanelEl.style.display = 'none';
+  if (wikiPanel) wikiPanel.close();
 }
 
 // Delegated handler for the links inline_format.js draws (a.notes-wikilink): see the top of this file.
@@ -231,6 +143,7 @@ function onWikiAnchorClick(e) {
 // path cannot resolve. Registering here also avoids the static import cycle
 // Text_Widgets → Wiki_Link_Popup → Block_Dispatcher → Text_Block → Text_Widgets.
 if (typeof window !== 'undefined') {
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && wikiPanel && !e.defaultPrevented) closeWikiNotePopup(); });
   window.openWikiNotePopup = openWikiNotePopup;
   window.closeWikiNotePopup = closeWikiNotePopup;
   window.wikiLinkTabUrl = wikiLinkTabUrl;
