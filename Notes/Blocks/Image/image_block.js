@@ -296,7 +296,11 @@ export function renderImageBlock(block, ctx) {
         return;
       }
       if (result === 'auto') { // the images' own sizes decide the cells' shape
-        const sizes = [...gridFrame().querySelectorAll('.blk-img-cell img')].map(img => ({ w: img.naturalWidth, h: img.naturalHeight }));
+        const sizes = {};
+        gridFrame().querySelectorAll('.blk-img-cell').forEach((cell) => {
+          const img = cell.querySelector('img');
+          if (img && img.naturalWidth) sizes[Number(cell.dataset.cell)] = { w: img.naturalWidth, h: img.naturalHeight };
+        });
         if (gridAuto(gridLive(), gridState, sizes)) { changed(); draw(); refocus(); }
         return;
       }

@@ -5,8 +5,8 @@
 //   cells go row by row; a merged cell spans mw columns × mh rows, the cells it covers are `gone`.
 // Editing (the block selected, edit mode) — one tool row (owner, 2026-12-22; two full rows on phones):
 //   col − n + · row − n + (images are never lost: it won't shrink below the images there are)
-//   Same size: cells become squares, one column wide (the grid's width ÷ columns) · Auto: every cell gets
-//   the shape of the largest width and height among the images · Fit: the whole image shows, its shape kept
+//   Same size: cells become squares, one column wide (the grid's width ÷ columns) · Auto: row by
+//   row, each row as tall as its tallest image needs (tall merges share out the rest) · Fit: the whole image shows, its shape kept
 //   (again: fills the cell) · Multi-select: choose several cells (Merge / Unmerge appear); Same size, Auto and
 //   Fit then apply to the chosen cells' columns / rows / cells only (Multi-select off: the whole grid) ·
 //   Replace: the chosen cell's image.
@@ -277,7 +277,7 @@ export function drawGridTools(grid, state) {
       <span class="blk-img-width" title="Columns"><button type="button" data-grid="cols-">−</button><span>${grid.cols} col</span><button type="button" data-grid="cols+">+</button></span>
       <span class="blk-img-width" title="Rows"><button type="button" data-grid="rows-">−</button><span>${grid.rows} row</span><button type="button" data-grid="rows+">+</button></span>
       <button type="button" class="blk-img-btn is-small" data-grid="same" title="Square cells, one column wide${multi ? ' (the chosen cells)' : ''}">Same size</button>
-      <button type="button" class="blk-img-btn is-small" data-grid="auto" title="Every cell the shape of the largest image width and height${multi ? ' (the chosen cells)' : ''}">Auto</button>
+      <button type="button" class="blk-img-btn is-small" data-grid="auto" title="Each row as tall as its images need (column widths stay)${multi ? ' — the chosen cells\' rows' : ''}">Auto</button>
       <button type="button" class="blk-img-btn is-small${fitOn ? ' is-on' : ''}" data-grid="fit" title="Show the whole image, its shape kept (again: fill the cell)${multi ? ' — the chosen cells' : ''}">Fit</button>
       <button type="button" class="blk-img-btn is-small${state.more ? ' is-on' : ''}" data-grid="more" title="Choose several cells (then Merge / Unmerge)">Multi-select</button>
       ${state.more ? `<button type="button" class="blk-img-btn is-small" data-grid="merge"${canMerge ? '' : ' disabled'}>Merge</button>
@@ -344,16 +344,43 @@ export function gridAction(grid, state, what) {
   return false;
 }
 
-// Auto: every cell in the scope gets the shape (height ÷ width) of the largest image width and height.
 // sizes: [{ w, h }] of the images (measured by the caller from the drawn grid)
+// Auto, row by row (owner, 2026-12-22). sizes: { [cell index]: {w, h} } (the images' own sizes).
+// Column widths stay as set. Each row gets the height its tallest image needs at its cell's width (a cell
+// across columns counts that wider width), so nothing is cut. A cell down several rows (tall merge): if
+// those rows together are too short for it, the missing height is shared out between them.
+// Multi-select on: only the chosen cells' rows change.
 export function gridAuto(grid, state, sizes) {
-  const good = sizes.filter(s => s && s.w > 0 && s.h > 0);
-  if (!good.length) { showToast('Add images first'); return false; }
-  const shape = Math.max(...good.map(s => s.h)) / Math.max(...good.map(s => s.w));
   const scope = gridScope(grid, state);
+  const rowsIn = new Set(scope.rows);
+  const items = [];
+  grid.cells.forEach((cell, i) => {
+    const s = sizes[i];
+    if (!cell || cell.gone || !s || !(s.w > 0 && s.h > 0)) return;
+    const r = Math.floor(i / grid.cols);
+    const c = i % grid.cols;
+    const mw = Math.min(cell.mw || 1, grid.cols - c);
+    const mh = Math.min(cell.mh || 1, grid.rows - r);
+    const width = grid.colRatios.slice(c, c + mw).reduce((a, b) => a + b, 0); // in column units
+    items.push({ r, mh, need: (width * s.h) / s.w });
+  });
+  if (!items.some(it => [...Array(it.mh).keys()].some(k => rowsIn.has(it.r + k)))) { showToast('Add images first'); return false; }
+  const next = grid.rowRatios.slice();
+  const clamp = v => Math.round(Math.max(0.2, Math.min(5, v)) * 100) / 100;
+  // 1. one-row cells: each row as tall as its tallest image needs
+  scope.rows.forEach((r) => {
+    const own = items.filter(it => it.mh === 1 && it.r === r).map(it => it.need);
+    next[r] = own.length ? Math.max(...own) : 0;
+  });
+  // 2. tall merges: add the missing height to the chosen rows they cover
+  items.filter(it => it.mh > 1).sort((a, b) => b.need - a.need).forEach((it) => {
+    const span = [...Array(it.mh).keys()].map(k => it.r + k);
+    const have = span.reduce((sum, r) => sum + next[r], 0);
+    const free = span.filter(r => rowsIn.has(r));
+    if (have < it.need && free.length) free.forEach((r) => { next[r] += (it.need - have) / free.length; });
+  });
+  scope.rows.forEach((r) => { grid.rowRatios[r] = clamp(next[r] || 1); });
   grid.sizing = 'unit';
-  scope.cols.forEach((c) => { grid.colRatios[c] = 1; });
-  scope.rows.forEach((r) => { grid.rowRatios[r] = Math.round(Math.max(0.2, Math.min(5, shape)) * 100) / 100; });
   return true;
 }
 
