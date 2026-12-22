@@ -4,7 +4,8 @@
 // Markdown table (| a | b |), drawn by table_parser.js (the old app's parser). Anything else is shown
 // as its code in a dashed box (the old app did the same).
 // Editing: click the table (or arrive with Ctrl+Enter / the picker / a pasted table) → the shared code
-// editor with LaTeX colours under the drawn table, which follows your typing. The strip (a row inside the
+// editor under the drawn table, like the equation's (owner): LaTeX colours, long lines wrap, line numbers,
+// "Pop out" (a panel that floats or is attached left / right / bottom). The table follows your typing. The strip (a row inside the
 // block) has its number, Border (a frame around the table), Templates (the old app's template browser),
 // Save as template, and the block buttons. Ends with Esc, Ctrl+Enter (→ next block), ✓ or a click away.
 // Backspace in an empty table removes it.
@@ -14,6 +15,7 @@ import { openTableTemplates, openSaveTableTemplate } from './table_templates_box
 import { createCodeEditor } from '../../Writing_Engine/code_editor.js';
 import { highlightLatex } from '../../Writing_Engine/Highlight/latex.js';
 import { refreshEditFocus } from '../Block_Frame/edit_focus.js';
+import { openDockPanel } from '../Block_Frame/dock_panel.js';
 
 export const TABLE_CSS = `
   .blk-table { margin: 0.6em 0; display: flex; flex-direction: column; gap: 6px; }
@@ -92,7 +94,7 @@ export function renderTableBlock(block, ctx) {
     ctx.changed(block);
   };
   const editor = createCodeEditor({
-    value: tableCode(block), label: 'TABLE', highlight: highlightLatex,
+    value: tableCode(block), label: 'LATEX', highlight: highlightLatex, wrap: true, // like the equation's (owner)
     onInput: (text) => { store(text); refreshEditFocus(); },
     onKeyDown: (e) => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); finish(); ctx.goNextOrNew(block); }
@@ -104,6 +106,32 @@ export function renderTableBlock(block, ctx) {
   ta.dataset.focusTarget = '1';
   ta.setAttribute('aria-label', 'Table code (LaTeX or Markdown)');
   el.appendChild(editor.el);
+
+  // Pop out / Reattach (like the equation): the code in a panel that floats or is attached left / right / bottom
+  let pop = null;
+  const popBtn = document.createElement('button');
+  popBtn.type = 'button';
+  popBtn.textContent = 'Pop out';
+  popBtn.title = 'Write in a panel: floating, or attached on the left / right / bottom (the block shows only the table)';
+  popBtn.addEventListener('mousedown', e => e.preventDefault());
+  popBtn.addEventListener('click', () => {
+    if (pop) { pop.close(); return; }
+    pop = openDockPanel({
+      title: 'Table (LaTeX / Markdown)', content: editor.el, kind: 'table', defaultSide: 'bottom',
+      buttons: [{ label: 'Reattach', title: 'Put the code back into the block', onClick: done => done() }],
+      onClose: () => {
+        pop = null;
+        popBtn.style.display = '';
+        el.appendChild(editor.el); // back into the block, under the table
+        editor.refresh();
+        if (el.isConnected && el.classList.contains('is-editing')) ta.focus();
+      },
+    });
+    popBtn.style.display = 'none'; // the panel has its own "Reattach"
+    editor.refresh();
+    ta.focus();
+  });
+  editor.tools.appendChild(popBtn);
 
   // the strip's tools: Border, Templates, Save as template
   const tools = document.createElement('span');
@@ -144,7 +172,7 @@ export function renderTableBlock(block, ctx) {
 
   // start / end editing (like the equation)
   const start = () => { el.classList.add('is-editing'); editor.refresh(); refreshEditFocus(); };
-  const finish = () => { el.classList.remove('is-editing'); drawView(); refreshEditFocus(); };
+  const finish = () => { el.classList.remove('is-editing'); if (pop) pop.close(); drawView(); refreshEditFocus(); };
   el._finishEditing = finish;
   ta.addEventListener('focus', start);
   ta.addEventListener('blur', () => setTimeout(() => {
