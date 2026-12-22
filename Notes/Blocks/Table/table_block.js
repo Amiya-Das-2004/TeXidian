@@ -6,12 +6,13 @@
 // Editing: click the table (or arrive with Ctrl+Enter / the picker / a pasted table) → the shared code
 // editor under the drawn table, like the equation's (owner): LaTeX colours, long lines wrap, line numbers,
 // "Pop out" (a panel that floats or is attached left / right / bottom). The table follows your typing. The strip (a row inside the
-// block) has its number, Border (a frame around the table), Templates (the old app's template browser),
-// Save as template, and the block buttons. Ends with Esc, Ctrl+Enter (→ next block), ✓ or a click away.
+// block) has its number, Border (a frame around the table), Templates (your own, the old app's browser; Customization.json — asks for the file),
+// Save as template, and the block buttons. How to write tables: the "?" box's Tables tab (table_guide.js). Ends with Esc, Ctrl+Enter (→ next block), ✓ or a click away.
 // Backspace in an empty table removes it.
 
 import { parseLatexTabular, parseMarkdownTable } from './table_parser.js';
 import { openTableTemplates, openSaveTableTemplate } from './table_templates_box.js';
+import { withCustomizationFile } from '../../../src/Customization/need_customization.js';
 import { createCodeEditor } from '../../Writing_Engine/code_editor.js';
 import { highlightLatex } from '../../Writing_Engine/Highlight/latex.js';
 import { refreshEditFocus } from '../Block_Frame/edit_focus.js';
@@ -135,12 +136,22 @@ export function renderTableBlock(block, ctx) {
   });
   editor.tools.appendChild(popBtn);
 
-  // the strip's tools: Border, Templates, Save as template
+  // the strip's tools: Border, Templates (your own, Customization.json), Save as template (the guide: "?" box)
+  const insertCode = (code, how = 'insert') => {
+    const now = editor.getValue();
+    const next = how === 'replace' || !now.trim() ? code : `${now.replace(/\s+$/, '')}\n\n${code}`;
+    editor.setValue(next);
+    store(next);
+    drawView();
+    el.classList.add('is-editing');
+    ta.focus();
+  };
+  const backToWriting = () => { el.classList.add('is-editing'); ta.focus(); };
   const tools = document.createElement('span');
   tools.className = 'blk-table-tools';
   const drawTools = () => {
     tools.innerHTML = `<button type="button" data-t="border" class="${block.hasBorder ? 'is-on' : ''}" title="A frame around the table">Border</button>
-      <button type="button" data-t="templates" title="Browse and insert table templates">Templates</button>
+      <button type="button" data-t="templates" title="Your own table templates (saved in Customization.json)">Templates</button>
       <button type="button" data-t="save" title="Save this table's code as a template">Save as template</button>`;
   };
   drawTools();
@@ -153,21 +164,11 @@ export function renderTableBlock(block, ctx) {
       drawTools();
       drawView();
     } else if (b.dataset.t === 'templates') {
-      openTableTemplates({
-        preview: code => renderTableHtml(code),
-        onCancel: () => { el.classList.add('is-editing'); ta.focus(); }, // back to writing
-        onInsert: (code, how) => {
-          const now = editor.getValue();
-          const next = how === 'replace' || !now.trim() ? code : `${now.replace(/\s+$/, '')}\n\n${code}`;
-          editor.setValue(next);
-          store(next);
-          drawView();
-          el.classList.add('is-editing');
-          ta.focus();
-        },
-      });
+      withCustomizationFile('Your own table templates', () => openTableTemplates({
+        preview: code => renderTableHtml(code), onCancel: backToWriting, onInsert: insertCode,
+      }));
     } else if (b.dataset.t === 'save') {
-      openSaveTableTemplate(editor.getValue());
+      withCustomizationFile('Your own table templates', () => openSaveTableTemplate(editor.getValue()));
     }
   });
   el._barTools = tools;

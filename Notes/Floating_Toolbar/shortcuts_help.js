@@ -1,11 +1,21 @@
-// shortcuts_help.js — the pop-up from the floating toolbar's "?" button.
-// Lists the typing shortcuts that make blocks, and the keys for moving between blocks
-// (owner's list, plan.md Phase 4). They start working as each block is built.
+// shortcuts_help.js — the pop-up from the floating toolbar's "?" button. Two tabs:
+//   Shortcuts — the typing shortcuts that make blocks, formatting keys, keys for moving between blocks;
+//   Tables — how to write a table's code (Blocks/Table/table_guide.js: examples with Copy; owner, 2026-12-22).
 
 import { openDialog } from '../../src/Common/dialog.js';
 import { FORMAT_KEYS } from '../Writing_Engine/format_keys.js';
+import { tableGuideHtml, TABLE_GUIDE, TABLE_GUIDE_CSS } from '../Blocks/Table/table_guide.js';
+import { renderTableHtml } from '../Blocks/Table/table_block.js';
+import { showToast } from '../../src/Common/toast.js';
 
-const HELP_CSS = `
+const HELP_CSS = TABLE_GUIDE_CSS + `
+  .tx-dialog:has(.help-tabs) { max-width: 820px; }
+  .help-tabs { display: flex; gap: 6px; margin: -4px 0 10px; }
+  .help-tabs button { height: 28px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-secondary); font: 600 12px var(--font-ui); cursor: pointer; }
+  .help-tabs button.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .help-pane { max-height: 62vh; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+  .help-pane[hidden] { display: none; }
   .help-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; margin: 4px 0 12px; }
   .help-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
   .help-table td:first-child { width: 45%; }
@@ -57,14 +67,31 @@ export function openShortcutsHelp() {
     document.head.appendChild(style);
   }
   openDialog({
-    title: 'Shortcuts',
-    body: `
+    title: 'Help',
+    body: `<div class="help-tabs" role="tablist"><button type="button" class="is-on" data-help-tab="keys">Shortcuts</button><button type="button" data-help-tab="tables">Tables</button></div>
+      <div class="help-pane" data-help-pane="keys">
       <div class="help-head">Type in a text block</div>
       ${helpRows(HELP_TYPING)}
       <div class="help-head">Formatting</div>
       ${helpRows(HELP_FORMAT())}
       <div class="help-head">Moving around</div>
-      ${helpRows(HELP_MOVING)}
-      <p class="tx-note">They start working as each block is built.</p>`,
+      ${helpRows(HELP_MOVING)}</div>
+      <div class="help-pane" data-help-pane="tables" hidden>
+      <p class="tx-note" style="margin-top:0">How to write a table block's code (LaTeX or Markdown). Copy an example into a table block; right-click in the code for Format code and table helpers.</p>
+      ${tableGuideHtml(code => renderTableHtml(code))}</div>`,
+    onOpen: (box) => {
+      box.addEventListener('click', async (e) => {
+        const tab = e.target.closest('[data-help-tab]');
+        if (tab) {
+          box.querySelectorAll('[data-help-tab]').forEach(b => b.classList.toggle('is-on', b === tab));
+          box.querySelectorAll('[data-help-pane]').forEach((p) => { p.hidden = p.dataset.helpPane !== tab.dataset.helpTab; });
+          return;
+        }
+        const copy = e.target.closest('[data-guide-copy]');
+        if (copy) {
+          try { await navigator.clipboard.writeText(TABLE_GUIDE[Number(copy.dataset.guideCopy)][2]); showToast('Table code copied'); } catch (_) { showToast('Could not copy', 'error'); }
+        }
+      });
+    },
   });
 }

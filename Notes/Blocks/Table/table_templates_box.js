@@ -2,7 +2,8 @@
 // Table_Templates_Modal.js; drawn in the new app's look, since the old one used another style library).
 // openTableTemplates({ onInsert(code, how) }): search, category pills (with counts), 1–3 columns,
 //   each template with a small preview; "Insert" (adds it at the end) / "Replace"; ✕ deletes your own.
-// openSaveTableTemplate(code): name + category (suggestions) + the code → saved in the notes file.
+// openSaveTableTemplate(code): name + category (suggestions) + the code → saved in Customization.json.
+// (No built-in templates any more: the Guide shows how to write tables.)
 
 import { GetAllTableTemplates, SaveCustomTableTemplate, DeleteCustomTableTemplate } from './table_templates.js';
 import { openDialog } from '../../../src/Common/dialog.js';
@@ -98,7 +99,7 @@ export function openTableTemplates({ onInsert, preview, onCancel = () => {} }) {
             <div class="tpl-preview">${preview(t.code)}</div>
             <div class="tpl-btns"><button type="button" class="is-primary" data-tpl="insert">Insert</button><button type="button" data-tpl="replace">Replace</button>
               ${!t.isBuiltin ? '<button type="button" class="tpl-del" data-tpl="delete" title="Delete this template">✕</button>' : ''}</div></div>`).join('')
-          : '<div class="tpl-none">No matching templates found</div>';
+          : `<div class="tpl-none">${allTemplates.length ? 'No matching templates found' : 'No templates yet — write a table, then use “Save as template”'}</div>`;
       };
       box.addEventListener('click', (e) => {
         const cat = e.target.closest('[data-cat]');

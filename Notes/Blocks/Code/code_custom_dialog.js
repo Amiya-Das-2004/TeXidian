@@ -15,8 +15,8 @@
 import { openDialog } from '../../../src/Common/dialog.js';
 import { showToast } from '../../../src/Common/toast.js';
 import { getCustomization, setCustomization } from '../../../src/Customization/customization_store.js';
-import { getConnection, onConnectionChange } from '../../../src/Notes_Data/folder_storage.js';
-import { connectChooseFile } from '../../../src/Header/connect_button.js';
+import { getConnection } from '../../../src/Notes_Data/folder_storage.js';
+import { withCustomizationFile } from '../../../src/Customization/need_customization.js';
 import { CODE_LANGUAGES } from '../../Writing_Engine/Highlight/code_highlight.js';
 import { openHalfColourPicker, mirrorColour, colourForTheme } from '../../../src/Common/half_colour_picker.js';
 import { getTheme } from '../../../src/Theme/theme.js';
@@ -97,39 +97,10 @@ function ccdGrow(ta) {
   ta.style.height = `${Math.max(30, ta.scrollHeight + 2)}px`;
 }
 
-// No Customization file connected: explain, and connect / create it; `then` runs once it is connected
-function ccdNeedFile(then) {
-  const c = getConnection();
-  openDialog({
-    title: 'Customization file needed',
-    body: `<p style="margin:0 0 8px">Your own highlighters are saved in <b>Customization.json</b>, so every notes file can use them.</p>
-      <p style="margin:0;color:var(--text-secondary);font-size:13px">${c.folder
-        ? `Choose or create the Customization file in <b>${ccdEscape(c.folderName)}</b> first.`
-        : 'Connect your TeXidian folder first; a Customization.json in it is found by itself, or you can create one.'}</p>`,
-    buttons: [
-      { label: 'Not now' },
-      {
-        label: c.folder ? 'Choose or create Customization.json' : 'Connect a folder', primary: true,
-        onClick: async () => {
-          let done = false;
-          const stop = onConnectionChange(() => {
-            if (done || !getConnection().connected.customization) return;
-            done = true;
-            stop();
-            setTimeout(then, 300); // let the store read the file first
-          });
-          await connectChooseFile('customization');
-          setTimeout(() => { if (!done) stop(); }, 120000);
-        },
-      },
-    ],
-  });
-}
-
 // Opens the box. editKey: a highlighter to open for changing ('' = a new one).
 // onSaved(key) runs after saving (key = the saved one; '' after a delete).
 export function openCodeCustomDialog({ editKey = '', base = 'python', onSaved = () => {} } = {}) {
-  if (!getConnection().connected.customization) { ccdNeedFile(() => openCodeCustomDialog({ editKey, base, onSaved })); return; }
+  if (!getConnection().connected.customization) { withCustomizationFile('Your own highlighters', () => openCodeCustomDialog({ editKey, base, onSaved })); return; }
   ccdStyle();
   const list = codeCustomList();
   let current = list.find(c => c.key === editKey) || null;

@@ -50,7 +50,8 @@ TeXidian/
 │   │   ├── Callout/callout_icons.js ← CALLOUT_ICON_NAMES, calloutIcon(name, size) (old app's symbols)
 │   │   ├── Table/table_block.js     ← renderTableBlock(block, ctx), TABLE_CSS, renderTableHtml(code): table drawn from LaTeX / Markdown; editing in the code editor; strip: Border, Templates, Save as template
 │   │   ├── Table/table_parser.js    ← old app's Table_Parser.js: parseLatexTabular(), parseMarkdownTable(), splitRowCells() …
-│   │   ├── Table/table_templates.js ← old app's Table_Templates.js: built-in + own templates (NotesState.tableTemplates)
+│   │   ├── Table/table_templates.js ← own table templates only (Customization.json "tableTemplates"; old notes-file / browser ones still read)
+│   │   ├── Table/table_guide.js     ← TABLE_GUIDE examples, tableGuideHtml(preview), TABLE_GUIDE_CSS: how to write tables (shown in the ? box's Tables tab)
 │   │   ├── Table/table_templates_box.js ← openTableTemplates({onInsert, preview, onCancel}), openSaveTableTemplate(code) (old logic, new look)
 │   │   ├── Code/code_custom_dialog.js ← openCodeCustomDialog(), codeCustomList(): own highlighters (built-in base + words with colours) in Customization.json `codeHighlighters`
 │   │   ├── Code/code_block.js       ← renderCodeBlock(block, ctx), CODE_BLOCK_CSS: code card (title, language, Copy; line numbers + colours); editing in the shared code editor; language button in the strip
@@ -81,12 +82,13 @@ TeXidian/
 │   │       └── math_addons.js  ← default add-ons (\cancelto: macro + CSS + arrow layout JS); later from Customization.json
 │   ├── Floating_Toolbar/
 │   │   ├── floating_toolbar.js ← bottom dock: Back, Side panel, Reading/Editing, (Macros, Font, Size, Library, PDF, Numbering dimmed), ?; stays above the phone keyboard
-│   │   └── shortcuts_help.js   ← the "?" pop-up: typing shortcuts + moving keys
+│   │   └── shortcuts_help.js   ← the "?" pop-up, two tabs: Shortcuts (typing, formatting, moving keys) · Tables (how to write tables, Copy)
 │   └── Side_Panel/
 │       └── side_panel.js        ← left drawer (≥ 1400 px: stays open beside the note): note title, Outline (empty for now); resizable 260–600 px; open/close/toggleSidePanel(), setSidePanelNote(note), restoreSidePanel()
 └── src/                  ← all app code (modules)
     ├── main.js           ← start file: header + page, loading page, safety copy
     ├── loading_screen.js ← loading page: page icon with a feather pen writing + shimmering text
+    ├── Customization/need_customization.js ← withCustomizationFile(what, then): "Customization file needed" box (connect / create), then runs `then`
     ├── Customization/customization_store.js ← Customization.json in memory: startCustomization(), getCustomization(key), setCustomization(key, value) (writes the linked file at once, keeps its other settings), getCustomizationData(), onCustomizationChange(fn)
     ├── Common/           ← small pieces used everywhere (half_colour_picker.js: openHalfColourPicker({anchor, color, onPick}), mirrorColour(hex), colourForTheme(hex, theme), hexToHsl, hslToHex)
     │   ├── icons.js        ← all icons (inline SVG)
