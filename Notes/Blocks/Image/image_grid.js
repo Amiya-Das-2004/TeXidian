@@ -14,7 +14,8 @@
 //   Drag the thin lines between columns / rows to resize them; "+ Image" in an empty cell; drop or paste
 //   images into cells; a small caption box under each cell.
 // Sizes: grids made before 2026-12-22 keep their row heights (170 px × ratio) until Same size / Auto is used;
-// then grid.sizing = 'unit' and a row is (column width × its ratio) tall.
+// then grid.sizing = 'unit' and a row is (column width × its ratio) tall. These heights are the IMAGE's:
+// a cell's caption is added below it (the row grows), so captions never make the images smaller (owner).
 import { imageUrl } from '../../Image_Store/image_store.js';
 import { formatInline } from '../../Writing_Engine/inline_format.js';
 import { icon } from '../../../src/Common/icons.js';
@@ -25,7 +26,7 @@ export const IMAGE_GRID_CSS = `
   @media (max-width: 520px) { .blk-img-grid { --cell-h: 110px; gap: 4px; } }
   .blk-img-cell { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 0;
     border-radius: 7px; overflow: hidden; background: var(--surface); }
-  .blk-img-cellpic { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .blk-img-cellpic { flex: none; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .blk-img-cell img { display: block; max-width: 100%; max-height: 100%; }
   .blk-img-cell figcaption { padding: 2px 6px; text-align: center; font: 11.5px var(--font-note); color: var(--text-secondary); }
   .blk-img-cell figcaption:empty { display: none; }
@@ -199,7 +200,7 @@ export function drawImageGrid(grid, { editable = false, state = null } = {}) {
       ? `<img src="${gridEscape(url)}" alt="" loading="lazy" draggable="false" style="width:${pct}%;height:${pct}%;object-fit:${cell.fit || grid.fit}">`
       : (editable ? `<button type="button" class="blk-img-celladd" data-cell-add="${i}">${icon('plus', 12)} Image</button>` : '');
     const chosen = state && state.chosen.has(i) ? ' is-chosen' : '';
-    html += `<figure class="blk-img-cell${url ? '' : ' is-empty'}${chosen}" data-cell="${i}" style="grid-column:${c + 1} / span ${mw};grid-row:${r + 1} / span ${mh}">
+    html += `<figure class="blk-img-cell${url ? '' : ' is-empty'}${chosen}" data-cell="${i}" data-r="${r}" data-mh="${mh}" style="grid-column:${c + 1} / span ${mw};grid-row:${r + 1} / span ${mh}">
       <div class="blk-img-cellpic">${pic}</div>
       <figcaption>${cell.caption ? formatInline(cell.caption, 0) : ''}</figcaption>
       ${editable ? `<input type="text" class="blk-img-cellcap" data-cell-cap="${i}" placeholder="(${String.fromCharCode(97 + Math.min(25, i))}) caption" value="${gridEscape(cell.caption || '')}">` : ''}
@@ -219,31 +220,45 @@ export function drawImageGrid(grid, { editable = false, state = null } = {}) {
 // else (older grids) rows are 170 px (phones 110 px) × their ratio, as before.
 export function sizeImageGrid(el, grid) {
   el._grid = grid;
-  const rowMean = grid.rowRatios.reduce((a, b) => a + b, 0) / grid.rows;
   el.style.gridTemplateColumns = grid.colRatios.map(v => `${v}fr`).join(' ');
+  const gap = parseFloat(getComputedStyle(el).rowGap) || 6;
+  const width = el.clientWidth;
+  if (!width) { requestAnimationFrame(() => { if (el.isConnected && el.clientWidth) sizeImageGrid(el, el._grid); }); }
+  // the IMAGE part of each row (owner: captions must not take height from the images)
+  let rowPx;
   if (grid.sizing === 'unit') {
-    const gap = parseFloat(getComputedStyle(el).columnGap) || 6;
-    const width = el.clientWidth;
-    if (!width) { requestAnimationFrame(() => { if (el.isConnected && el.clientWidth) sizeImageGrid(el, el._grid); }); }
     const unit = Math.max(20, (width - gap * (grid.cols - 1)) / grid.colRatios.reduce((a, b) => a + b, 0));
-    el.style.gridTemplateRows = grid.rowRatios.map(v => `${Math.round(unit * v)}px`).join(' ');
-    if (!el._sized && typeof ResizeObserver !== 'undefined') { // the note got wider / narrower: rows follow
-      el._sized = true;
-      let last = width;
-      new ResizeObserver(() => { if (el.clientWidth !== last) { last = el.clientWidth; sizeImageGrid(el, el._grid); } }).observe(el);
-    }
+    rowPx = grid.rowRatios.map(v => Math.round(unit * v));
   } else {
-    el.style.gridTemplateRows = grid.rowRatios.map(v => `calc(var(--cell-h) * ${(v / rowMean).toFixed(3)})`).join(' ');
+    const cellH = parseFloat(getComputedStyle(el).getPropertyValue('--cell-h')) || 170;
+    const rowMean = grid.rowRatios.reduce((a, b) => a + b, 0) / grid.rows;
+    rowPx = grid.rowRatios.map(v => Math.round(cellH * (v / rowMean)));
   }
+  // rows grow with their captions; each image area gets its own height (merged: the rows it spans + gaps)
+  el.style.gridTemplateRows = rowPx.map(() => 'auto').join(' ');
+  el.querySelectorAll('.blk-img-cell').forEach((cell) => {
+    const r = Number(cell.dataset.r) || 0;
+    const mh = Number(cell.dataset.mh) || 1;
+    const pic = cell.querySelector('.blk-img-cellpic');
+    if (pic) pic.style.height = `${rowPx.slice(r, r + mh).reduce((a, b) => a + b, 0) + gap * (mh - 1)}px`;
+  });
+  if (!el._sized && typeof ResizeObserver !== 'undefined') { // the note got wider / narrower: sizes follow
+    el._sized = true;
+    let last = width;
+    new ResizeObserver(() => { if (el.clientWidth !== last) { last = el.clientWidth; sizeImageGrid(el, el._grid); } }).observe(el);
+  }
+  // the drag lines: on the borders between columns, and just above each row's first cell
   const colSum = grid.colRatios.reduce((a, b) => a + b, 0);
-  const rowSum = grid.rowRatios.reduce((a, b) => a + b, 0);
   el.querySelectorAll('[data-div-col]').forEach((line) => {
     const k = Number(line.dataset.divCol);
     line.style.left = `${(grid.colRatios.slice(0, k).reduce((a, b) => a + b, 0) / colSum) * 100}%`;
   });
-  el.querySelectorAll('[data-div-row]').forEach((line) => {
-    const k = Number(line.dataset.divRow);
-    line.style.top = `${(grid.rowRatios.slice(0, k).reduce((a, b) => a + b, 0) / rowSum) * 100}%`;
+  requestAnimationFrame(() => {
+    el.querySelectorAll('[data-div-row]').forEach((line) => {
+      const k = Number(line.dataset.divRow);
+      const cell = el.querySelector(`.blk-img-cell[data-r="${k}"]`);
+      line.style.top = cell ? `${cell.offsetTop - gap / 2}px` : `${(k / grid.rows) * 100}%`;
+    });
   });
 }
 

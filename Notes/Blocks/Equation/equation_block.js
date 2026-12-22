@@ -15,6 +15,7 @@ import { renderMathKeep, rememberGoodMath } from '../../Writing_Engine/Math/math
 import { createCodeEditor } from '../../Writing_Engine/code_editor.js';
 import { highlightLatex, LATEX_HIGHLIGHT_CSS } from '../../Writing_Engine/Highlight/latex.js';
 import { refreshEditFocus } from '../Block_Frame/edit_focus.js';
+import { attachLatexMenu } from '../../Writing_Engine/latex_menu.js';
 import { openDockPanel } from '../Block_Frame/dock_panel.js';
 
 export const EQUATION_CSS = `
@@ -97,6 +98,7 @@ export function renderEquationBlock(block, ctx) {
   });
   const ta = editor.textarea;
   ta.dataset.focusTarget = '1';
+  attachLatexMenu(ta, { kind: 'equation' }); // right-click: Format code, wrap the selection
   ta.setAttribute('aria-label', 'Equation (TeX)');
   el.appendChild(editor.el);
 

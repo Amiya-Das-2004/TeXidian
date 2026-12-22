@@ -69,6 +69,7 @@ TeXidian/
 │   │   ├── Highlight/latex.js ← highlightLatex(text), LATEX_HIGHLIGHT_CSS (to be changeable in Customization)
 │   │   ├── paste_split.js   ← splitPastedText(text): pasted Markdown / LaTeX → text / heading / equation pieces
 │   │   ├── numbering.js     ← headingNumbers(note) → id → '1.2. ', headingNumberStyle(note, level), formatNumber(n, style), NUMBER_STYLES_LIST (old app's rules; note.autoNumbering)
+│   │   ├── latex_menu.js    ← attachLatexMenu(textarea, {kind}): right-click in equation / table code — Format code (formatLatexCode), wrap the selection, table helpers
 │   │   ├── note_history.js  ← createNoteHistory(): undo / redo lists (block_editor records: typing bursts + block changes)
 │   │   ├── format_keys.js   ← FORMAT_KEYS table (Ctrl+B/I/U, Ctrl+Shift+H/X), formatForKey(e), toggleFormat(); FORMAT_TOOLS + toggleLineFormat() for the toolbar
 │   │   └── Math/            ← the maths engine (KaTeX now; Temml can be added later here)

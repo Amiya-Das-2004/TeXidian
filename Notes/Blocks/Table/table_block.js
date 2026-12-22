@@ -15,6 +15,7 @@ import { openTableTemplates, openSaveTableTemplate } from './table_templates_box
 import { createCodeEditor } from '../../Writing_Engine/code_editor.js';
 import { highlightLatex } from '../../Writing_Engine/Highlight/latex.js';
 import { refreshEditFocus } from '../Block_Frame/edit_focus.js';
+import { attachLatexMenu } from '../../Writing_Engine/latex_menu.js';
 import { openDockPanel } from '../Block_Frame/dock_panel.js';
 
 export const TABLE_CSS = `
@@ -104,6 +105,7 @@ export function renderTableBlock(block, ctx) {
   });
   const ta = editor.textarea;
   ta.dataset.focusTarget = '1';
+  attachLatexMenu(ta, { kind: 'table' }); // right-click: Format code, wrap the selection, table helpers
   ta.setAttribute('aria-label', 'Table code (LaTeX or Markdown)');
   el.appendChild(editor.el);
 
