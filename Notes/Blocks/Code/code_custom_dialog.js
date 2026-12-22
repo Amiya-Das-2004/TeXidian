@@ -1,7 +1,10 @@
 // code_custom_dialog.js — "Custom…" in the code block's language menu (step 10b, owner's idea):
-// make your own highlighter = a built-in one (Plain, Python, Bash, LaTeX) + extra words, each with a
-// colour (e.g. "Julia" = Python + function, end, using …). Saved in Customization.json as
+// make your own highlighter = a built-in one (Plain, Python, Bash, LaTeX) + your own words in colours.
+// Owner's layout: Name, Based on, then "Add case-sensitive words, separated by commas" with an Add
+// button; each row = a box of words (comma separated, wraps and grows) + its colour + ✕. A new row
+// goes on TOP (right under Add), with a random colour not used yet. Saved in Customization.json as
 //   codeHighlighters: [ { key, name, base, words: [{ word, color }] } ]  (customization_store.js)
+// (each row's words are stored one by one with the row's colour; opening groups them by colour again)
 // The box can also change or delete an existing one. Blocks using a deleted one show it as Plain.
 // It needs a connected Customization file (owner): without one, a box asks to connect a folder and
 // choose or create Customization.json first; once connected, the highlighter box opens.
@@ -18,16 +21,18 @@ const CUSTOM_CSS = `
   .ccd-row > label { width: 90px; flex-shrink: 0; color: var(--text-secondary); }
   .ccd-row input[type="text"], .ccd-row select { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border-radius: 8px;
     border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 13px var(--font-ui); }
-  .ccd-words { display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow-y: auto; margin: 6px 0; }
-  .ccd-word { display: flex; align-items: center; gap: 6px; }
-  .ccd-word input[type="text"] { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--border);
-    background: var(--surface); color: var(--text); font: 13px var(--font-code); }
-  .ccd-word input[type="color"] { width: 34px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: 7px; background: none; cursor: pointer; }
-  .ccd-word button, .ccd-add { height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--card);
+  .ccd-addline { display: flex; align-items: center; gap: 8px; margin: 12px 0 6px; font-size: 13px; color: var(--text-secondary); }
+  .ccd-addline span { flex: 1; }
+  .ccd-words { display: flex; flex-direction: column; gap: 6px; max-height: 42vh; overflow-y: auto; }
+  .ccd-word { display: flex; align-items: center; gap: 6px; } /* colour and ✕ stay centred as the words grow */
+  .ccd-word textarea { flex: 1; min-width: 0; min-height: 30px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font: 13px/1.45 var(--font-code); resize: none; overflow: hidden;
+    white-space: pre-wrap; overflow-wrap: anywhere; box-sizing: border-box; }
+  .ccd-word input[type="color"] { width: 34px; height: 30px; flex-shrink: 0; padding: 0; border: 1px solid var(--border); border-radius: 7px; background: none; cursor: pointer; }
+  .ccd-word button, .ccd-add { height: 30px; flex-shrink: 0; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--card);
     color: var(--text); font: 600 12px var(--font-ui); cursor: pointer; }
   .ccd-word button:hover { color: #ef4444; border-color: #ef4444; }
   .ccd-add:hover { color: var(--accent); border-color: var(--accent); }
-  .ccd-hint { font-size: 12px; color: var(--text-dim); margin: 4px 0 0; }
 `;
 
 function ccdEscape(text) {
@@ -48,10 +53,40 @@ export function codeCustomList() {
   return Array.isArray(list) ? list.filter(c => c && c.key && c.name) : [];
 }
 
-function ccdWordRow(word = '', color = '#f59e0b') {
-  return `<div class="ccd-word"><input type="text" placeholder="word" value="${ccdEscape(word)}" spellcheck="false">
-    <input type="color" value="${ccdEscape(/^#[0-9a-f]{6}$/i.test(color) ? color : '#f59e0b')}" title="Colour">
-    <button type="button" data-ccd-del title="Remove this word">✕</button></div>`;
+// One row: its words (comma separated) and their colour
+function ccdWordRow(words, color) {
+  return `<div class="ccd-word"><textarea rows="1" placeholder="word, another_word, …" spellcheck="false">${ccdEscape(words)}</textarea>
+    <input type="color" value="${ccdEscape(color)}" title="Colour of these words">
+    <button type="button" data-ccd-del title="Remove these words">✕</button></div>`;
+}
+
+// Clear colours that read well in both themes; a new row gets a random one not used yet
+const CCD_COLOURS = ['#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#14b8a6', '#06b6d4',
+  '#0ea5e9', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#f43f5e'];
+function ccdFreeColour(used) {
+  const free = CCD_COLOURS.filter(c => !used.includes(c.toLowerCase()));
+  if (free.length) return free[Math.floor(Math.random() * free.length)];
+  const h = Math.floor(Math.random() * 360); // all taken: any random hue
+  const f = (n) => { const k = (n + h / 30) % 12; const v = 0.55 - 0.45 * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(255 * v).toString(16).padStart(2, '0'); };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+// Stored words → rows (one row per colour, in the order first seen)
+function ccdRows(words) {
+  const rows = [];
+  (words || []).forEach((w) => {
+    if (!w || !w.word) return;
+    const color = /^#[0-9a-f]{6}$/i.test(w.color || '') ? w.color.toLowerCase() : '#f59e0b';
+    const row = rows.find(r => r.color === color);
+    if (row) row.words.push(w.word); else rows.push({ color, words: [w.word] });
+  });
+  return rows;
+}
+
+// The word box grows with its words
+function ccdGrow(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = `${Math.max(30, ta.scrollHeight + 2)}px`;
 }
 
 // No Customization file connected: explain, and connect / create it; `then` runs once it is connected
@@ -95,26 +130,30 @@ export function openCodeCustomDialog({ editKey = '', base = 'python', onSaved = 
   const fill = () => {
     box.querySelector('[data-ccd="name"]').value = current ? current.name : '';
     box.querySelector('[data-ccd="base"]').value = current ? current.base : base;
-    const words = current && Array.isArray(current.words) && current.words.length ? current.words : [{ word: '', color: '#f59e0b' }];
-    box.querySelector('.ccd-words').innerHTML = words.map(w => ccdWordRow(w.word, w.color)).join('');
+    const rows = ccdRows(current && current.words);
+    const holder = box.querySelector('.ccd-words');
+    holder.innerHTML = rows.length ? rows.map(r => ccdWordRow(r.words.join(', '), r.color)).join('') : ccdWordRow('', ccdFreeColour([]));
+    holder.querySelectorAll('textarea').forEach(ccdGrow);
   };
 
   const body = `
     <div class="ccd-row"><label>Highlighter</label><select data-ccd="pick">
       <option value="">New…</option>${list.map(c => `<option value="${ccdEscape(c.key)}"${current && current.key === c.key ? ' selected' : ''}>${ccdEscape(c.name)}</option>`).join('')}</select></div>
-    <div class="ccd-row"><label>Name</label><input type="text" data-ccd="name" placeholder="e.g. Julia" spellcheck="false"></div>
+    <div class="ccd-row"><label>Name</label><input type="text" data-ccd="name" spellcheck="false"></div>
     <div class="ccd-row"><label>Based on</label><select data-ccd="base">${CODE_LANGUAGES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
-    <div class="ccd-row" style="margin-bottom:0"><label>Extra words</label><span class="ccd-hint">each word gets its colour (whole words, case matters)</span></div>
-    <div class="ccd-words"></div>
-    <button type="button" class="ccd-add">+ Add word</button>
-    <p class="ccd-hint">Saved in Customization.json, for every notes file.</p>`;
+    <div class="ccd-addline"><span>Add case-sensitive words, separated by commas</span><button type="button" class="ccd-add">+ Add</button></div>
+    <div class="ccd-words"></div>`;
 
   const save = async () => {
     // (the box is already closed here, so a missing or built-in name is fixed instead of refused)
     let name = box.querySelector('[data-ccd="name"]').value.trim() || (current ? current.name : `Custom ${codeCustomList().length + 1}`);
     if (CODE_LANGUAGES.some(([k, l]) => l.toLowerCase() === name.toLowerCase() || k === name.toLowerCase())) name = `${name} (custom)`;
-    const words = [...box.querySelectorAll('.ccd-word')].map(r => ({ word: r.querySelector('input[type="text"]').value.trim(), color: r.querySelector('input[type="color"]').value }))
-      .filter(w => w.word);
+    const words = [];
+    box.querySelectorAll('.ccd-word').forEach((r) => {
+      const color = r.querySelector('input[type="color"]').value;
+      r.querySelector('textarea').value.split(',').map(w => w.trim()).filter(Boolean)
+        .forEach((word) => { if (!words.some(w => w.word === word)) words.push({ word, color }); });
+    });
     const key = current ? current.key : `custom-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'code'}-${Date.now().toString(36)}`;
     const entry = { key, name, base: box.querySelector('[data-ccd="base"]').value, words };
     const next = [...codeCustomList().filter(c => c.key !== key), entry];
@@ -148,10 +187,15 @@ export function openCodeCustomDialog({ editKey = '', base = 'python', onSaved = 
         fill();
         showDelete();
       });
-      box.querySelector('.ccd-add').addEventListener('click', () => {
-        box.querySelector('.ccd-words').insertAdjacentHTML('beforeend', ccdWordRow());
-        box.querySelector('.ccd-word:last-child input[type="text"]').focus();
+      box.querySelector('.ccd-add').addEventListener('click', () => { // a new row on top, in a colour not used yet
+        const holder = box.querySelector('.ccd-words');
+        const used = [...holder.querySelectorAll('input[type="color"]')].map(c => c.value.toLowerCase());
+        holder.insertAdjacentHTML('afterbegin', ccdWordRow('', ccdFreeColour(used)));
+        holder.scrollTop = 0;
+        holder.querySelector('.ccd-word:first-child textarea').focus();
       });
+      box.querySelector('.ccd-words').addEventListener('input', (e) => { if (e.target.tagName === 'TEXTAREA') ccdGrow(e.target); });
+      box.querySelector('.ccd-words').addEventListener('keydown', (e) => { if (e.target.tagName === 'TEXTAREA' && e.key === 'Enter') e.preventDefault(); }); // words, not lines
       box.querySelector('.ccd-words').addEventListener('click', (e) => {
         if (e.target.closest('[data-ccd-del]')) e.target.closest('.ccd-word').remove();
       });
