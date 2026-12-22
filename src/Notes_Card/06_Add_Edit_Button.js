@@ -8,18 +8,19 @@ let EditingNoteId = null;
 let OnNoteModalUpdate = null;
 let ModalProperties = [];
 
-// Property types (Obsidian-style). 'automatic' infers number/checkbox/date on save.
+// Property types (Obsidian-style). Owner (2026-12-22): "Automatic" and "List" are no longer offered
+// (Text does both). Old notes keep theirs: 'list' stays 'list' (shown as pills on cards), 'automatic'
+// is read as Text. Date & time has two pickers, one for the date and one for the time.
 const PROPERTY_TYPES = [
-  { id: 'automatic', label: 'Automatic (Text)', icon: Icon('sparkles', { size: 13 }) },
   { id: 'text', label: 'Text', icon: '≡' },
   { id: 'number', label: 'Number', icon: '#' },
   { id: 'checkbox', label: 'Checkbox', icon: '☑' },
   { id: 'date', label: 'Date', icon: Icon('calendar', { size: 13 }) },
-  { id: 'datetime', label: 'Date & time', icon: Icon('clock', { size: 13 }) },
-  { id: 'list', label: 'List', icon: '≣' }
+  { id: 'datetime', label: 'Date & Time', icon: Icon('clock', { size: 13 }) }
 ];
+const PROPERTY_OLD_TYPES = { list: { id: 'list', label: 'Text', icon: '≣' }, automatic: { id: 'automatic', label: 'Text', icon: '≡' } };
 
-const propTypeMeta = (id) => PROPERTY_TYPES.find(t => t.id === id) || PROPERTY_TYPES[0];
+const propTypeMeta = (id) => PROPERTY_TYPES.find(t => t.id === id) || PROPERTY_OLD_TYPES[id] || PROPERTY_TYPES[0];
 
 // Returns modal dialog HTML markup for adding or editing a note card with live Obsidian in-place editor
 export function GetNoteModalHTML() {
@@ -164,6 +165,9 @@ export function GetNoteModalHTML() {
         user-select: none;
       }
 
+      /* Title and Tags: long text wraps and the box grows (owner, 2026-12-22); Enter adds no new line */
+      textarea.notes-wrap-input { display: block; resize: none; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere;
+        line-height: 1.45; min-height: 34px; padding: 7px 10px; }
       .notes-form-control {
         height: 34px;
         padding: 0 10px;
@@ -344,6 +348,20 @@ export function GetNoteModalHTML() {
       }
       .note-prop-value-input:focus { border-color: var(--border, #2a2e40); background: var(--surface, #181b27); }
       .note-prop-value-cb { accent-color: var(--accent, #8b6dff); width: 15px; height: 15px; cursor: pointer; }
+      /* owner: the left side shows the type name ("Text", "Date & Time" …) in the label colour; the right
+         side's hints are a lighter shade; long values wrap and the box grows */
+      .note-prop-key-input::placeholder { color: var(--text-secondary, #a0a4b8); opacity: 1; }
+      .note-prop-value-input::placeholder { color: var(--text-dim, #7a7e92); opacity: 0.55; }
+      textarea.note-prop-value-input { display: block; resize: none; overflow: hidden; height: 28px; padding: 5px 8px; line-height: 1.45;
+        white-space: pre-wrap; overflow-wrap: anywhere; }
+      .note-prop-date { height: 28px; padding: 0 6px; border-radius: 6px; border: 1px solid transparent; background: transparent;
+        color: var(--text, #e8eaf2); font: inherit; font-size: 12px; outline: none; min-width: 0; color-scheme: dark; }
+      [data-theme="light"] .note-prop-date { color-scheme: light; }
+      .note-prop-date:focus { border-color: var(--border, #2a2e40); background: var(--surface, #181b27); }
+      .note-prop-date.is-empty { color: color-mix(in srgb, var(--text-dim, #7a7e92) 55%, transparent); }
+      .note-prop-dt-date { flex: 1.3 1 120px; } .note-prop-dt-time { flex: 1 1 90px; }
+      .note-prop-value-host > div:has(.note-prop-dt-date) { flex-wrap: wrap; row-gap: 4px; } /* narrow: the time goes under the date */
+      .note-prop-edit-row .note-prop-type-chip, .note-prop-edit-row .note-prop-remove-btn, .note-prop-edit-row .note-prop-value-cb { align-self: center; }
       .note-prop-remove-btn {
         height: 22px; width: 22px; border: none; background: transparent; color: var(--text-dim, #7a7e92);
         font-size: 12px; cursor: pointer; border-radius: 6px; line-height: 1; padding: 0;
@@ -376,7 +394,7 @@ export function GetNoteModalHTML() {
           <!-- 1. Title -->
           <div class="notes-form-group">
             <label for="notes-modal-title-input">Title</label>
-            <input type="text" id="notes-modal-title-input" class="notes-form-control" required autocomplete="off" />
+            <textarea rows="1" id="notes-modal-title-input" class="notes-form-control notes-wrap-input" required autocomplete="off"></textarea>
           </div>
 
           <!-- 2. Folder / Group & Tags in 2 Columns -->
@@ -391,7 +409,7 @@ export function GetNoteModalHTML() {
 
             <div class="notes-form-group">
               <label for="notes-modal-tags-input">Tags (comma separated)</label>
-              <input type="text" id="notes-modal-tags-input" class="notes-form-control" autocomplete="off" />
+              <textarea rows="1" id="notes-modal-tags-input" class="notes-form-control notes-wrap-input" autocomplete="off"></textarea>
             </div>
           </div>
 
@@ -448,6 +466,14 @@ function renderFolderComboDropdown(filterText = '') {
   });
 }
 
+// Title / Tags boxes: as tall as their (wrapped) text
+function noteModalGrow() {
+  document.querySelectorAll('#notes-add-edit-modal textarea.notes-wrap-input').forEach((ta) => {
+    ta.style.height = 'auto';
+    ta.style.height = `${ta.scrollHeight + 2}px`;
+  });
+}
+
 // ---------- Properties (Obsidian-style typed key-value rows) ----------
 
 function renderModalProperties() {
@@ -463,17 +489,24 @@ function renderModalProperties() {
     row.innerHTML = isCheck ? `
       <button type="button" class="note-prop-type-chip" title="Property type (${meta.label})">${meta.icon}<span class="note-prop-type-caret">▾</span></button>
       <input type="checkbox" class="note-prop-value-cb" ${(p.value === true || p.value === 'true') ? 'checked' : ''} title="Task done?" />
-      <input type="text" class="note-prop-text-input note-prop-value-input" value="${escapeHtml(p.text || '')}" autocomplete="off" />
+      <textarea rows="1" class="note-prop-text-input note-prop-value-input note-prop-grow" placeholder="Checkbox" autocomplete="off">${escapeHtml(p.text || '')}</textarea>
       <button type="button" class="note-prop-remove-btn" title="Remove task">${Icon('x', { size: 12 })}</button>
     ` : `
       <button type="button" class="note-prop-type-chip" title="Property type (${meta.label})">${meta.icon}<span class="note-prop-type-caret">▾</span></button>
-      <input type="text" class="note-prop-key-input" value="${escapeHtml(p.key)}" autocomplete="off" />
+      <input type="text" class="note-prop-key-input" value="${escapeHtml(p.key)}" placeholder="${escapeHtml(meta.label)}" autocomplete="off" />
       <div class="note-prop-value-host"></div>
       <button type="button" class="note-prop-remove-btn" title="Remove property">${Icon('x', { size: 12 })}</button>
     `;
     if (!isCheck) row.querySelector('.note-prop-value-host').appendChild(buildPropertyValueControl(p));
     list.appendChild(row);
   });
+  list.querySelectorAll('.note-prop-grow').forEach(propGrow);
+}
+
+// A long value wraps and its box grows (owner: the right side can hold a description or long text)
+function propGrow(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = `${Math.max(28, ta.scrollHeight + 2)}px`;
 }
 
 // Builds the value control matching the property type. Checkbox rows: toggle LEFT,
@@ -489,24 +522,51 @@ function buildPropertyValueControl(p) {
     cb.className = 'note-prop-value-cb';
     cb.checked = p.value === true || p.value === 'true';
     wrap.appendChild(cb);
-    const txt = document.createElement('input');
-    txt.type = 'text';
-    txt.className = 'note-prop-text-input note-prop-value-input';
+    const txt = document.createElement('textarea');
+    txt.rows = 1;
+    txt.placeholder = 'Checkbox';
+    txt.className = 'note-prop-text-input note-prop-value-input note-prop-grow';
     txt.value = (p.text === undefined || p.text === null) ? '' : p.text;
     wrap.appendChild(txt);
     return wrap;
   }
-  const inp = document.createElement('input');
-  inp.type = p.type === 'number' ? 'number' : (p.type === 'date' ? 'date' : (p.type === 'datetime' ? 'datetime-local' : 'text'));
-  inp.className = 'note-prop-value-input';
-  inp.autocomplete = 'off';
-  inp.value = (p.value === undefined || p.value === null) ? '' : p.value;
-  wrap.appendChild(inp);
+  const value = (p.value === undefined || p.value === null) ? '' : String(p.value);
+  if (p.type === 'datetime') { // two pickers: date and time (stored together as "YYYY-MM-DDTHH:MM")
+    const [d, t] = value.includes('T') ? value.split('T') : [value, ''];
+    wrap.innerHTML = `<input type="date" class="note-prop-dt-date note-prop-date" autocomplete="off"><input type="time" class="note-prop-dt-time note-prop-date" autocomplete="off">`;
+    wrap.children[0].value = d || '';
+    wrap.children[1].value = (t || '').slice(0, 5);
+    [...wrap.children].forEach(propDateEmpty);
+    return wrap;
+  }
+  if (p.type === 'number' || p.type === 'date') {
+    const inp = document.createElement('input');
+    inp.type = p.type;
+    inp.className = `note-prop-value-input${p.type === 'date' ? ' note-prop-date' : ''}`;
+    inp.autocomplete = 'off';
+    if (p.type === 'number') inp.placeholder = 'Number';
+    inp.value = value;
+    if (p.type === 'date') propDateEmpty(inp);
+    wrap.appendChild(inp);
+    return wrap;
+  }
+  const ta = document.createElement('textarea'); // text (also old 'list' / 'automatic'): wraps and grows
+  ta.rows = 1;
+  ta.className = 'note-prop-value-input note-prop-grow';
+  ta.placeholder = 'Description or long text';
+  ta.value = value;
+  wrap.appendChild(ta);
   return wrap;
+}
+
+// An empty date / time picker shows its "dd-mm-yyyy" / "--:--" in the light placeholder shade
+function propDateEmpty(inp) {
+  inp.classList.toggle('is-empty', !inp.value);
 }
 
 function closePropTypeMenu() {
   document.querySelectorAll('.note-prop-type-menu').forEach(mn => mn.remove());
+  document.removeEventListener('click', closePropTypeMenu); // (a waiting "click elsewhere" would close the next menu at once)
 }
 
 function openPropTypeMenu(anchorEl, idx) {
@@ -530,7 +590,7 @@ function openPropTypeMenu(anchorEl, idx) {
       renderModalProperties();
     });
   });
-  setTimeout(() => document.addEventListener('click', closePropTypeMenu, { once: true }), 0);
+  setTimeout(() => document.addEventListener('click', closePropTypeMenu), 0);
 }
 
 // Normalizes ModalProperties for storage: 'automatic' infers number/checkbox/date, empties dropped
@@ -593,6 +653,7 @@ export function OpenNoteModal(note = null) {
   renderModalProperties();
 
   modal.classList.remove('hidden');
+  noteModalGrow(); // the wrapping fields fit their text
   if (titleInput) {
     titleInput.focus();
     if (note) titleInput.select();
@@ -752,7 +813,7 @@ export function InitNoteModal(onUpdate) {
 
     if (e.target.closest('#notes-modal-add-prop-btn')) {
       e.stopPropagation();
-      ModalProperties.push({ key: '', value: '', type: 'automatic' });
+      ModalProperties.push({ key: '', value: '', type: 'text' });
       renderModalProperties();
       const rows = document.querySelectorAll('#notes-modal-props-list .note-prop-key-input');
       if (rows.length) rows[rows.length - 1].focus();
@@ -787,11 +848,20 @@ export function InitNoteModal(onUpdate) {
       if (dd && dd.children.length) dd.classList.remove('hidden');
       return;
     }
+    if (e.target.classList && e.target.classList.contains('notes-wrap-input')) { noteModalGrow(); return; }
     const row = e.target.closest('.note-prop-edit-row');
     if (!row) return;
     const rows = [...document.querySelectorAll('#notes-modal-props-list .note-prop-edit-row')];
     const idx = rows.indexOf(row);
     if (idx < 0 || !ModalProperties[idx]) return;
+    if (e.target.classList.contains('note-prop-grow')) propGrow(e.target);
+    if (e.target.classList.contains('note-prop-date')) propDateEmpty(e.target);
+    if (e.target.classList.contains('note-prop-dt-date') || e.target.classList.contains('note-prop-dt-time')) {
+      const d = row.querySelector('.note-prop-dt-date').value;
+      const t = row.querySelector('.note-prop-dt-time').value;
+      ModalProperties[idx].value = `${d}${t ? `T${t}` : ''}`;
+      return;
+    }
     if (e.target.classList.contains('note-prop-key-input')) ModalProperties[idx].key = e.target.value;
     if (e.target.classList.contains('note-prop-text-input')) ModalProperties[idx].text = e.target.value;
     if (e.target.classList.contains('note-prop-value-input') && !e.target.classList.contains('note-prop-text-input')) ModalProperties[idx].value = e.target.value;
@@ -808,6 +878,9 @@ export function InitNoteModal(onUpdate) {
 
   // Keyboard shortcut: Ctrl+Enter / Cmd+Enter to save
   document.addEventListener('keydown', (e) => {
+    // the wrapping boxes (title, tags, property values) take no new lines: Enter alone does nothing
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && e.target.tagName === 'TEXTAREA'
+      && (e.target.classList.contains('notes-wrap-input') || e.target.classList.contains('note-prop-grow'))) { e.preventDefault(); return; }
     const modal = document.getElementById('notes-add-edit-modal');
     if (modal && !modal.classList.contains('hidden') && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();

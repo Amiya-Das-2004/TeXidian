@@ -25,6 +25,10 @@ These come from the owner. Follow them in every session.
 13. **Icons are inline SVG**, never emoji.
 14. Use the `Notes` branch only as a reference. Rebuild each piece cleanly.
 
+## Safety
+
+20. If a new feature needs, or would lead to, a change or break in a feature that already works: tell the owner first, in plain words, and go ahead only after they agree (owner, 2026-12-22).
+
 ## Talking
 
 15. Short replies, simple words, little jargon.
