@@ -5,11 +5,12 @@
 //      - opened as a file (Chrome, or Brave with access on) → "Host this page locally"
 //      - opened from a web address (localhost or the GitHub site) → "Connect to Google Drive"
 //   2. always → "Select a folder on this computer"
-// At the top the menu always lists the 4 files — Notes, Bookmarks, Library, Customization —
-// each with a dot: green = connected, red = not connected. Clicking one lets you choose its file
-// in the folder (if no folder is connected yet, you pick the folder first). Files named
-// Notes.json, Bookmarks.json, Library.json, Customization.json connect by themselves.
-// Below them, "Connect old files" joins old or loose files into the 4 (Old_File/old_file_import.js).
+// Before a folder is connected the menu shows ONLY these two choices (owner, 2026-12-22): a folder
+// comes first. Connecting one looks for Notes.json, Bookmarks.json, Library.json, Customization.json
+// and connects the ones it finds by themselves; then the menu opens again and lists the 4 files —
+// Notes, Bookmarks, Library, Customization — each with a dot: green = connected, red = not (click to
+// choose or create its file in the folder). Below them, "Connect old files" joins old or loose files
+// into the 4 (Old_File/old_file_import.js).
 // The header dot is green only when all 4 are connected. Google Drive will show the same list later.
 // If this HTML still holds data (a saved TeXidian.html), "Export … from this HTML"
 // items appear at the top of that list.
@@ -89,6 +90,8 @@ async function connectSecondChoice() {
           const c = getConnection();
           const n = Object.values(c.connected).filter(Boolean).length;
           showToast(`Connected to ${c.folderName} — ${n} of 4 files found`);
+          const chip = document.querySelector('.connect-chip');
+          if (chip) openConnectMenu(chip); // show the 4 files and their dots
         }
       } catch (e) {
         console.error(e);
@@ -115,8 +118,9 @@ function connectEscape(e) {
   if (e.key === 'Escape') connectCloseMenu();
 }
 
-// Choose the file for a role; connects a folder first if none is connected
-async function connectChooseFile(role) {
+// Choose the file for a role; connects a folder first if none is connected.
+// Also used by others (e.g. the code block's "Custom…" needs a Customization file).
+export async function connectChooseFile(role) {
   if (!getConnection().folder) {
     if (!isFolderSupported()) { showNoFolderHelp(); return; }
     try {
@@ -174,7 +178,7 @@ function connectEscapeHtml(text) {
 
 export async function openConnectMenu(chip) {
   connectCloseMenu();
-  const fileItems = connectFileItems();
+  const fileItems = getConnection().folder ? connectFileItems() : []; // no folder yet: only the two choices
   const items = [...fileItems, await connectFirstChoice(), await connectSecondChoice()];
   const button = (it, i) => `
     <button type="button" class="connect-item" role="menuitem" data-i="${i}">
@@ -186,9 +190,9 @@ export async function openConnectMenu(chip) {
   menu.className = 'connect-menu';
   menu.setAttribute('role', 'menu');
   const folderName = getConnection().folderName;
-  menu.innerHTML = `<div class="connect-head">${folderName ? `Folder: ${connectEscapeHtml(folderName)}` : 'Files'}</div>
+  menu.innerHTML = `<div class="connect-head">${folderName ? `Folder: ${connectEscapeHtml(folderName)}` : 'Where to keep your notes'}</div>
        ${fileItems.map(button).join('')}
-       <div class="connect-sep"></div>
+       ${fileItems.length ? '<div class="connect-sep"></div>' : ''}
        ${items.slice(fileItems.length).map((it, i) => button(it, i + fileItems.length)).join('')}`;
   menu.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-i]');
