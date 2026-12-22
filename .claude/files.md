@@ -43,6 +43,11 @@ TeXidian/
 │   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); edit mode: .blk-item boxes + .blk-gap "+ Add block"; later kinds = dashed label
 │   │   ├── block_menu.js    ← BLOCK_KINDS, createBlockPicker({title, onPick, onClose}) — the in-place picker row ("+" gaps and "//")
 │   │   ├── Equation/equation_block.js ← renderEquationBlock(block, ctx): drawn equation; click → pinned editor (equation on top, TeX below), Pop out
+│   │   ├── Callout/callout_block.js ← renderCalloutBlock(block, ctx), CALLOUT_BLOCK_CSS: callout (type, title, text drawn like a text block); strip: type ▾, title
+│   │   ├── Callout/callout_types.js ← old app's 01_Callout_Types.js: GetCalloutTypes(), GetCalloutType(), Set…Style … (styles in Customization.json `calloutStyles`; old vaultMeta.calloutStyles read)
+│   │   ├── Callout/callout_numbering.js ← old app's 02_Callout_Numbering.js: ComputeCalloutNumbers(), GetCalloutNumbering(note), Set/GetActive… (note.calloutNumbering)
+│   │   ├── Callout/callout_render.js ← old app's 03_Callout_Render.js: CalloutBoxHTML(), CalloutHeadHTML(), CalloutStyleVars()
+│   │   ├── Callout/callout_icons.js ← CALLOUT_ICON_NAMES, calloutIcon(name, size) (old app's symbols)
 │   │   ├── Table/table_block.js     ← renderTableBlock(block, ctx), TABLE_CSS, renderTableHtml(code): table drawn from LaTeX / Markdown; editing in the code editor; strip: Border, Templates, Save as template
 │   │   ├── Table/table_parser.js    ← old app's Table_Parser.js: parseLatexTabular(), parseMarkdownTable(), splitRowCells() …
 │   │   ├── Table/table_templates.js ← old app's Table_Templates.js: built-in + own templates (NotesState.tableTemplates)

@@ -13,6 +13,7 @@
 //   Backspace at the very start = join with the block above · Delete at the very end = join the block below
 //   ↑ on the first row / ↓ on the last row = go to the block above / below
 //   "#" … "######" + Space at the start of a line = that line becomes a heading
+//   "> " at the start of a line = a callout (type Note) there
 //   "```" (or "```python" …) alone on a line + Enter = a code block there (the text splits around it)
 //   "$" = "$|$" inline maths ready · "\" (outside maths) = "$\|$" · "$" again in an empty "$$" = an
 //   equation block (the text splits around it) · "$" just before a closing "$" steps over it
@@ -329,6 +330,13 @@ export function renderTextBlock(block, ctx) {
       const m = /^(#{1,6}) /.exec(line);
       if (m && sel.start - lineStart === m[0].length) {
         ctx.lineToHeading(block, lineIndex, m[1].length, line.slice(m[0].length));
+        return;
+      }
+      // "> " at the start of a line → a callout there (the rest of the line becomes its text)
+      if (line.startsWith('> ') && sel.start - lineStart === 2) {
+        const rest = line.slice(2);
+        block.content = block.content.slice(0, lineStart) + block.content.slice(lineStart + line.length + (lineIndex < block.content.split('\n').length - 1 ? 1 : 0));
+        ctx.insertInText(block, lineStart, { type: 'block', env: 'Note', title: '', content: rest });
         return;
       }
     }

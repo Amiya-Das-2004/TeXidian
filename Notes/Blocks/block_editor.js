@@ -29,6 +29,7 @@ import { headingRaw } from './Heading/heading_block.js';
 import { createBlockPicker } from './block_menu.js';
 import { startEditFocus, refreshEditFocus } from './Block_Frame/edit_focus.js';
 import { headingNumbers, headingNumberStyle } from '../Writing_Engine/numbering.js';
+import { ComputeCalloutNumbers, SetActiveCalloutNumbers, GetCalloutNumbering } from './Callout/callout_numbering.js';
 import { startMathPreview } from '../Writing_Engine/Math/math_preview.js';
 import { imagesFromFiles } from '../Image_Store/image_input.js';
 
@@ -140,6 +141,7 @@ let edNumbers = null; // heading numbers of the open note (made again at every r
 function edDraw() {
   if (!edHolder) return;
   edNumbers = null;
+  SetActiveCalloutNumbers(ComputeCalloutNumbers(edNote.blocks, GetCalloutNumbering(edNote))); // "Theorem 1" …
   edHolder.innerHTML = '';
   if (!edNote.blocks.length) {
     edBlocks = [{ id: makeBlockId(), type: 'text', content: '' }]; // waiting: not in the note yet
@@ -286,7 +288,7 @@ const edContext = {
       if (lines.length) block.content = lines.join('\n');
       else edNote.blocks.splice(edNote.blocks.indexOf(block), 1);
       edRestructure(prev, at);
-    } else if (prev.type === 'equation' || prev.type === 'code' || prev.type === 'table' || prev.type === 'tables') {
+    } else if (['equation', 'code', 'table', 'tables', 'block', 'theorem'].includes(prev.type)) {
       // after an equation: an empty text block goes away; otherwise just go into the equation
       if (!block.content && edNote.blocks.includes(block)) {
         edNote.blocks.splice(edNote.blocks.indexOf(block), 1);

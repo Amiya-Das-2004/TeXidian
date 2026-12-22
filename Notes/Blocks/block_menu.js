@@ -13,7 +13,7 @@ export const BLOCK_KINDS = [
   { key: 'code', label: 'Code', iconName: 'code', make: () => ({ type: 'code', title: 'Code', language: 'python', code: '' }) },
   { key: 'table', label: 'Table', iconName: 'grid', make: () => ({ type: 'table', content: '', hasBorder: false }) },
   { key: 'image', label: 'Picture', iconName: 'image', make: () => ({ type: 'image', url: '', caption: '', width: 100, hasBorder: false }) },
-  { key: 'callout', label: 'Callout', iconName: 'bookmark' },
+  { key: 'callout', label: 'Callout', iconName: 'bookmark', make: () => ({ type: 'block', env: 'Theorem', title: '', content: '' }) },
   { key: 'columns', label: 'Columns', iconName: 'sidebar' },
   { key: 'tikz', label: 'TikZ', iconName: 'edit' },
   { key: 'three', label: '3D view', iconName: 'layers' },

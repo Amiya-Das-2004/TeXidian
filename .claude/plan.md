@@ -154,6 +154,9 @@ Order (engines placed by the owner, 2026-12-20):
           Bash, LaTeX = built-in, offline) and a "Custom…" button to make a highlighter (a built-in one +
           extra words with colours), saved in Customization.json.
         - The old app used highlight.js from the internet; ours is built in, so it works offline.
+      [x] 10d. Callout block (done 2026-12-22, old app's L_Callouts/ types, numbering, look). Later: the Callout styles page
+            (old 04_Callout_Styles_Page.js: colours, symbols, numbered, own types) and the numbering settings (step 11);
+            blocks docked inside a callout (old members/rows) come with the Columns step.
       [x] 10c. Table block (done 2026-12-22, old app's code: parser, templates)
       [x] 10b. Custom highlighters: "Custom…" in the language menu; a small store for Customization.json (done 2026-12-22).
       Where settings live (owner OK'd 2026-12-22): Customization.json = things for the app and every

@@ -36,7 +36,7 @@ function focusFindItem() {
   const active = document.activeElement;
   const inList = active && active.closest && active.closest('.blk-list.is-editing .blk-item');
   if (inList) return inList;
-  const open = document.querySelector('.blk-list.is-editing .blk-eq.is-editing, .blk-list.is-editing .blk-code.is-editing, .blk-list.is-editing .blk-table.is-editing');
+  const open = document.querySelector('.blk-list.is-editing .blk-eq.is-editing, .blk-list.is-editing .blk-code.is-editing, .blk-list.is-editing .blk-table.is-editing, .blk-list.is-editing .blk-callout.is-editing');
   return open ? open.closest('.blk-item') : null;
 }
 
