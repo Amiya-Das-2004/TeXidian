@@ -506,17 +506,23 @@ export function parseLatexTabular(input) {
         cellStyles.push(`border-top: ${row.hlineTop > 1 ? '3px double' : '1px solid'} var(--border);`);
       }
 
-      if (row.hasBottomRule) {
+      // a cell down several rows (\multirow) ends at its LAST row: that row's bottom line is its own (fix: the
+      // line under a multirow cell was missing). A line at the top of the row below counts too.
+      const lastRow = parsedRows[Math.min(parsedRows.length - 1, r + rowspan - 1)] || row;
+      const rowBelow = rowspan > 1 ? parsedRows[r + rowspan] : null;
+      if (lastRow.hasBottomRule) {
         cellStyles.push(`border-bottom: 2px solid var(--text-secondary, #94a3b8);`);
-      } else if (row.hlineBottom > 0) {
-        cellStyles.push(`border-bottom: ${row.hlineBottom > 1 ? '3px double' : '1px solid'} var(--border);`);
+      } else if (lastRow.hlineBottom > 0) {
+        cellStyles.push(`border-bottom: ${lastRow.hlineBottom > 1 ? '3px double' : '1px solid'} var(--border);`);
+      } else if (rowBelow && (rowBelow.hlineTop > 0 || rowBelow.hasMidRule || rowBelow.hasTopRule)) {
+        cellStyles.push(`border-bottom: 1px solid var(--border);`);
       }
 
       if (row.clinesTop && row.clinesTop.some(cl => c >= cl.start && c <= cl.end) && !cellStyles.some(x => x.startsWith('border-top'))) {
         cellStyles.push(`border-top: 1px solid var(--border);`);
       }
-      if (row.clinesBottom && row.clinesBottom.length > 0) {
-        for (const cl of row.clinesBottom) {
+      if (lastRow.clinesBottom && lastRow.clinesBottom.length > 0) {
+        for (const cl of lastRow.clinesBottom) {
           if (c >= cl.start && c <= cl.end) {
             cellStyles.push(`border-bottom: 1px solid var(--border);`);
             break;

@@ -240,7 +240,17 @@ export function sizeImageGrid(el, grid) {
     const r = Number(cell.dataset.r) || 0;
     const mh = Number(cell.dataset.mh) || 1;
     const pic = cell.querySelector('.blk-img-cellpic');
-    if (pic) pic.style.height = `${rowPx.slice(r, r + mh).reduce((a, b) => a + b, 0) + gap * (mh - 1)}px`;
+    if (!pic) return;
+    const px = `${rowPx.slice(r, r + mh).reduce((a, b) => a + b, 0) + gap * (mh - 1)}px`;
+    if (mh > 1) { // down several rows: at least that tall, and it grows to fill the room the other rows'
+      pic.style.height = '';     // captions add, so there is no empty space above its own caption (owner)
+      pic.style.minHeight = px;
+      pic.style.flex = '1 1 auto';
+    } else {
+      pic.style.height = px;
+      pic.style.minHeight = '';
+      pic.style.flex = '';
+    }
   });
   if (!el._sized && typeof ResizeObserver !== 'undefined') { // the note got wider / narrower: sizes follow
     el._sized = true;
