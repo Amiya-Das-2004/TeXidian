@@ -23,7 +23,7 @@ import { icon } from '../../../src/Common/icons.js';
 import { showToast } from '../../../src/Common/toast.js';
 import { openPopupMenu } from '../../../src/Common/popup_menu.js';
 import { FIGURE_STYLES_LIST } from '../../Writing_Engine/numbering.js';
-import { IMAGE_GRID_CSS, normalizeImageGrid, drawImageGrid, drawGridTools, gridAction, gridChoose, gridPutPictures, gridDragLine, sizeImageGrid } from './image_grid.js';
+import { IMAGE_GRID_CSS, normalizeImageGrid, drawImageGrid, drawGridTools, gridAction, gridChoose, gridPutPictures, gridDragLine, sizeImageGrid, gridAuto, gridEmptyChosen } from './image_grid.js';
 
 export const IMAGE_CSS = IMAGE_GRID_CSS + `
   .blk-img { margin: 0.5em 0; font-family: var(--font-ui); }
@@ -121,6 +121,7 @@ export function renderImageBlock(block, ctx) {
   // the grid made tidy before a change (only then: just looking at an old grid changes nothing)
   const gridLive = () => { block.grid = normalizeImageGrid(block.grid); return block.grid; };
   const refocus = () => stage.focus({ preventScroll: true });
+  const gridFrame = () => stage.querySelector('.blk-img-frame') || stage;
   // the picture's own tools (width, border, grid, replace) go into the block's tool strip
   const tools = document.createElement('div');
   tools.className = 'blk-img-tools';
@@ -165,17 +166,8 @@ export function renderImageBlock(block, ctx) {
       ${isGrid ? '' : `<button type="button" class="blk-img-btn is-small" data-do="upload">${icon('upload', 13)} Replace</button>
       <span class="blk-img-size">${imgSizeText(src)}</span>`}`;
     if (isGrid) stage.appendChild(drawGridTools(normalizeImageGrid(block.grid), gridState));
-    if (isGrid) { // a grid: just its caption
-      const capIn = document.createElement('input');
-      capIn.type = 'text';
-      capIn.className = 'blk-img-capin';
-      capIn.placeholder = 'Caption';
-      capIn.value = block.caption || '';
-      stage.appendChild(capIn);
-      return;
-    }
-    // one image (owner): [Fig No.] [style ▾] [Tag (no spacing)] [Caption] — the caption goes to the next
-    // row on a narrow screen
+    // under one image or a grid (owner): [Fig No.] [style ▾] [Tag (no spacing)] [Caption] — the caption
+    // goes to the next row on a narrow screen
     const numbered = block.allowNumbering !== false;
     const styleLabel = (FIGURE_STYLES_LIST.find(([k]) => k === (ctx.figureStyle ? ctx.figureStyle() : 'numeric')) || FIGURE_STYLES_LIST[0])[1];
     const row = document.createElement('div');
@@ -298,9 +290,14 @@ export function renderImageBlock(block, ctx) {
     if (tool) {
       e.preventDefault();
       const result = gridAction(gridLive(), gridState, tool.dataset.grid);
-      if (result === 'upload') {
-        const files = await chooseImageFiles({ multiple: true });
+      if (result === 'upload') { // Replace: the chosen cell's image
+        const files = await chooseImageFiles();
         if (files.length) takeFiles(files);
+        return;
+      }
+      if (result === 'auto') { // the images' own sizes decide the cells' shape
+        const sizes = [...gridFrame().querySelectorAll('.blk-img-cell img')].map(img => ({ w: img.naturalWidth, h: img.naturalHeight }));
+        if (gridAuto(gridLive(), gridState, sizes)) { changed(); draw(); refocus(); }
         return;
       }
       if (result === true) changed();
@@ -350,6 +347,11 @@ export function renderImageBlock(block, ctx) {
       return;
     }
     if (e.target !== stage || !ctx) return;
+    if ((e.key === 'Backspace' || e.key === 'Delete') && block.gridOn && block.grid && gridState.chosen.size) {
+      e.preventDefault(); // chosen grid cells: empty them (not the whole block)
+      if (gridEmptyChosen(gridLive(), gridState)) { changed(); draw(); refocus(); }
+      return;
+    }
     if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); ctx.blockAction(block, 'delete'); }
     else if (e.key === 'Enter') { e.preventDefault(); ctx.goNextOrNew(block); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); ctx.goPrev(block); }

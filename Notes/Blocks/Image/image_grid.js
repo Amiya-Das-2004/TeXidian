@@ -3,16 +3,18 @@
 //   block.gridOn = true, block.grid = { cols, rows (1…6), fit: 'cover' | 'contain',
 //     colRatios: [..], rowRatios: [..] (relative sizes), cells: [ { src, caption, mw, mh, gone, fitPercent } ] }
 //   cells go row by row; a merged cell spans mw columns × mh rows, the cells it covers are `gone`.
-// Editing (the block selected, edit mode):
-//   - Columns / Rows − n + (pictures are never lost: it won't shrink below the pictures there are)
-//   - Fill (pictures fill their cell, edges cut) / Fit (whole picture shown) · Same sizes (ratios back to 1:1)
-//   - drag the thin lines between columns / rows to make them wider / taller
-//   - click a cell to choose it; Ctrl / Shift + click (or "Select more" on phones) chooses several;
-//     Merge joins a rectangle of chosen cells into one, Unmerge splits it again
-//   - chosen cell: Upload, Clear, picture size − % + inside the cell; "+ Picture" in an empty cell;
-//     drop pictures on a cell, or paste with the block selected (they fill the chosen / empty cells)
-//   - a small caption under each picture, e.g. "(a) …" ($maths$ works)
-
+// Editing (the block selected, edit mode) — one tool row (owner, 2026-12-22; two full rows on phones):
+//   col − n + · row − n + (images are never lost: it won't shrink below the images there are)
+//   Same size: cells become squares, one column wide (the grid's width ÷ columns) · Auto: every cell gets
+//   the shape of the largest width and height among the images · Fit: the whole image shows, its shape kept
+//   (again: fills the cell) · Multi-select: choose several cells (Merge / Unmerge appear); Same size, Auto and
+//   Fit then apply to the chosen cells' columns / rows / cells only (Multi-select off: the whole grid) ·
+//   Replace: the chosen cell's image.
+//   Backspace / Delete on a chosen cell empties it. Ctrl / Shift + click also chooses several.
+//   Drag the thin lines between columns / rows to resize them; "+ Image" in an empty cell; drop or paste
+//   images into cells; a small caption box under each cell.
+// Sizes: grids made before 2026-12-22 keep their row heights (170 px × ratio) until Same size / Auto is used;
+// then grid.sizing = 'unit' and a row is (column width × its ratio) tall.
 import { imageUrl } from '../../Image_Store/image_store.js';
 import { formatInline } from '../../Writing_Engine/inline_format.js';
 import { icon } from '../../../src/Common/icons.js';
@@ -49,8 +51,11 @@ export const IMAGE_GRID_CSS = `
   .blk-item:focus-within .blk-img-cell.is-empty .blk-img-celladd { display: inline-flex; }
   .blk-img-gridtools { display: none; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
   .blk-item:focus-within .blk-img-gridtools { display: flex; }
-  .blk-img-gridrow { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
-  .blk-img-hint { font-size: 11px; color: var(--text-dim); text-align: center; }
+  .blk-img-gridrow { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; width: 100%; }
+  @media (max-width: 640px) { /* phones: two full rows, the buttons stretch */
+    .blk-img-gridrow > * { flex: 1 1 auto; justify-content: center; }
+    .blk-img-gridrow .blk-img-width { justify-content: space-between; }
+  }
   .blk-img-btn:disabled { opacity: 0.4; cursor: default; }
   .blk-img-btn:disabled:hover { border-color: var(--border); color: var(--text); }
 `;
@@ -80,10 +85,11 @@ export function normalizeImageGrid(raw) {
       mh: prev.gone ? 1 : Math.max(1, Number(prev.mh) || 1),
       gone: Boolean(prev.gone),
       fitPercent: Number.isFinite(fit) ? Math.max(10, Math.min(100, fit)) : 100,
+      fit: prev.fit === 'contain' || prev.fit === 'cover' ? prev.fit : '',
     });
   }
   return {
-    cols, rows, fit: raw && raw.fit === 'contain' ? 'contain' : 'cover',
+    cols, rows, fit: raw && raw.fit === 'contain' ? 'contain' : 'cover', sizing: raw && raw.sizing === 'unit' ? 'unit' : '',
     colRatios: gridRatios(raw && raw.colRatios, cols), rowRatios: gridRatios(raw && raw.rowRatios, rows), cells,
   };
 }
@@ -190,7 +196,7 @@ export function drawImageGrid(grid, { editable = false, state = null } = {}) {
     const url = cell.src ? imageUrl(cell.src) : '';
     const pct = cell.fitPercent || 100;
     const pic = url
-      ? `<img src="${gridEscape(url)}" alt="" loading="lazy" draggable="false" style="width:${pct}%;height:${pct}%;object-fit:${grid.fit}">`
+      ? `<img src="${gridEscape(url)}" alt="" loading="lazy" draggable="false" style="width:${pct}%;height:${pct}%;object-fit:${cell.fit || grid.fit}">`
       : (editable ? `<button type="button" class="blk-img-celladd" data-cell-add="${i}">${icon('plus', 12)} Image</button>` : '');
     const chosen = state && state.chosen.has(i) ? ' is-chosen' : '';
     html += `<figure class="blk-img-cell${url ? '' : ' is-empty'}${chosen}" data-cell="${i}" style="grid-column:${c + 1} / span ${mw};grid-row:${r + 1} / span ${mh}">
@@ -208,11 +214,27 @@ export function drawImageGrid(grid, { editable = false, state = null } = {}) {
   return el;
 }
 
-// Column widths / row heights from the ratios, and the drag lines on the borders between them
+// Column widths / row heights from the ratios, and the drag lines on the borders between them.
+// sizing 'unit': a row is (one column-ratio unit of width × its ratio) tall, so ratio 1 + 1 = a square;
+// else (older grids) rows are 170 px (phones 110 px) × their ratio, as before.
 export function sizeImageGrid(el, grid) {
+  el._grid = grid;
   const rowMean = grid.rowRatios.reduce((a, b) => a + b, 0) / grid.rows;
   el.style.gridTemplateColumns = grid.colRatios.map(v => `${v}fr`).join(' ');
-  el.style.gridTemplateRows = grid.rowRatios.map(v => `calc(var(--cell-h) * ${(v / rowMean).toFixed(3)})`).join(' ');
+  if (grid.sizing === 'unit') {
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 6;
+    const width = el.clientWidth;
+    if (!width) { requestAnimationFrame(() => { if (el.isConnected && el.clientWidth) sizeImageGrid(el, el._grid); }); }
+    const unit = Math.max(20, (width - gap * (grid.cols - 1)) / grid.colRatios.reduce((a, b) => a + b, 0));
+    el.style.gridTemplateRows = grid.rowRatios.map(v => `${Math.round(unit * v)}px`).join(' ');
+    if (!el._sized && typeof ResizeObserver !== 'undefined') { // the note got wider / narrower: rows follow
+      el._sized = true;
+      let last = width;
+      new ResizeObserver(() => { if (el.clientWidth !== last) { last = el.clientWidth; sizeImageGrid(el, el._grid); } }).observe(el);
+    }
+  } else {
+    el.style.gridTemplateRows = grid.rowRatios.map(v => `calc(var(--cell-h) * ${(v / rowMean).toFixed(3)})`).join(' ');
+  }
   const colSum = grid.colRatios.reduce((a, b) => a + b, 0);
   const rowSum = grid.rowRatios.reduce((a, b) => a + b, 0);
   el.querySelectorAll('[data-div-col]').forEach((line) => {
@@ -225,68 +247,106 @@ export function sizeImageGrid(el, grid) {
   });
 }
 
-// The grid's tool rows (edit mode)
+// The grid's tools (edit mode): one row (it wraps; on phones the buttons stretch to fill the rows)
 export function drawGridTools(grid, state) {
   const chosen = [...state.chosen].filter(i => grid.cells[i] && !grid.cells[i].gone);
   const one = chosen.length === 1 ? grid.cells[chosen[0]] : null;
   const canMerge = Boolean(gridMergeRect(grid, state.chosen));
   const canUnmerge = chosen.some(i => grid.cells[i].mw > 1 || grid.cells[i].mh > 1);
+  const scope = gridScope(grid, state);
+  const multi = state.more && chosen.length > 0;
+  const fitOn = scope.cells.length > 0 && scope.cells.every(i => (grid.cells[i].fit || grid.fit) === 'contain');
   const tools = document.createElement('div');
   tools.className = 'blk-img-gridtools';
-  tools.innerHTML = `
-    <div class="blk-img-gridrow">
+  tools.innerHTML = `<div class="blk-img-gridrow">
       <span class="blk-img-width" title="Columns"><button type="button" data-grid="cols-">−</button><span>${grid.cols} col</span><button type="button" data-grid="cols+">+</button></span>
       <span class="blk-img-width" title="Rows"><button type="button" data-grid="rows-">−</button><span>${grid.rows} row</span><button type="button" data-grid="rows+">+</button></span>
-      <button type="button" class="blk-img-btn is-small" data-grid="fit" title="Fill: images fill their cell (edges cut) · Fit: the whole image shows">${grid.fit === 'cover' ? 'Fill' : 'Fit'}</button>
-      <button type="button" class="blk-img-btn is-small" data-grid="same" title="All columns and rows the same size">Same sizes</button>
-    </div>
-    <div class="blk-img-gridrow">
-      <button type="button" class="blk-img-btn is-small${state.more ? ' is-on' : ''}" data-grid="more" title="Choose several cells by tapping them">Select more</button>
-      <button type="button" class="blk-img-btn is-small" data-grid="merge"${canMerge ? '' : ' disabled'}>Merge</button>
-      <button type="button" class="blk-img-btn is-small" data-grid="unmerge"${canUnmerge ? '' : ' disabled'}>Unmerge</button>
-      ${one ? `<button type="button" class="blk-img-btn is-small" data-grid="upload">${icon('upload', 13)} Upload</button>
-      ${one.src ? `<button type="button" class="blk-img-btn is-small" data-grid="clear">Clear</button>
-      <span class="blk-img-width" title="Image size inside the cell"><button type="button" data-grid="size-">−</button><span>${one.fitPercent || 100} %</span><button type="button" data-grid="size+">+</button></span>` : ''}` : ''}
-    </div>
-    <div class="blk-img-hint">${chosen.length ? `${chosen.length} cell${chosen.length > 1 ? 's' : ''} chosen` : 'Click a cell to choose it'} · Ctrl / Shift + click chooses several · drop or paste images into cells</div>`;
+      <button type="button" class="blk-img-btn is-small" data-grid="same" title="Square cells, one column wide${multi ? ' (the chosen cells)' : ''}">Same size</button>
+      <button type="button" class="blk-img-btn is-small" data-grid="auto" title="Every cell the shape of the largest image width and height${multi ? ' (the chosen cells)' : ''}">Auto</button>
+      <button type="button" class="blk-img-btn is-small${fitOn ? ' is-on' : ''}" data-grid="fit" title="Show the whole image, its shape kept (again: fill the cell)${multi ? ' — the chosen cells' : ''}">Fit</button>
+      <button type="button" class="blk-img-btn is-small${state.more ? ' is-on' : ''}" data-grid="more" title="Choose several cells (then Merge / Unmerge)">Multi-select</button>
+      ${state.more ? `<button type="button" class="blk-img-btn is-small" data-grid="merge"${canMerge ? '' : ' disabled'}>Merge</button>
+      <button type="button" class="blk-img-btn is-small" data-grid="unmerge"${canUnmerge ? '' : ' disabled'}>Unmerge</button>` : ''}
+      <button type="button" class="blk-img-btn is-small" data-grid="upload"${one ? '' : ' disabled'} title="Replace the chosen cell's image">${icon('upload', 13)} Replace</button>
+    </div>`;
   return tools;
 }
 
+// What Same size / Auto / Fit work on: with Multi-select on, the chosen cells (their columns and rows);
+// otherwise the whole grid
+function gridScope(grid, state) {
+  const chosen = state.more ? [...state.chosen].filter(i => grid.cells[i] && !grid.cells[i].gone) : [];
+  const cells = chosen.length ? chosen : grid.cells.map((c, i) => i).filter(i => !grid.cells[i].gone);
+  const cols = new Set();
+  const rows = new Set();
+  cells.forEach((i) => {
+    const cell = grid.cells[i];
+    const r0 = Math.floor(i / grid.cols);
+    const c0 = i % grid.cols;
+    for (let c = c0; c < c0 + (cell.mw || 1) && c < grid.cols; c++) cols.add(c);
+    for (let r = r0; r < r0 + (cell.mh || 1) && r < grid.rows; r++) rows.add(r);
+  });
+  return { cells, cols: [...cols], rows: [...rows] };
+}
+
 // A grid tool button was pressed. Returns 'upload' when the caller should open the file chooser,
-// true when the grid changed, false otherwise.
+// 'auto' when the caller should measure the images (gridAuto), true when the grid changed, false otherwise.
 export function gridAction(grid, state, what) {
-  const chosen = [...state.chosen].filter(i => grid.cells[i] && !grid.cells[i].gone);
-  const one = chosen.length === 1 ? grid.cells[chosen[0]] : null;
   if (what === 'cols-' || what === 'cols+' || what === 'rows-' || what === 'rows+') {
     const cols = Math.max(1, Math.min(GRID_MAX, grid.cols + (what === 'cols-' ? -1 : what === 'cols+' ? 1 : 0)));
     const rows = Math.max(1, Math.min(GRID_MAX, grid.rows + (what === 'rows-' ? -1 : what === 'rows+' ? 1 : 0)));
     if (cols === grid.cols && rows === grid.rows) return false;
-    if (!gridResize(grid, cols, rows)) { showToast('Not enough cells for the images there are — clear some first', 'error'); return false; }
+    if (!gridResize(grid, cols, rows)) { showToast('Not enough cells for the images there are — empty some first (Backspace on a chosen cell)', 'error'); return false; }
     state.chosen.clear();
     return true;
   }
-  if (what === 'fit') { grid.fit = grid.fit === 'cover' ? 'contain' : 'cover'; return true; }
-  if (what === 'same') { grid.colRatios = grid.colRatios.map(() => 1); grid.rowRatios = grid.rowRatios.map(() => 1); return true; }
-  if (what === 'more') { state.more = !state.more; return 'redraw'; }
+  const scope = gridScope(grid, state);
+  if (what === 'same') { // squares: the scope's columns 1 unit wide, its rows 1 unit tall
+    grid.sizing = 'unit';
+    scope.cols.forEach((c) => { grid.colRatios[c] = 1; });
+    scope.rows.forEach((r) => { grid.rowRatios[r] = 1; });
+    return true;
+  }
+  if (what === 'auto') return 'auto';
+  if (what === 'fit') {
+    const allFit = scope.cells.every(i => (grid.cells[i].fit || grid.fit) === 'contain');
+    scope.cells.forEach((i) => { grid.cells[i].fit = allFit ? 'cover' : 'contain'; });
+    return true;
+  }
+  if (what === 'more') { state.more = !state.more; if (!state.more && state.chosen.size > 1) state.chosen = new Set([...state.chosen].slice(0, 1)); return 'redraw'; }
   if (what === 'merge') {
     const rect = gridMergeRect(grid, state.chosen);
     if (!rect) return false;
     let pictures = 0;
     for (let r = rect.rMin; r <= rect.rMax; r++) for (let c = rect.cMin; c <= rect.cMax; c++) if (grid.cells[r * grid.cols + c].src) pictures++;
-    if (pictures > 1) { showToast('Only one of the cells to merge may have an image — clear the others first', 'error'); return false; }
+    if (pictures > 1) { showToast('Only one of the cells to merge may have an image — empty the others first (Backspace on a chosen cell)', 'error'); return false; }
     gridMerge(grid, rect);
     state.chosen = new Set([rect.rMin * grid.cols + rect.cMin]);
     return true;
   }
   if (what === 'unmerge') { const done = gridUnmerge(grid, state.chosen); state.chosen.clear(); return done; }
-  if (what === 'upload') return 'upload';
-  if (!one) return false;
-  if (what === 'clear') { one.src = ''; one.fitPercent = 100; return true; }
-  if (what === 'size-' || what === 'size+') {
-    one.fitPercent = Math.max(10, Math.min(100, (one.fitPercent || 100) + (what === 'size-' ? -10 : 10)));
-    return true;
-  }
+  if (what === 'upload') return state.chosen.size === 1 ? 'upload' : false;
   return false;
+}
+
+// Auto: every cell in the scope gets the shape (height ÷ width) of the largest image width and height.
+// sizes: [{ w, h }] of the images (measured by the caller from the drawn grid)
+export function gridAuto(grid, state, sizes) {
+  const good = sizes.filter(s => s && s.w > 0 && s.h > 0);
+  if (!good.length) { showToast('Add images first'); return false; }
+  const shape = Math.max(...good.map(s => s.h)) / Math.max(...good.map(s => s.w));
+  const scope = gridScope(grid, state);
+  grid.sizing = 'unit';
+  scope.cols.forEach((c) => { grid.colRatios[c] = 1; });
+  scope.rows.forEach((r) => { grid.rowRatios[r] = Math.round(Math.max(0.2, Math.min(5, shape)) * 100) / 100; });
+  return true;
+}
+
+// Backspace / Delete on chosen cells: they become empty (their captions stay)
+export function gridEmptyChosen(grid, state) {
+  let done = false;
+  state.chosen.forEach((i) => { const c = grid.cells[i]; if (c && !c.gone && c.src) { c.src = ''; c.fitPercent = 100; done = true; } });
+  return done;
 }
 
 // Choosing cells: plain click = just this one; Ctrl / Shift / "Select more" = add or remove it

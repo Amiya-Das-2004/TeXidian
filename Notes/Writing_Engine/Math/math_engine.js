@@ -45,7 +45,7 @@ function mathFigRefs(tex) {
   return String(tex).replace(/\\fig\{\s*([a-zA-Z0-9_\-.:]+)\s*\}/g, (m, rawTag) => {
     const norm = rawTag.toLowerCase();
     const hit = mathFigureTags.get(norm);
-    const text = hit && hit.label ? `[Fig. ${hit.label}]` : `[Fig. ${rawTag}]`;
+    const text = hit && hit.label ? `Fig. ${hit.label}` : `Fig. ${rawTag}`; // (no brackets: owner)
     return `\\htmlData{fig-target=${norm}}{\\htmlClass{note-fig-citation${hit ? '' : ' is-missing'}}{\\text{${text}}}}`;
   });
 }
