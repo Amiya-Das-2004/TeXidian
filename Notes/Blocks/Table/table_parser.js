@@ -1,6 +1,7 @@
 /**
  * table_parser.js — from the old app's Writing_Engine/Table_Parser.js (copied; changes: the imports,
- * \& no longer starts a new cell, \% \& \_ \# in cells show as the symbols).
+ * \& no longer starts a new cell, \% \& \_ \# in cells show as the symbols, an \hline at the start of a row
+ * is the line ABOVE that row — the top line of a table was missing).
  * LaTeX tabular (\\begin{tabular}{|l|c|r|} … \\hline, \\toprule/\\midrule/\\bottomrule, \\multicolumn,
  * \\multirow, \\cline, colours, \\caption) and Markdown tables (| a | b |) → HTML.
  * The table block (table_block.js) styles the old class names it gives (TABLE_CSS).
@@ -313,6 +314,8 @@ export function parseLatexTabular(input) {
     let hasBottomRule = false;
     let hlineCount = 0;
     const clines = [];
+    let hlineLead = 0;        // \hline at the START of this row = a line ABOVE it (fix: was counted below it)
+    const clinesLead = [];
 
     let ruleMatched = true;
     while (ruleMatched) {
@@ -330,13 +333,13 @@ export function parseLatexTabular(input) {
         rStr = rStr.slice(11).trim();
         ruleMatched = true;
       } else if (rStr.startsWith('\\hline')) {
-        hlineCount++;
+        hlineLead++;
         rStr = rStr.slice(6).trim();
         ruleMatched = true;
       } else {
         const clineM = rStr.match(/^\\(?:cline|cmidrule(?:\([^\)]*\))?)\s*\{(\d+)\s*-\s*(\d+)\}/);
         if (clineM) {
-          clines.push({ start: parseInt(clineM[1], 10) - 1, end: parseInt(clineM[2], 10) - 1 });
+          clinesLead.push({ start: parseInt(clineM[1], 10) - 1, end: parseInt(clineM[2], 10) - 1 });
           rStr = rStr.slice(clineM[0].length).trim();
           ruleMatched = true;
         }
@@ -368,6 +371,8 @@ export function parseLatexTabular(input) {
       }
     }
 
+    // a pure rule line: its leading rules count like trailing ones (they all sit between two rows)
+    if (!rStr) { hlineCount += hlineLead; clines.push(...clinesLead); hlineLead = 0; clinesLead.length = 0; }
     // Pure rule line handling
     if (!rStr) {
       if (parsedRows.length > 0) {
@@ -394,9 +399,9 @@ export function parseLatexTabular(input) {
       hasTopRule: hasTopRule || pendingTopRules.topRule,
       hasMidRule: hasMidRule || pendingTopRules.midRule,
       hasBottomRule: hasBottomRule || pendingTopRules.bottomRule,
-      hlineTop: pendingTopRules.hline,
+      hlineTop: pendingTopRules.hline + hlineLead,
       hlineBottom: hlineCount,
-      clinesTop: pendingTopRules.clines,
+      clinesTop: pendingTopRules.clines.concat(clinesLead),
       clinesBottom: clines
     });
 
@@ -507,6 +512,9 @@ export function parseLatexTabular(input) {
         cellStyles.push(`border-bottom: ${row.hlineBottom > 1 ? '3px double' : '1px solid'} var(--border);`);
       }
 
+      if (row.clinesTop && row.clinesTop.some(cl => c >= cl.start && c <= cl.end) && !cellStyles.some(x => x.startsWith('border-top'))) {
+        cellStyles.push(`border-top: 1px solid var(--border);`);
+      }
       if (row.clinesBottom && row.clinesBottom.length > 0) {
         for (const cl of row.clinesBottom) {
           if (c >= cl.start && c <= cl.end) {
