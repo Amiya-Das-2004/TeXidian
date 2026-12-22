@@ -17,6 +17,7 @@ import { renderImageBlock, IMAGE_CSS } from './Image/image_block.js';
 import { renderCodeBlock, CODE_BLOCK_CSS } from './Code/code_block.js';
 import { renderTableBlock, TABLE_CSS } from './Table/table_block.js';
 import { renderCalloutBlock, CALLOUT_BLOCK_CSS } from './Callout/callout_block.js';
+import { calloutHolders, calloutMembers, isCallout } from './Callout/callout_members.js';
 import { FORMAT_CSS } from '../Writing_Engine/inline_format.js';
 import { PICKER_CSS } from './block_menu.js';
 import { makeBlockBar, BLOCK_BAR_CSS } from './Block_Frame/block_bar.js';
@@ -111,19 +112,35 @@ function listGap(index, ctx) {
 }
 
 // Returns an element holding these blocks (each block's element gets data-block-id)
+// One block drawn for reading, alone (e.g. the callout's "Add blocks" list); a callout: its box only
+export function renderBlockPreview(block, ctx) {
+  listEnsureStyle();
+  const draw = LIST_RENDERERS[block.type || 'text'];
+  const el = draw ? draw(block, { ...ctx, editable: false }) : listLater(block);
+  if (isCallout(block) && el._dockSlot) el._dockSlot.remove();
+  return el;
+}
+
 export function renderBlockList(blocks, ctx) {
   listEnsureStyle();
   const list = document.createElement('div');
   const editing = Boolean(ctx && ctx.editable);
   list.className = `blk-list${editing ? ' is-editing' : ''}`;
-  blocks.forEach((block, index) => {
-    if (!block || typeof block !== 'object') return;
+  const holders = calloutHolders(blocks); // blocks inside a callout are drawn in it (owner, 2026-12-22)
+  const drawOne = (block, index) => {
     // reading mode: empty text blocks (e.g. the one under a new heading) leave no blank gap
-    if (!editing && (block.type === 'text' || !block.type) && !String(block.content || '').trim()) return;
+    if (!editing && (block.type === 'text' || !block.type) && !String(block.content || '').trim()) return null;
     const draw = LIST_RENDERERS[block.type || 'text'];
     const el = draw ? draw(block, ctx) : listLater(block);
     el.dataset.blockId = block.id || '';
-    if (!editing) { list.appendChild(el); return; }
+    if (isCallout(block) && el._dockSlot) { // its blocks, one under another
+      calloutMembers(block).forEach((id) => {
+        const i = blocks.findIndex(b => b && b.id === id);
+        const inner = i >= 0 ? drawOne(blocks[i], i) : null;
+        if (inner) el._dockSlot.appendChild(inner);
+      });
+    }
+    if (!editing) return el;
     const item = document.createElement('div');
     item.className = 'blk-item';
     item.appendChild(el);
@@ -131,7 +148,14 @@ export function renderBlockList(blocks, ctx) {
     const inside = ['equation', 'image', 'heading', 'code', 'table', 'tables', 'block', 'theorem'].includes(block.type);
     const bar = makeBlockBar(block, ctx, index + 1, { inside, extra: el._barTools || null });
     if (inside) item.prepend(bar); else item.appendChild(bar);
-    list.append(listGap(index, ctx), item);
+    return item;
+  };
+  blocks.forEach((block, index) => {
+    if (!block || typeof block !== 'object' || holders.has(block.id)) return;
+    const item = drawOne(block, index);
+    if (!item) return;
+    if (editing) list.append(listGap(index, ctx));
+    list.appendChild(item);
   });
   if (editing) list.appendChild(listGap(blocks.length, ctx));
   return list;

@@ -45,17 +45,18 @@ export function CalloutStyleVars(type) {
 }
 
 /**
- * The header line: symbol + "Theorem 1" + "(Title)". `env` is a type name or a type object.
+ * The header line (owner, 2026-12-22): no title → symbol + "Theorem 1"; a title → symbol + the title only
+ * (Proof: "Proof." / "Title."). `env` is a type name or a type object.
  * @param {{ env, title, label }} o
  */
 export function CalloutHeadHTML({ env, title = '', label = '' }) {
   const t = typeof env === 'object' && env ? env : GetCalloutType(env);
   const proof = t.name === 'Proof';
-  const name = `${escapeCallout(t.name)}${label ? ' ' + escapeCallout(label) : ''}${proof && !title ? '.' : ''}`;
+  const name = title
+    ? `${escapeCallout(title)}${proof ? '.' : ''}`
+    : `${escapeCallout(t.name)}${label ? ' ' + escapeCallout(label) : ''}${proof ? '.' : ''}`;
   return `<div class="tix-callout-head"><span class="tix-callout-icon">${calloutIcon(t.icon, 16, 2.1)}</span>`
-    + `<span class="tix-callout-name">${name}</span>`
-    + (title ? ` <span class="tix-callout-title">(${escapeCallout(title)})${proof ? '.' : ''}</span>` : '')
-    + '</div>';
+    + `<span class="tix-callout-name">${name}</span></div>`;
 }
 
 /**

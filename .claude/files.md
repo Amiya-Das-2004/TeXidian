@@ -43,6 +43,8 @@ TeXidian/
 │   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); edit mode: .blk-item boxes + .blk-gap "+ Add block"; later kinds = dashed label
 │   │   ├── block_menu.js    ← BLOCK_KINDS, createBlockPicker({title, onPick, onClose}) — the in-place picker row ("+" gaps and "//")
 │   │   ├── Equation/equation_block.js ← renderEquationBlock(block, ctx): drawn equation; click → pinned editor (equation on top, TeX below), Pop out
+│   │   ├── Callout/callout_members.js ← which blocks may be inside a callout; calloutTidy (before each drawing), calloutUnits (moves)
+│   │   ├── Callout/callout_picker.js  ← "Add blocks" window: choose the blocks inside a callout
 │   │   ├── Callout/callout_block.js ← renderCalloutBlock(block, ctx), CALLOUT_BLOCK_CSS: callout (type, title, text drawn like a text block); strip: type ▾, title
 │   │   ├── Callout/callout_types.js ← old app's 01_Callout_Types.js: GetCalloutTypes(), GetCalloutType(), Set…Style … (styles in Customization.json `calloutStyles`; old vaultMeta.calloutStyles read)
 │   │   ├── Callout/callout_numbering.js (headings, figures, equations: equationNumbers / equationRows / two-level styles) ← old app's 02_Callout_Numbering.js: ComputeCalloutNumbers(), GetCalloutNumbering(note), Set/GetActive… (note.calloutNumbering)

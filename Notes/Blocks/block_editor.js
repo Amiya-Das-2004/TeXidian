@@ -21,10 +21,11 @@
 
 import { SaveNotesState } from '../../src/Notes_Data/notes_state.js';
 import { makeBlockId } from '../../src/Notes_Data/notes_format.js';
+import { calloutTidy, calloutHolders, calloutUnits, calloutMembers, calloutCanHold } from './Callout/callout_members.js';
 import { setCaret, getSelectionOffsets } from '../Writing_Engine/caret.js';
 import { createNoteHistory } from '../Writing_Engine/note_history.js';
 import { showToast } from '../../src/Common/toast.js';
-import { renderBlockList, isTypingBlock } from './block_list.js';
+import { renderBlockList, renderBlockPreview, isTypingBlock } from './block_list.js';
 import { headingRaw } from './Heading/heading_block.js';
 import { createBlockPicker } from './block_menu.js';
 import { startEditFocus, refreshEditFocus } from './Block_Frame/edit_focus.js';
@@ -152,6 +153,7 @@ function edDraw() {
   setActiveEquationTags(edEquations.byTag);
   edTables = tableNumbers(edNote);                                  // "Table 2: …", and $\table{tag}$ → "Table 2"
   setActiveTableTags(edTables.byTag);
+  if (calloutTidy(edNote.blocks)) edCommit(); // blocks inside callouts in place, old callout text kept (callout_members.js)
   edHolder.innerHTML = '';
   if (!edNote.blocks.length) {
     edBlocks = [{ id: makeBlockId(), type: 'text', content: '' }]; // waiting: not in the note yet
@@ -164,7 +166,13 @@ function edDraw() {
 }
 
 // Put the cursor in a block: where = 'start' | 'end' | a raw-text position
+const edFocusInside = new WeakSet(); // new callouts whose text block gets the cursor
 function edFocus(block, where) {
+  if (block && edFocusInside.has(block) && calloutMembers(block).length) { // "> " made it: type in its text block
+    edFocusInside.delete(block);
+    const first = edNote.blocks.find(b => b.id === calloutMembers(block)[0]);
+    if (first) { edFocus(first, 'end'); return; }
+  }
   const box = edElementOf(block);
   if (!box) return;
   const el = box.contentEditable === 'true' ? box : box.querySelector('[data-focus-target]'); // equations: their TeX
@@ -263,6 +271,30 @@ const edContext = {
     edEnsureInNote(block);
     edNote.tableNumbering = style;
     edRestructure(block, 'end');
+  },
+  // Callouts (owner, 2026-12-22): the note's blocks, a block drawn for reading, the blocks inside a callout
+  noteBlocks() {
+    return edNote ? edNote.blocks : [];
+  },
+  previewBlock(block) {
+    return renderBlockPreview(block, edContext);
+  },
+  setCalloutMembers(callout, ids) {
+    if (!edNote) return;
+    edBefore();
+    edEnsureInNote(callout);
+    const list = edNote.blocks;
+    const chosen = ids.map(id => list.find(b => b.id === id)).filter(b => b && b !== callout && calloutCanHold(b));
+    chosen.forEach((b) => list.splice(list.indexOf(b), 1));
+    list.splice(list.indexOf(callout) + 1, 0, ...chosen); // right after the callout, in the note's order
+    callout.members = chosen.map(b => b.id);
+    edRestructure(null);
+    const box = edElementOf(callout);
+    const view = box && box.querySelector('[data-focus-target]');
+    if (view) view.focus({ preventScroll: true });
+  },
+  focusBlock(block) {
+    edFocus(block, 'end');
   },
   // after a \label{} was written: the tag list again (text drawn from now on links to it)
   refreshEquationTags() {
@@ -406,7 +438,7 @@ const edContext = {
     edBefore();
     edEnsureInNote(block);
     const list = Array.isArray(fresh) ? fresh : [fresh];
-    list.forEach((b) => { if (!b.id) b.id = makeBlockId(); });
+    list.forEach((b) => { if (!b.id) b.id = makeBlockId(); if (calloutCanHold(b) === false && 'withText' in b) edFocusInside.add(b); });
     fresh = list[list.length - 1];
     const raw = String(block.content || '');
     const pieces = [];
@@ -523,10 +555,26 @@ const edContext = {
     edEnsureInNote(block);
     const list = edNote.blocks;
     const i = list.indexOf(block);
-    if (act === 'up' && i > 0) { [list[i - 1], list[i]] = [list[i], list[i - 1]]; edRestructure(block, 'end'); }
-    else if (act === 'down' && i < list.length - 1) { [list[i + 1], list[i]] = [list[i], list[i + 1]]; edRestructure(block, 'end'); }
-    else if (act === 'duplicate') {
+    if (act === 'up' || act === 'down') { // a callout moves with its blocks; a block inside moves within it
+      const holder = calloutHolders(list).get(block.id);
+      if (holder) {
+        const m = holder.members;
+        const k = m.indexOf(block.id);
+        const j = act === 'up' ? k - 1 : k + 1;
+        if (j >= 0 && j < m.length) { [m[k], m[j]] = [m[j], m[k]]; calloutTidy(list); edRestructure(block, 'end'); }
+        return;
+      }
+      const units = calloutUnits(list);
+      const u = units.findIndex(x => x[0] === block);
+      const v = act === 'up' ? u - 1 : u + 1;
+      if (u < 0 || v < 0 || v >= units.length) return;
+      [units[u], units[v]] = [units[v], units[u]];
+      list.splice(0, list.length, ...units.flat());
+      edRestructure(block, 'end');
+    } else if (act === 'duplicate') {
       const copy = { ...JSON.parse(JSON.stringify(block)), id: makeBlockId() };
+      delete copy.members; // a copied callout starts empty (a block is in one callout only)
+      delete copy.rows;
       list.splice(i + 1, 0, copy);
       edRestructure(copy, 'end');
     } else if (act === 'delete') {

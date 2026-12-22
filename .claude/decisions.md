@@ -138,3 +138,4 @@ A separate browser window always shows its address bar, so "Pop out" is a docked
 - 2026-12-22 — Figures: old app's fields (allowNumbering, tag, note.figureNumbering), caption "Fig: N: …", $\fig{tag}$ links; numbering per note in Notes.json.
 - 2026-12-22 — No built-in table templates; a guide in the ? box instead. Own table templates live in Customization.json (need the file connected).
 - 2026-12-22 — Equation numbers: two levels only (equation, line); the old app's 3rd level (blank-line parts) dropped — use separate equation blocks. Line numbers come from \label{} inside the TeX; KaTeX's \tag in align*/gather* draws them.
+- 2026-12-22 — Callouts have no writing area: they hold the note's blocks (members, kept right after the callout in note.blocks, drawn inside). Old callout text → a text block inside. One under another only; side by side is the Columns block.

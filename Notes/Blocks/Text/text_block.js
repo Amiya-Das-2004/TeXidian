@@ -336,7 +336,7 @@ export function renderTextBlock(block, ctx) {
       if (line.startsWith('> ') && sel.start - lineStart === 2) {
         const rest = line.slice(2);
         block.content = block.content.slice(0, lineStart) + block.content.slice(lineStart + line.length + (lineIndex < block.content.split('\n').length - 1 ? 1 : 0));
-        ctx.insertInText(block, lineStart, { type: 'block', env: 'Note', title: '', content: rest });
+        ctx.insertInText(block, lineStart, { type: 'block', env: 'Note', title: '', content: rest, withText: true }); // its text: a text block inside (callout_members.js)
         return;
       }
     }
