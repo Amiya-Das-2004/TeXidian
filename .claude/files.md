@@ -32,6 +32,7 @@ TeXidian/
 │   ├── Blocks/
 │   │   ├── block_editor.js  ← typing across blocks: mountBlockEditor(holder, note, {editable}), joins, splits, "#" → heading, save (0.3 s); block actions; undoNote()/redoNote()
 │   │   ├── Block_Frame/
+│   │   │   ├── block_bar.js     ← makeBlockBar(block, ctx), BLOCK_BAR_CSS: the bar in the gap ABOVE the block you edit — B I U S + "^" more formatting (text/headings), ↑ ↓ duplicate delete ✓
 │   │   │   ├── pinned_editor.js ← pinBlockItem(item)/unpinBlockItem(): block fixed under the header, page scroll locked, cover
 │   │   │   └── dock_panel.js    ← openDockPanel({title, content, onClose}): "Pop out" panel docked right / bottom; dockPanelBox()
 │   │   ├── block_list.js    ← renderBlockList(blocks, ctx), isTypingBlock(); edit mode: .blk-item boxes + .blk-gap "+ Add block"; later kinds = dashed label
@@ -60,7 +61,7 @@ TeXidian/
 │   │       ├── math_macros.js  ← getMathMacros(): built-ins + notes file globalMacros.equation + add-ons
 │   │       └── math_addons.js  ← default add-ons (\cancelto: macro + CSS + arrow layout JS); later from Customization.json
 │   ├── Floating_Toolbar/
-│   │   ├── floating_toolbar.js ← bottom dock: Back, Side panel, Reading/Editing, B I U S + more-formatting bar, (Macros, Font, Size, Library, PDF, Numbering dimmed), ?; stays above the phone keyboard
+│   │   ├── floating_toolbar.js ← bottom dock: Back, Side panel, Reading/Editing, (Macros, Font, Size, Library, PDF, Numbering dimmed), ?; stays above the phone keyboard
 │   │   └── shortcuts_help.js   ← the "?" pop-up: typing shortcuts + moving keys
 │   └── Side_Panel/
 │       └── side_panel.js        ← left drawer (≥ 1400 px: stays open beside the note): note title, Outline (empty for now); resizable 260–600 px; open/close/toggleSidePanel(), setSidePanelNote(note), restoreSidePanel()

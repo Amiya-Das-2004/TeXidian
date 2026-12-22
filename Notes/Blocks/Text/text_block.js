@@ -6,14 +6,13 @@
 // Keys (the rest goes to the block editor through `ctx`):
 //   Enter = new line (in a list: the next item; on an empty item: ends the list). Inside **…**, $…$,
 //     `…` and the other formats, the first Enter jumps out past the closing mark (owner).
-//   No formatting inside $maths$ or `code`; in `code`, "$", "\" and "//" stay plain text.
+//   No formatting inside $maths$ or `code`; in `code`, "$" and "\" stay plain text.
 //   Shift+Enter = new line · Ctrl+Enter = new text block below
 //   Tab / Shift+Tab = indent / outdent (list lines)
 //   Ctrl+B / I / U, Ctrl+Shift+H / X = bold, italic, underline, highlight, strike (format_keys.js)
 //   Backspace at the very start = join with the block above · Delete at the very end = join the block below
 //   ↑ on the first row / ↓ on the last row = go to the block above / below
 //   "#" … "######" + Space at the start of a line = that line becomes a heading
-//   "//" = the block picker row (pick a block; it goes in here and the text splits around it)
 //   "$" = "$|$" inline maths ready · "\" (outside maths) = "$\|$" · "$" again in an empty "$$" = an
 //   equation block (the text splits around it) · "$" just before a closing "$" steps over it
 // Paste puts in plain text; a copied picture becomes a picture block (quality box first); pasted Markdown / LaTeX with headings or equations is split into blocks
@@ -219,7 +218,7 @@ export function renderTextBlock(block, ctx) {
     } else if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && sel.start === sel.end && span) {
       e.preventDefault();                                             // jump out past the closing mark
       setCaret(el, lineStart + span.end);
-    } else if (inCode && (e.key === '$' || e.key === '\\' || e.key === '/')) {
+    } else if (inCode && (e.key === '$' || e.key === '\\')) {
       // inside `code` these stay plain text (the browser types them)
     } else if (e.key === '$' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
@@ -235,9 +234,6 @@ export function renderTextBlock(block, ctx) {
       } else {                                                        // "$|$" ready
         apply(raw.slice(0, sel.start) + '$$' + raw.slice(sel.end), sel.start + 1);
       }
-    } else if (e.key === '/' && raw[sel.start - 1] === '/' && !inMaths && sel.start === sel.end && !e.ctrlKey && !e.metaKey) {
-      e.preventDefault();                                             // "//" → the block picker row
-      ctx.slashMenu(block, sel.start);
     } else if (e.key === '\\' && !inMaths && !e.ctrlKey && !e.metaKey && !e.altKey && sel.start === sel.end) {
       e.preventDefault();                                             // "$\|$" ready
       apply(raw.slice(0, sel.start) + '$\\$' + raw.slice(sel.end), sel.start + 2);

@@ -383,26 +383,6 @@ const edContext = {
     picker._focusFirst();
   },
 
-  // "//" typed in a text block at raw position `pos` (the first "/" is there, the second was not typed):
-  // the picker row opens under that block
-  slashMenu(block, pos) {
-    const box = edElementOf(block);
-    const item = box && (box.closest('.blk-item') || box);
-    if (!item) return;
-    const picker = createBlockPicker({ title: 'Put a block here', onPick: (fresh) => {
-      block.content = String(block.content || '').slice(0, pos - 1) + String(block.content || '').slice(pos);
-      this.insertInText(block, pos - 1, fresh);
-    }, onClose: (picked) => {
-      if (picked) return;
-      // closed without choosing: "//" stays as text
-      block.content = String(block.content || '').slice(0, pos) + '/' + String(block.content || '').slice(pos);
-      edEnsureInNote(block);
-      edRestructure(block, pos + 1);
-    } });
-    item.after(picker);
-    picker._focusFirst();
-  },
-
   // Remove a block (e.g. Backspace in an empty equation); the cursor goes to the block above
   removeBlock(block) {
     if (!edNote.blocks.includes(block)) return;

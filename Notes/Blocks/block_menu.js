@@ -1,6 +1,5 @@
 // block_menu.js — the "add a block" picker row (like the old app's).
-// It opens in place: in the gap whose "+ Add block" was clicked, or under the line where "//" was typed
-// (owner's design; a single "/" stays text). One row of buttons — Heading, Text, Equation, Code, Table,
+// It opens in place, in the gap whose "+ Add block" was clicked (the "//" shortcut was removed: owner, 2026-12-22). One row of buttons — Heading, Text, Equation, Code, Table,
 // Picture, Callout, Columns, TikZ, 3D — and × to close (Esc closes too). There is ONE Heading button:
 // its level (H1–H6) is picked on the heading itself. Kinds not built yet are dimmed.
 

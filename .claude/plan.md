@@ -64,7 +64,7 @@ Cover: each note can have a picture/logo at the top, like a cover. Shown only in
 Writing (agreed): the page looks and feels like one long text; underneath, each paragraph / heading /
 equation is still its own block (old notes keep opening). Typed shortcuts turn a line into a block:
 "# " … "###### " → heading 1–6 (like Obsidian) · "$$" → equation · "```" → code · "- " / "1. " → lists
-(stay text) · "> " → callout · "//" → small menu of all blocks (a single "/" stays normal text, it is
+(stay text) · "> " → callout · "//" → small menu of all blocks [REMOVED 2026-12-22, owner] (a single "/" stays normal text, it is
 used in maths) · paste a picture → image. Enter = new line; Backspace at the start of an empty line
 joins it to the line above.
 Owner's details (2026-12-20):
@@ -97,14 +97,14 @@ Order (engines placed by the owner, 2026-12-20):
       No suggestion list (owner).
 - [x] 8. Owner's redesign (2026-12-21), like the old Notes branch editor, in this order:
   - [x] 8a. Edit mode looks block-like (each block visible); reading mode stays smooth (no block look).
-        A gap between blocks with a "+" that opens the block menu (same menu as typing "//").
+        A gap between blocks with a "+" that opens the block menu (the "//" shortcut was removed 2026-12-22).
         Empty note = one empty text block. "#" makes a heading block like the old one, with an empty
         text block below it.
   - [x] 8b. Move / duplicate / delete blocks + undo / redo (Ctrl+Z / Ctrl+Y)
   - [x] 8b+. Owner's look after comparing with the old app (2026-12-21):
         [x] A. Gaps: "+ Add block" only on hover (phones: only next to the block being edited); clicking it
            opens the old in-place PICKER ROW (Heading, Text, Equation, Code, Table, Picture, Callout,
-           Columns, TikZ, 3D; × to close) — ONE "Heading" button. "//" opens the same row.
+           Columns, TikZ, 3D; × to close) — ONE "Heading" button. ("//" removed 2026-12-22.)
         [x] B. Editing: keep the small floating bar (↑ ↓ duplicate delete) + a ✓ that ends editing. No cards.
            Headings: a small "H1 ▾" button in front picks H1–H6; "#"/"##" typing still works.
            Heading numbering format & the old heading options → the Customization window, saved in the

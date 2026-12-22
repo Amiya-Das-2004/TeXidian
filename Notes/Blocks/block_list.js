@@ -5,7 +5,9 @@
 // editing is on and receives what the blocks ask for (new block, join, go to the next one …).
 // An empty note shows one blank text block with the grey hint "Type here" (owner's design).
 // Edit mode looks block-like, like the old app: each block in a box (outline when pointed at,
-// purple while being edited) and a gap between blocks whose "+ Add block" (only on hover) opens the block picker row in place.
+// purple while being edited, with its floating bar in the gap above: Block_Frame/block_bar.js) and a gap
+// between blocks whose "+ Add block" opens the block picker row in place: on hover when you are not writing;
+// while you write, only the gap right under your block shows it (owner, 2026-12-22).
 // Reading mode stays smooth: no boxes, no gaps.
 
 import { renderTextBlock, TEXT_CSS } from './Text/text_block.js';
@@ -13,8 +15,8 @@ import { renderHeadingBlock, HEADING_CSS } from './Heading/heading_block.js';
 import { renderEquationBlock, EQUATION_CSS } from './Equation/equation_block.js';
 import { renderImageBlock, IMAGE_CSS } from './Image/image_block.js';
 import { FORMAT_CSS } from '../Writing_Engine/inline_format.js';
-import { icon } from '../../src/Common/icons.js';
 import { PICKER_CSS } from './block_menu.js';
+import { makeBlockBar, BLOCK_BAR_CSS } from './Block_Frame/block_bar.js';
 
 const LIST_CSS = `
   .blk-item { position: relative; border: 1px solid transparent; border-radius: 10px; padding: 1px 12px;
@@ -31,23 +33,14 @@ const LIST_CSS = `
     font: 700 10.5px var(--font-ui); cursor: pointer; opacity: 0; transform: scale(0.9); transition: opacity 0.2s, transform 0.2s; }
   .blk-gap:hover .blk-gap-btn, .blk-gap-btn:focus-visible { opacity: 1; transform: none; }
   .blk-gap-btn:hover { background: var(--accent); color: #fff; }
-  /* phones / tablets (no hover): only the gaps next to the block being edited show their button */
-  @media (hover: none) {
-    .blk-gap { height: 10px; }
-    .blk-item:focus-within + .blk-gap .blk-gap-btn, .blk-gap:has(+ .blk-item:focus-within) .blk-gap-btn { opacity: 0.8; transform: none; }
-  }
-  .blk-actions { position: absolute; top: -13px; right: 10px; z-index: 5; display: none; gap: 2px; padding: 2px;
-    border-radius: 999px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
-  .blk-list.is-editing .blk-item:focus-within > .blk-actions, .blk-item.is-pinned > .blk-actions { display: flex; } /* only while editing the block */
-  .blk-act { width: 24px; height: 22px; padding: 0; border: none; border-radius: 999px; background: none; color: var(--text-secondary);
-    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-  .blk-act:hover { background: var(--card-hover); color: var(--text); }
-  .blk-act.is-up svg { transform: rotate(180deg); }
-  .blk-act.is-danger:hover { color: #ef4444; }
-  .blk-act.is-done { color: #fff; background: #16a34a; margin-left: 2px; }
-  .blk-act.is-done:hover { background: #22c55e; color: #fff; }
-  /* the ✓ only matters while a block is being edited */
-  .blk-item:not(:focus-within):not(.is-pinned) .blk-act.is-done { display: none; }
+  /* while you write in a block (owner): "+ Add block" only right under that block, always shown;
+     the other gaps do nothing (the block's floating bar sits in the gap above it) */
+  .blk-list.is-editing:focus-within .blk-gap { pointer-events: none; }
+  .blk-list.is-editing:focus-within .blk-gap .blk-gap-btn { opacity: 0; }
+  .blk-list.is-editing:focus-within .blk-gap::before { background: transparent; }
+  .blk-list.is-editing .blk-item:focus-within + .blk-gap { pointer-events: auto; }
+  .blk-list.is-editing .blk-item:focus-within + .blk-gap .blk-gap-btn { opacity: 1; transform: none; }
+  @media (hover: none) { .blk-gap { height: 10px; } } /* phones / tablets: only the one under the block you are in */
   .blk-list { font-family: var(--font-note); font-size: 17px; line-height: 1.7; }
   .blk-soon {
     display: flex; align-items: center; gap: 8px; margin: 0.6em 0; padding: 8px 12px;
@@ -77,7 +70,7 @@ function listEnsureStyle() {
   if (document.getElementById('blk-list-style')) return;
   const style = document.createElement('style');
   style.id = 'blk-list-style';
-  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS + EQUATION_CSS + IMAGE_CSS + PICKER_CSS;
+  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS + EQUATION_CSS + IMAGE_CSS + PICKER_CSS + BLOCK_BAR_CSS;
   document.head.appendChild(style);
 }
 
@@ -94,24 +87,6 @@ function listLater(block) {
 // Can the cursor go into this block? (text, headings and equations, for now)
 export function isTypingBlock(block) {
   return Boolean(block) && (block.type === 'text' || block.type === 'heading' || block.type === 'equation' || !block.type);
-}
-
-// The small bar on a block (edit mode): move up / down, duplicate, delete
-function listActions(block, ctx) {
-  const bar = document.createElement('div');
-  bar.className = 'blk-actions';
-  bar.contentEditable = 'false';
-  bar.innerHTML = [
-    ['up', 'chevronDown', 'Move up (Ctrl+Shift+↑)', 'is-up'], ['down', 'chevronDown', 'Move down (Ctrl+Shift+↓)', ''],
-    ['duplicate', 'copy', 'Duplicate', ''], ['delete', 'trash', 'Delete (Ctrl+Z brings it back)', 'is-danger'],
-    ['done', 'check', 'Done editing', 'is-done'],
-  ].map(([act, ic, title, cls]) => `<button type="button" class="blk-act ${cls}" data-act="${act}" title="${title}" aria-label="${title}">${icon(ic, 13)}</button>`).join('');
-  bar.addEventListener('mousedown', e => e.preventDefault()); // keep the cursor where it is
-  bar.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-act]');
-    if (btn) { e.stopPropagation(); ctx.blockAction(block, btn.dataset.act); }
-  });
-  return bar;
 }
 
 // The gap before block number `index`, with its "+ Add block" button
@@ -145,7 +120,7 @@ export function renderBlockList(blocks, ctx) {
     const item = document.createElement('div');
     item.className = 'blk-item';
     item.appendChild(el);
-    item.appendChild(listActions(block, ctx));
+    item.appendChild(makeBlockBar(block, ctx));
     list.append(listGap(index, ctx), item);
   });
   if (editing) list.appendChild(listGap(blocks.length, ctx));

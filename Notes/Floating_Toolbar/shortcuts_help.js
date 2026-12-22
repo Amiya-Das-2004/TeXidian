@@ -26,7 +26,6 @@ const HELP_TYPING = [
   ['<kbd>```</kbd>', 'Code block'],
   ['<kbd>-</kbd> <kbd>Space</kbd> or <kbd>1.</kbd> <kbd>Space</kbd>', 'Bullet or numbered list'],
   ['<kbd>&gt;</kbd> <kbd>Space</kbd>', 'Callout box'],
-  ['<kbd>//</kbd>', 'Menu of all blocks (a single / stays text)'],
   ['Paste a picture', 'Image block'],
 ];
 
