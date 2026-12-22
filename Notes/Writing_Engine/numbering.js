@@ -216,3 +216,26 @@ export function equationNumbers(note) {
   return { byBlock, byTag, styles };
 }
 
+// ---------- tables (owner, 2026-12-22) ----------
+// A numbered table (block.allowNumbering === true; off until chosen) counts 1, 2, 3 … in the note's style
+// note.tableNumbering (the figure styles). "Table 1: caption" (its \caption{}) or just "Table 1" goes above it.
+// Tag: block.tag ($\table{tag}$ in the text → "Table 1").
+export function tableNumberStyle(note) {
+  const st = note && note.tableNumbering;
+  return FIGURE_STYLES_LIST.some(([k]) => k === st) ? st : 'numeric';
+}
+
+export function tableNumbers(note) {
+  const byBlock = new Map();
+  const byTag = new Map();
+  const style = tableNumberStyle(note);
+  let n = 0;
+  ((note && note.blocks) || []).forEach((block) => {
+    if (!block || block.type !== 'table') return;
+    const label = block.allowNumbering === true ? figureLabelFor(++n, style) : '';
+    if (label) byBlock.set(block.id, label);
+    const tag = String(block.tag || '').trim().toLowerCase();
+    if (tag && !byTag.has(tag)) byTag.set(tag, { label, blockId: block.id });
+  });
+  return { byBlock, byTag };
+}

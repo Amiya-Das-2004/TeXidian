@@ -56,8 +56,21 @@ function mathEqRefs(tex) {
     return `\\htmlData{eq-target=${norm}}{\\htmlClass{note-fig-citation${hit && hit.label ? '' : ' is-missing'}}{\\text{${text}}}}`;
   });
 }
+// \table{tag} → "Table 2" (setActiveTableTags), a click goes to the table (owner, 2026-12-22)
+let mathTableTags = new Map();
+export function setActiveTableTags(map) {
+  mathTableTags = map instanceof Map ? map : new Map();
+}
+function mathTableRefs(tex) {
+  return String(tex).replace(/\\table\{\s*([a-zA-Z0-9_\-.:]+)\s*\}/g, (m, rawTag) => {
+    const norm = rawTag.toLowerCase();
+    const hit = mathTableTags.get(norm);
+    const text = `Table ${hit && hit.label ? hit.label : rawTag}`;
+    return `\\htmlData{tab-target=${norm}}{\\htmlClass{note-fig-citation${hit && hit.label ? '' : ' is-missing'}}{\\text{${text}}}}`;
+  });
+}
 function mathFigRefs(tex) {
-  return mathEqRefs(tex).replace(/\\fig\{\s*([a-zA-Z0-9_\-.:]+)\s*\}/g, (m, rawTag) => {
+  return mathTableRefs(mathEqRefs(tex)).replace(/\\fig\{\s*([a-zA-Z0-9_\-.:]+)\s*\}/g, (m, rawTag) => {
     const norm = rawTag.toLowerCase();
     const hit = mathFigureTags.get(norm);
     const text = hit && hit.label ? `Fig. ${hit.label}` : `Fig. ${rawTag}`; // (no brackets: owner)
@@ -188,13 +201,13 @@ export function renderMathKeep(tex, { display = false, lastGoodTex = '' } = {}) 
 
 // A click on "[Fig. 3]": scroll to that figure and mark it briefly (reading mode: a click; editing: Ctrl+click)
 function mathFigClick(e) {
-  const ref = e.target.closest && e.target.closest('[data-fig-target], [data-eq-target]');
+  const ref = e.target.closest && e.target.closest('[data-fig-target], [data-eq-target], [data-tab-target]');
   if (!ref) return;
   const editing = Boolean(ref.closest('[contenteditable="true"]'));
   if (editing && !(e.ctrlKey || e.metaKey)) return;
-  const isEq = ref.hasAttribute('data-eq-target');
-  const tag = ref.getAttribute(isEq ? 'data-eq-target' : 'data-fig-target');
-  const fig = document.querySelector(isEq ? `.note-page [data-eq-tags~="${CSS.escape(tag)}"]` : `.note-page [data-fig-tag="${CSS.escape(tag)}"]`);
+  const kind = ref.hasAttribute('data-eq-target') ? 'eq' : (ref.hasAttribute('data-tab-target') ? 'tab' : 'fig');
+  const tag = ref.getAttribute(`data-${kind}-target`);
+  const fig = document.querySelector(kind === 'fig' ? `.note-page [data-fig-tag="${CSS.escape(tag)}"]` : `.note-page [data-${kind}-tags~="${CSS.escape(tag)}"]`);
   if (!fig) return;
   e.preventDefault();
   e.stopPropagation();

@@ -9,7 +9,7 @@
 //     picture; Ctrl+V / drop replaces it too. These tools sit in the block's strip row (el._barTools).
 //   - under one image (owner): [Fig No.] numbering on/off · [1, 2, 3 ▾] the note's figure numbering style
 //     (note.figureNumbering, Notes.json) · [Tag (no spacing)] (block.tag; $\fig{tag}$ in the note → "[Fig. 3]",
-//     a click goes to the image) · [Caption]. Shown: "Fig: 3: caption" (old app). A grid: just Caption.
+//     a click goes to the image) · [Caption]. Shown: "Fig. 3: caption" (or "Fig. 3"). Grids too.
 //   - keys while selected: Backspace / Delete = remove the block (Ctrl+Z brings it back),
 //     Enter = text block below, ↑ / ↓ = block above / below
 // Reading mode: just the picture, centred, and its caption.
@@ -172,7 +172,7 @@ export function renderImageBlock(block, ctx) {
     const styleLabel = (FIGURE_STYLES_LIST.find(([k]) => k === (ctx.figureStyle ? ctx.figureStyle() : 'numeric')) || FIGURE_STYLES_LIST[0])[1];
     const row = document.createElement('div');
     row.className = 'blk-img-figrow';
-    row.innerHTML = `<button type="button" class="blk-img-btn is-small${numbered ? ' is-on' : ''}" data-fig="toggle" title="Number this figure (Fig: 1, Fig: 2 …)">Fig No.</button>
+    row.innerHTML = `<button type="button" class="blk-img-btn is-small${numbered ? ' is-on' : ''}" data-fig="toggle" title="Number this figure (Fig. 1, Fig. 2 …)">Fig No.</button>
       <button type="button" class="blk-img-btn is-small" data-fig="style" title="How figures are numbered in this note">${styleLabel} ▾</button>
       <input type="text" class="blk-img-tag" placeholder="Tag (no spacing)" spellcheck="false" autocomplete="off" title="Write $\\fig{tag}$ in the note to link to this figure">
       <input type="text" class="blk-img-capin" placeholder="Caption" autocomplete="off">`;
@@ -181,13 +181,13 @@ export function renderImageBlock(block, ctx) {
     stage.appendChild(row);
   }
 
-  // "Fig: 3: caption" (the old app's way) when the figure is numbered
+  // "Fig. 3: caption" (owner, 2026-12-22; just "Fig. 3" without a caption) when the figure is numbered
   function imgCaptionHtml() {
     const label = ctx && typeof ctx.figureLabel === 'function' && block.allowNumbering !== false ? ctx.figureLabel(block) : '';
     const caption = String(block.caption || '').trim();
     const text = caption ? formatInline(caption, 0) : '';
     if (!label) return text;
-    return `<span class="blk-img-fignum">Fig: ${label}${caption ? ':' : ''}</span>${caption ? ' ' : ''}${text}`;
+    return `<span class="blk-img-fignum">Fig. ${label}${caption ? ':' : ''}</span>${caption ? ' ' : ''}${text}`;
   }
 
   function setWidth(n, redraw = true) {
