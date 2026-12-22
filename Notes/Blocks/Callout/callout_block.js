@@ -6,7 +6,8 @@
 //   to choose them (callout_picker.js); they move right after the callout and are drawn inside it
 //   (callout_members.js, block_list.js). Old callouts' text became a text block inside them.
 // Header: no title → symbol + "Theorem 1"; a title → symbol + the title (callout_render.js).
-// Strip: its number, the type ("Σ Theorem ▾", each type with its symbol), Title, Add blocks, block buttons.
+// Strip: its number, the type ("Σ Theorem ▾", each type with its symbol), Title, Collapsible (on: a click on
+// the header folds / unfolds — block.collapsible, block.collapsed), Add blocks, block buttons.
 // Editing a block inside: click the callout (selects it), then click the block (two clicks).
 // Selected callout: Backspace / Delete removes it when it holds nothing. Look: callout_render.js; types and
 // colours: callout_types.js (Customization.json); numbers: callout_numbering.js.
@@ -33,7 +34,8 @@ export const CALLOUT_BLOCK_CSS = `
   .blk-callout-slot .blk-item { margin: 0; }
   .blk-callout-add { height: 24px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
     font: 600 11px var(--font-ui); cursor: pointer; white-space: nowrap; }
-  .blk-callout-add:hover { border-color: var(--accent); color: var(--accent); }
+  .blk-callout-add:hover, .blk-callout-add.is-on { border-color: var(--accent); color: var(--accent); }
+  .blk-callout-add.is-on { background: var(--accent-soft); }
   .blk-callout-tools { display: none; }
   .blk-item:focus-within .blk-callout-tools, .blk-item.is-active .blk-callout-tools { display: contents; }
   .blk-callout-type { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 7px; cursor: pointer;
@@ -64,12 +66,21 @@ export function renderCalloutBlock(block, ctx) {
   el._dockSlot = slot;
   const drawView = () => {
     const empty = editable && !calloutMembers(block).length ? '<div class="blk-callout-empty">Empty — use “Add blocks” to put blocks in it</div>' : '';
-    view.innerHTML = CalloutBoxHTML({ env: calloutEnv(block), title: (block.title || '').trim(), label: GetCalloutNumberLabel(block.id), contentHtml: empty });
+    view.innerHTML = CalloutBoxHTML({ env: calloutEnv(block), title: (block.title || '').trim(), label: GetCalloutNumberLabel(block.id), contentHtml: empty,
+      collapsible: Boolean(block.collapsible), collapsed: Boolean(block.collapsed) });
     const body = view.querySelector('.tix-callout-body');
     if (body) body.prepend(slot);
   };
   drawView();
   el.appendChild(view);
+  // collapsible: a click on the header folds / unfolds (reading: for now only; editing: saved in the note)
+  view.addEventListener('click', (e) => {
+    if (!block.collapsible || !e.target.closest('.tix-callout-head')) return;
+    const box = view.querySelector('.tix-callout');
+    const folded = !box.classList.contains('is-collapsed');
+    box.classList.toggle('is-collapsed', folded);
+    if (editable) { block.collapsed = folded; ctx.changed(block); refreshEditFocus(); }
+  });
   if (!editable) return el;
 
   el.classList.add('can-edit');
@@ -90,12 +101,21 @@ export function renderCalloutBlock(block, ctx) {
     const t = GetCalloutType(calloutEnv(block));
     tools.innerHTML = `<button type="button" class="blk-callout-type" title="Callout type" style="--co-ac:${calloutEscape(document.documentElement.dataset.theme === 'light' ? t.light.accent : t.dark.accent)}">${calloutIcon(t.icon, 13)}${calloutEscape(t.name)} ▾</button>
       <input type="text" class="blk-callout-title" placeholder="Title" spellcheck="false" autocomplete="off" value="${calloutEscape(block.title || '')}">
-      <button type="button" class="blk-callout-add" title="Choose the blocks inside this callout">+ Add blocks</button>`;
+      <button type="button" class="blk-callout-add${block.collapsible ? ' is-on' : ''}" data-co="fold" title="Collapsible: a click on its header folds / unfolds it">Collapsible</button>
+      <button type="button" class="blk-callout-add" data-co="add" title="Choose the blocks inside this callout">+ Add blocks</button>`;
   };
   drawTools();
   tools.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
   tools.addEventListener('click', (e) => {
-    if (e.target.closest('.blk-callout-add')) { openCalloutPicker(block, ctx); return; }
+    if (e.target.closest('[data-co="add"]')) { openCalloutPicker(block, ctx); return; }
+    if (e.target.closest('[data-co="fold"]')) {
+      block.collapsible = !block.collapsible;
+      if (!block.collapsible) delete block.collapsed;
+      changed();
+      drawTools();
+      drawView();
+      return;
+    }
     const b = e.target.closest('.blk-callout-type');
     if (!b) return;
     const r = b.getBoundingClientRect();

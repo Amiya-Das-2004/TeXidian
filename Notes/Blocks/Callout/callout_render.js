@@ -33,6 +33,14 @@ if (typeof document !== 'undefined' && !document.getElementById('tix-callout-sty
     .tix-callout-body { line-height: 1.6; }
     .tix-callout.is-proof .tix-callout-body { position: relative; padding-right: 1.4em; }
     .tix-callout-qed { position: absolute; right: 0; bottom: 0; color: var(--co-ac); line-height: 1.6; }
+    /* collapsible (owner, 2026-12-22): the header folds the body */
+    .tix-callout.is-collapsible .tix-callout-head { cursor: pointer; user-select: none; }
+    .tix-callout-chev { margin-left: auto; color: var(--co-ac); display: inline-flex; transition: transform .15s; }
+    .tix-callout.is-collapsed .tix-callout-chev { transform: rotate(-90deg); }
+    .tix-callout.is-collapsed .tix-callout-head { margin-bottom: 0; }
+    .tix-callout.is-collapsed .tix-callout-body { display: none; }
+    #tix-print-root .tix-callout.is-collapsed .tix-callout-body { display: block; }
+    #tix-print-root .tix-callout-chev { display: none; }
     #tix-print-root .tix-callout { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   `;
   document.head.appendChild(style);
@@ -49,14 +57,16 @@ export function CalloutStyleVars(type) {
  * (Proof: "Proof." / "Title."). `env` is a type name or a type object.
  * @param {{ env, title, label }} o
  */
-export function CalloutHeadHTML({ env, title = '', label = '' }) {
+const CALLOUT_CHEVRON = '<span class="tix-callout-chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>';
+
+export function CalloutHeadHTML({ env, title = '', label = '', collapsible = false }) {
   const t = typeof env === 'object' && env ? env : GetCalloutType(env);
   const proof = t.name === 'Proof';
   const name = title
     ? `${escapeCallout(title)}${proof ? '.' : ''}`
     : `${escapeCallout(t.name)}${label ? ' ' + escapeCallout(label) : ''}${proof ? '.' : ''}`;
   return `<div class="tix-callout-head"><span class="tix-callout-icon">${calloutIcon(t.icon, 16, 2.1)}</span>`
-    + `<span class="tix-callout-name">${name}</span></div>`;
+    + `<span class="tix-callout-name">${name}</span>${collapsible ? CALLOUT_CHEVRON : ''}</div>`;
 }
 
 /**
@@ -64,11 +74,11 @@ export function CalloutHeadHTML({ env, title = '', label = '' }) {
  * @param {{ env, title, label, contentHtml, extraClass, forceMode: 'light'|'dark'|'' , type }} o
  *   type: a type object to draw instead of looking `env` up (live preview on the styles page)
  */
-export function CalloutBoxHTML({ env, title = '', label = '', contentHtml = '', extraClass = '', forceMode = '', type = null }) {
+export function CalloutBoxHTML({ env, title = '', label = '', contentHtml = '', extraClass = '', forceMode = '', type = null, collapsible = false, collapsed = false }) {
   const t = type || GetCalloutType(env);
   const bar = GetCalloutAccentBar();
-  const cls = ['tix-callout', bar ? 'has-bar' : '', t.name === 'Proof' ? 'is-proof' : '', forceMode ? `is-${forceMode}` : '', extraClass].filter(Boolean).join(' ');
-  const head = CalloutHeadHTML({ env: t, title, label });
+  const cls = ['tix-callout', bar ? 'has-bar' : '', t.name === 'Proof' ? 'is-proof' : '', forceMode ? `is-${forceMode}` : '', collapsible ? 'is-collapsible' : '', collapsible && collapsed ? 'is-collapsed' : '', extraClass].filter(Boolean).join(' ');
+  const head = CalloutHeadHTML({ env: t, title, label, collapsible });
   const qed = t.name === 'Proof' ? '<span class="tix-callout-qed" aria-label="end of proof">∎</span>' : '';
   return `<div class="${cls}" data-callout-type="${escapeCallout(t.name)}" style="${CalloutStyleVars(t)}">${head}<div class="tix-callout-body">${contentHtml}${qed}</div></div>`;
 }
