@@ -73,15 +73,42 @@ export function resolveLatexColor(col) {
  * @param {string} rawSpec - LaTeX column alignment specification
  * @returns {Array<Object>} Parsed column specifications
  */
+// Read a {…} group starting at spec[i] === '{' (nested braces kept) → { text, end } (end: after '}')
+function tableReadGroup(spec, i) {
+  if (spec[i] !== '{') return null;
+  let depth = 0;
+  for (let j = i; j < spec.length; j++) {
+    if (spec[j] === '{') depth++;
+    else if (spec[j] === '}' && --depth === 0) return { text: spec.slice(i + 1, j), end: j + 1 };
+  }
+  return null;
+}
+
+// A column width as a safe CSS length (fix, owner 2026-12-22): 3cm / 40px / 30% as they are;
+// 0.3\linewidth (\textwidth, \columnwidth, \hsize) → 30%. Anything else → null (never put in a style).
+export function tableCssWidth(raw) {
+  const w = String(raw || '').trim();
+  const plain = /^([0-9]*\.?[0-9]+)\s*(px|em|rem|%|cm|mm|in|pt|ex|ch)$/.exec(w);
+  if (plain) return `${plain[1]}${plain[2]}`;
+  const rel = /^([0-9]*\.?[0-9]*)\s*\\(linewidth|textwidth|columnwidth|hsize)$/.exec(w);
+  if (rel) return `${Math.round((rel[1] === '' ? 1 : parseFloat(rel[1])) * 1000) / 10}%`;
+  return null;
+}
+
 export function parseColSpec(rawSpec) {
   let spec = (rawSpec || '').trim();
-  while (/\*\{(\d+)\}\{([^{}]+)\}/.test(spec)) {
-    spec = spec.replace(/\*\{(\d+)\}\{([^{}]+)\}/g, (_, n, s) => s.repeat(Number(n)));
+  // *{n}{cols} → cols repeated n times (nested braces allowed)
+  for (let guard = 0; guard < 20 && spec.includes('*{'); guard++) {
+    const at = spec.indexOf('*{');
+    const n = tableReadGroup(spec, at + 1);
+    const inner = n && tableReadGroup(spec, n.end);
+    if (!inner) break;
+    spec = spec.slice(0, at) + inner.text.repeat(Math.min(50, Number(n.text) || 0)) + spec.slice(inner.end);
   }
-
   const cols = [];
   let i = 0;
   let currentBorderLeft = 0;
+  let pendingShare = 0;
 
   while (i < spec.length) {
     const ch = spec[i];
@@ -94,12 +121,23 @@ export function parseColSpec(rawSpec) {
       i++;
       continue;
     }
-    if (ch === '@') {
+    if (ch === '@' || ch === '!' || ch === '<') {
+      const g = tableReadGroup(spec, i + 1);
+      i = g ? g.end : i + 1;
+      continue;
+    }
+    if (ch === '>') { // >{\hsize=0.67\hsize} before an X column: its share
+      const g = tableReadGroup(spec, i + 1);
+      const hs = g && /\\hsize\s*=\s*([0-9]*\.?[0-9]+)\s*\\hsize/.exec(g.text);
+      if (hs) pendingShare = parseFloat(hs[1]);
+      i = g ? g.end : i + 1;
+      continue;
+    }
+    if (ch === 'X') { // tabularx: shares the table's width
+      cols.push({ align: 'left', width: null, share: pendingShare || 1, borderLeft: currentBorderLeft, borderRight: 0 });
+      pendingShare = 0;
+      currentBorderLeft = 0;
       i++;
-      if (spec[i] === '{') {
-        const close = spec.indexOf('}', i);
-        if (close !== -1) i = close + 1;
-      }
       continue;
     }
     if (ch === 'l' || ch === 'c' || ch === 'r') {
@@ -117,13 +155,8 @@ export function parseColSpec(rawSpec) {
     if (ch === 'p' || ch === 'm' || ch === 'b') {
       let width = null;
       i++;
-      if (spec[i] === '{') {
-        const close = spec.indexOf('}', i);
-        if (close !== -1) {
-          width = spec.slice(i + 1, close).trim();
-          i = close + 1;
-        }
-      }
+      const g = tableReadGroup(spec, i);
+      if (g) { width = tableCssWidth(g.text); i = g.end; }
       cols.push({
         align: 'left',
         width: width,
@@ -138,6 +171,13 @@ export function parseColSpec(rawSpec) {
 
   if (cols.length > 0 && currentBorderLeft > 0) {
     cols[cols.length - 1].borderRight = currentBorderLeft;
+  }
+  // X columns: the width the %-columns leave, split by their shares
+  const xs = cols.filter(c => c.share);
+  if (xs.length) {
+    const usedPct = cols.reduce((sum, c) => sum + (c.width && c.width.endsWith('%') ? parseFloat(c.width) : 0), 0);
+    const total = xs.reduce((sum, c) => sum + c.share, 0);
+    xs.forEach((c) => { c.width = `${Math.round(Math.max(0, 100 - usedPct) * (c.share / total) * 10) / 10}%`; });
   }
 
   return cols;
@@ -266,7 +306,21 @@ export function parseLatexTabular(input) {
   }
 
   // 2. Tabular Environment
-  let tabularMatch = input.match(/\\begin\{tabular\*?\}\s*(?:\[[^\]]*\])?\s*\{([^}]+)\}([\s\S]*?)\\end\{tabular\*?\}/);
+  // \begin{tabular}[pos]{cols} / tabular*{width}[pos]{cols} / tabularx{width}{cols} — the column list may
+  // hold braces (p{3cm}, >{\hsize=…}X): read as balanced groups (fix: p{3cm} broke the table)
+  let tabularMatch = null;
+  const envM = /\\begin\{(tabularx|tabular\*?)\}/.exec(input);
+  if (envM) {
+    let at = envM.index + envM[0].length;
+    const skip = () => { while (/\s/.test(input[at] || '')) at++; };
+    skip();
+    if (envM[1] !== 'tabular') { const wg = tableReadGroup(input, at); if (wg) { at = wg.end; skip(); } }
+    if (input[at] === '[') { const close = input.indexOf(']', at); if (close !== -1) { at = close + 1; skip(); } }
+    const cg = tableReadGroup(input, at);
+    const endTag = `\\end{${envM[1]}}`;
+    const endAt = cg ? input.indexOf(endTag, cg.end) : -1;
+    if (cg && endAt !== -1) tabularMatch = [null, cg.text, input.slice(cg.end, endAt)];
+  }
   let rawColSpec = '';
   let tabularBody = '';
 
@@ -558,13 +612,20 @@ export function parseLatexTabular(input) {
     finalRowsHtml.push(`<tr class="hover:bg-[var(--surface-hover)]/40 transition-colors" style="${trStyle}">${cellsHtml.join('')}</tr>`);
   }
 
+  // widths given: every column sized → fixed layout; only fixed lengths (3cm …) → the table as wide as they
+  // make it (not stretched to the page)
+  const sized = colDefinitions.filter(c => c.width);
+  const anyPct = sized.some(c => c.width.endsWith('%'));
+  const tableLayoutStyle = sized.length && sized.length === colDefinitions.length
+    ? (anyPct ? ' table-layout: fixed;' : ' width: auto; table-layout: fixed;')
+    : (sized.length && !anyPct ? ' width: auto;' : '');
   const captionHtml = caption
     ? `<caption class="text-xs font-semibold text-[var(--text-secondary)] tracking-wide pb-2 text-center select-text">${tableCellFormat(caption)}</caption>`
     : '';
 
   return `
     <div class="notes-table-scroll-container w-full overflow-x-auto my-0.5" style="scrollbar-width: thin;">
-      <table class="notes-latex-table w-full border-collapse select-text my-0.5" style="border-spacing: 0;">
+      <table class="notes-latex-table w-full border-collapse select-text my-0.5" style="border-spacing: 0;${tableLayoutStyle}">
         ${captionHtml}
         <tbody>
           ${finalRowsHtml.join('\n')}

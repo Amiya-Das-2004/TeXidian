@@ -3,14 +3,15 @@
 //   Format code — tidies the LaTeX: \begin / \end, \hline-like rules and each row ("\\") on their own
 //     lines, the inside of environments indented by 2 spaces, the "&" columns lined up, extra spaces and
 //     empty lines removed. Markdown tables: the "|" columns lined up.
-//   Wrap the selection — \frac{…}{}, \sqrt{…}, \left( … \right), \text{…}, \mathbf{…}, and (equations)
+//   Wrap the selection (equations) — \frac{…}{}, \sqrt{…}, \left( … \right), \text{…}, \mathbf{…},
 //     \begin{aligned} … \end{aligned}. With nothing selected, an empty one is put in at the cursor.
-//   Table (table code only) — insert a row below the current row, add a column at the end, add \hline
-//     under the current row.
+// Table code (owner, 2026-12-22) has only: Format code · Empty Markdown table · Empty LaTeX table · Select all ·
+//   Cut · Copy · Paste (a long press opens it on a phone).
 // Changes go in through the browser's own typing (Ctrl+Z undoes them) and count as typing in the block.
 // attachLatexMenu(textarea, { kind: 'equation' | 'table' })
 
 import { openPopupMenu } from '../../src/Common/popup_menu.js';
+import { showToast } from '../../src/Common/toast.js';
 
 const LATEX_RULES = /^\\(hline|toprule|midrule|bottomrule|cline\{[^}]*\}|cmidrule(\([^)]*\))?\{[^}]*\})\s*/;
 
@@ -106,66 +107,6 @@ export function formatLatexCode(code) {
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-// ---------- table helpers ----------
-
-function latexLineAt(text, pos) {
-  const start = text.lastIndexOf('\n', pos - 1) + 1;
-  const endAt = text.indexOf('\n', pos);
-  const end = endAt < 0 ? text.length : endAt;
-  return { start, end, line: text.slice(start, end) };
-}
-
-// The row the cursor is in: its line, else the nearest row line above it, else below it
-// (a row = cells with "&", ending in "\\", or a Markdown "|" line; never \begin / \end / \hline)
-function latexIsRow(line) {
-  if (/\\(begin|end)\{/.test(line) || LATEX_RULES.test(line.trim())) return false;
-  return latexCells(line).length > 1 || /\\\\(\[[^\]]*\])?\s*$/.test(line) || /^\s*\|/.test(line);
-}
-function latexRowAt(text, pos) {
-  const here = latexLineAt(text, pos);
-  if (latexIsRow(here.line)) return here;
-  for (let at = here; at.start > 0;) { at = latexLineAt(text, at.start - 1); if (latexIsRow(at.line)) return at; }
-  for (let at = here; at.end < text.length;) { at = latexLineAt(text, at.end + 1); if (latexIsRow(at.line)) return at; }
-  return here;
-}
-
-function latexInsertRow(ta) {
-  const text = ta.value;
-  const row = latexRowAt(text, ta.selectionStart);
-  if (/^\s*\|/.test(row.line)) { // Markdown
-    const n = row.line.replace(/^\s*\||\|\s*$/g, '').split('|').length;
-    const fresh = `\n|${'  |'.repeat(n)}`;
-    latexReplace(ta, row.end, row.end, fresh, row.end + 3);
-    return;
-  }
-  const n = latexCells(row.line.replace(/\\\\.*$/, '')).length;
-  const indent = (row.line.match(/^\s*/) || [''])[0];
-  const fresh = `\n${indent}${Array(n).fill('').join(' & ')} \\\\`;
-  latexReplace(ta, row.end, row.end, fresh, row.end + 1 + indent.length);
-}
-
-function latexAddColumn(ta) {
-  const text = ta.value;
-  let next;
-  if (/^\s*\|/.test(text)) { // Markdown: a cell at the end of every row
-    next = text.split('\n').map((l, i) => (/^\s*\|/.test(l) ? l.replace(/\|?\s*$/, i === 1 ? '| --- |' : '|  |') : l)).join('\n');
-  } else {
-    next = text.replace(/(\\begin\{(tabular\*?|tabularx|array)\}(\{[^}]*\})?\{)([^}]*)\}/, (m, open, env, width, spec) => `${open}${spec}${/\|\s*$/.test(spec) ? 'c|' : 'c'}}`)
-      .split('\n').map((l) => {
-        if (LATEX_RULES.test(l.trim()) || /\\(begin|end)\{/.test(l)) return l;
-        if (latexCells(l).length > 1 || /\\\\(\[[^\]]*\])?\s*$/.test(l)) return l.replace(/\s*(\\\\(\[[^\]]*\])?)\s*$/, ' &  $1');
-        return l;
-      }).join('\n');
-  }
-  latexReplace(ta, 0, text.length, next, ta.selectionStart);
-}
-
-function latexAddHline(ta) {
-  const row = latexRowAt(ta.value, ta.selectionStart);
-  const indent = (row.line.match(/^\s*/) || [''])[0];
-  latexReplace(ta, row.end, row.end, `\n${indent}\\hline`, row.end + indent.length + 7);
-}
-
 // ---------- the menu ----------
 
 const LATEX_WRAPS = [
@@ -174,37 +115,74 @@ const LATEX_WRAPS = [
   ['mathbf', '\\mathbf{…}', '\\mathbf{', '}'],
 ];
 
+// Empty tables to start from (table code menu)
+const EMPTY_MARKDOWN_TABLE = '| Column 1 | Column 2 | Column 3 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |';
+const EMPTY_LATEX_TABLE = '\\begin{tabular}{|l|l|l|}\n  \\hline\n   &  &  \\\\\n  \\hline\n   &  &  \\\\\n  \\hline\n\\end{tabular}';
+
+// Put a piece of code at the cursor, on its own lines
+function latexInsertBlock(ta, code) {
+  const a = ta.selectionStart;
+  const b = ta.selectionEnd;
+  const before = ta.value.slice(0, a);
+  const lead = before && !before.endsWith('\n') ? '\n\n' : (before && !before.endsWith('\n\n') ? '\n' : '');
+  latexReplace(ta, a, b, `${lead}${code}\n`, a + lead.length + code.length + 1);
+}
+
+async function latexClipboard(ta, key) {
+  const a = ta.selectionStart;
+  const b = ta.selectionEnd;
+  if (key === 'all') { ta.focus(); ta.setSelectionRange(0, ta.value.length); return; }
+  if (key === 'copy' || key === 'cut') {
+    if (a === b) return;
+    try { await navigator.clipboard.writeText(ta.value.slice(a, b)); } catch (_) { ta.focus(); document.execCommand('copy'); }
+    if (key === 'cut') latexReplace(ta, a, b, '', a);
+    return;
+  }
+  if (key === 'paste') {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) latexReplace(ta, a, b, text, a + text.length);
+    } catch (_) { showToast('Paste with Ctrl+V (the browser blocked reading the clipboard)'); }
+  }
+}
+
 export function attachLatexMenu(ta, { kind = 'equation' } = {}) {
-  ta.addEventListener('contextmenu', (e) => {
-    if (e.shiftKey) return; // the browser's own menu
-    e.preventDefault();
-    const items = [
-      { key: 'format', glyph: '⇥', label: 'Format code', hint: 'tidy' },
-      { head: 'Wrap the selection' },
-      ...LATEX_WRAPS.map(([k, label]) => ({ key: `wrap:${k}`, glyph: '∘', label })),
-    ];
-    if (kind === 'equation') items.push({ key: 'aligned', glyph: '∘', label: '\\begin{aligned} … \\end{aligned}' });
-    if (kind === 'table') {
-      items.push({ head: 'Table' },
-        { key: 'row', glyph: '+', label: 'Insert a row below' },
-        { key: 'col', glyph: '+', label: 'Add a column (at the end)' },
-        { key: 'hline', glyph: '—', label: 'Add \\hline below this row' });
+  // right-click (a long press on a phone): the menu; Shift + right-click: the browser's own menu
+  let lastHold = 0; // when a long press opened the menu (the phone's own right-click may follow)
+  const open = (x, y) => {
+    let items;
+    if (kind === 'table') { // owner, 2026-12-22: only these
+      items = [
+        { key: 'format', glyph: '⇥', label: 'Format code', hint: 'tidy' },
+        { key: 'md', glyph: '+', label: 'Empty Markdown table' },
+        { key: 'tex', glyph: '+', label: 'Empty LaTeX table' },
+        { key: 'all', glyph: '▢', label: 'Select all' },
+        { key: 'cut', glyph: '✂', label: 'Cut' },
+        { key: 'copy', glyph: '⧉', label: 'Copy' },
+        { key: 'paste', glyph: '⎘', label: 'Paste' },
+      ];
+    } else {
+      items = [
+        { key: 'format', glyph: '⇥', label: 'Format code', hint: 'tidy' },
+        { head: 'Wrap the selection' },
+        ...LATEX_WRAPS.map(([k, label]) => ({ key: `wrap:${k}`, glyph: '∘', label })),
+        { key: 'aligned', glyph: '∘', label: '\\begin{aligned} … \\end{aligned}' },
+      ];
     }
     openPopupMenu({
-      x: e.clientX, y: e.clientY, items, keepFocus: true,
+      x, y, items, keepFocus: true,
       onPick: (key) => {
         const a = ta.selectionStart;
         const b = ta.selectionEnd;
         const sel = ta.value.slice(a, b);
         if (key === 'format') { latexReplace(ta, 0, ta.value.length, formatLatexCode(ta.value), 0); return; }
+        if (key === 'md') { latexInsertBlock(ta, EMPTY_MARKDOWN_TABLE); return; }
+        if (key === 'tex') { latexInsertBlock(ta, EMPTY_LATEX_TABLE); return; }
+        if (['all', 'cut', 'copy', 'paste'].includes(key)) { latexClipboard(ta, key); return; }
         if (key === 'aligned') {
-          const body = sel || '';
-          latexReplace(ta, a, b, `\\begin{aligned}\n  ${body}\n\\end{aligned}`, a + 18 + body.length);
+          latexReplace(ta, a, b, `\\begin{aligned}\n  ${sel}\n\\end{aligned}`, a + 18 + sel.length);
           return;
         }
-        if (key === 'row') { latexInsertRow(ta); return; }
-        if (key === 'col') { latexAddColumn(ta); return; }
-        if (key === 'hline') { latexAddHline(ta); return; }
         const wrap = LATEX_WRAPS.find(([k]) => `wrap:${k}` === key);
         if (wrap) {
           const [, , open, close] = wrap;
@@ -214,5 +192,26 @@ export function attachLatexMenu(ta, { kind = 'equation' } = {}) {
         }
       },
     });
+  };
+  ta.addEventListener('contextmenu', (e) => {
+    if (e.shiftKey) return;
+    e.preventDefault();
+    if (Date.now() - lastHold < 800) return; // the long press already opened it
+    open(e.clientX, e.clientY);
   });
+  // a long press (phones that send no right-click, e.g. iPhone): hold still for 0.55 s
+  let hold = null;
+  let start = null;
+  ta.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    start = { x: t.clientX, y: t.clientY };
+    clearTimeout(hold);
+    hold = setTimeout(() => { hold = null; lastHold = Date.now(); open(start.x, start.y); }, 550);
+  }, { passive: true });
+  ta.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    if (hold && start && Math.hypot(t.clientX - start.x, t.clientY - start.y) > 10) { clearTimeout(hold); hold = null; }
+  }, { passive: true });
+  ['touchend', 'touchcancel'].forEach(ev => ta.addEventListener(ev, () => { clearTimeout(hold); hold = null; }, { passive: true }));
 }
