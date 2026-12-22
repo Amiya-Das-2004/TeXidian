@@ -57,12 +57,15 @@ export function RewriteWikiLinks(fromNote, toNote, { blockIds = null, wholeNote 
   const fromTitle = fromNote.title || fromNote.id;
   let changed = 0;
   (NotesState.notes || []).forEach(note => {
-    changed += mapNoteStrings(note, (text) => text.replace(/\[\[([^\]]+)\]\]/g, (match, inner) => {
+    changed += mapNoteStrings(note, (text) => text.replace(/\[\[([^\]]+)\]\]/g, (match, full) => {
+      const barAt = full.indexOf('|'); // [[Note|shown text]]: the shown text stays as it is
+      const inner = barAt === -1 ? full : full.slice(0, barAt);
+      const alias = barAt === -1 ? '' : full.slice(barAt);
       const caret = inner.indexOf('^');
       const name = (caret === -1 ? inner : inner.slice(0, caret)).trim();
       let ref = caret === -1 ? '' : inner.slice(caret + 1).trim();
       if (!NoteMatchesWikiRef(fromNote, name)) return match;
-      if (!ref) return wholeNote ? `[[${toTitle}]]` : match;
+      if (!ref) return wholeNote ? `[[${toTitle}${alias}]]` : match;
       if (/^\d+$/.test(ref)) {
         const blk = fromBlocks[parseInt(ref, 10) - 1];
         if (blk && blk.id) ref = blk.id;
@@ -70,9 +73,9 @@ export function RewriteWikiLinks(fromNote, toNote, { blockIds = null, wholeNote 
       const moved = wholeNote || (blockIds && blockIds.has(ref));
       if (moved) {
         const newRef = (idMap && idMap.get(ref)) || ref;
-        return `[[${toTitle}^${newRef}]]`;
+        return `[[${toTitle}^${newRef}${alias}]]`;
       }
-      return `[[${fromTitle}^${ref}]]`;
+      return `[[${fromTitle}^${ref}${alias}]]`;
     }));
   });
   return changed;

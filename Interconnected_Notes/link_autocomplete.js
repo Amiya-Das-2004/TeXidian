@@ -109,6 +109,7 @@ function readWikiContext(liveSurface) {
   if (!m) return null;
 
   const query = m[1] || '';
+  if (query.includes('|')) return null; // [[Note|shown text]: typing the shown words, no suggestions
   const caretIdx = query.indexOf('^');
   if (caretIdx !== -1) {
     const noteName = query.slice(0, caretIdx).trim();

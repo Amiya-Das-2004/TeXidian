@@ -1,5 +1,6 @@
 // link_parser.js — [[Note Title]] links between notes (from the old app's Writing_Engine/Link_Parser.js).
-// [[Note]] = the whole note · [[Note^blockRef]] = a block in it (block id, or 1-based block number).
+// [[Note]] = the whole note · [[Note^blockRef]] = a block in it (block id, or 1-based block number) ·
+// [[Note|shown text]] = show other words for the link (Obsidian's alias).
 // - resolveWikiTarget(inner): which note a link points to (title, then id / slug), or null
 // - extractOutgoingLinks(note): the link names a note uses (text, headings, captions, callouts …)
 // - buildGraphData(notes): { nodes, links } — note → note edges, only from [[links]] (owner: like Obsidian)
@@ -8,12 +9,15 @@ import { NotesState } from '../src/Notes_Data/notes_state.js';
 
 const WIKI_RE = /\[\[([^\]]+)\]\]/g;
 
-// "Note^ref" → { title, blockRef }
+// "Note^ref|shown text" → { title, blockRef, alias } (Obsidian's [[Note|my name]]: only "my name" shows)
 export function splitWikiInner(inner) {
-  const caretIdx = String(inner).indexOf('^');
+  const bar = String(inner).indexOf('|');
+  const target = bar === -1 ? String(inner) : String(inner).slice(0, bar);
+  const caretIdx = target.indexOf('^');
   return {
-    title: (caretIdx === -1 ? inner : inner.slice(0, caretIdx)).trim(),
-    blockRef: caretIdx !== -1 ? inner.slice(caretIdx + 1).trim() : '',
+    title: (caretIdx === -1 ? target : target.slice(0, caretIdx)).trim(),
+    blockRef: caretIdx !== -1 ? target.slice(caretIdx + 1).trim() : '',
+    alias: bar === -1 ? '' : String(inner).slice(bar + 1).trim(),
   };
 }
 

@@ -47,6 +47,7 @@ export const BLOCK_BAR_CSS = `
   .blk-cap .blk-act { border-radius: 0; min-width: 24px; font-weight: 800; color: var(--text); }
   .blk-cap .cap-m { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
   .blk-cap-dot { width: 13px; height: 13px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(127, 127, 127, 0.5); }
+  .blk-bar-acts { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; margin-left: auto; }
   .blk-bar-num { flex-shrink: 0; padding: 0 6px 0 4px; font: 700 11px var(--font-code); color: var(--text-dim); opacity: 0.7; user-select: none; }
   .blk-bar-sep { width: 1px; height: 16px; margin: 0 3px; flex-shrink: 0; background: var(--border); }
 `;
@@ -206,7 +207,8 @@ export function makeBlockBar(block, ctx, number = 0, { inside = false, extra = n
     ${btn('data-list', '1', 'List: bullets, numbered, task', 'txt', '☰ List ▾')}
     <span class="blk-cap" role="group" aria-label="Text colour">${btn('data-col', 'apply', 'Colour the text', 'cap-l', '+')}${btn('data-col', 'pick', 'Choose the colour', 'cap-m', '<span class="blk-cap-dot"></span>')}${btn('data-col', 'used', 'Colours used in this note', 'cap-r', '▾')}</span>`
     : (block.type === 'heading' ? barHeadingTools(block, ctx, btn) : '');
-  const actions = BAR_ACTIONS.map(([act, ic, title, cls]) => btn('data-act', act, title, cls, icon(ic, 13))).join('');
+  // ↑ ↓ duplicate delete ✓ stay together on one row, at the right (also when the strip wraps: owner)
+  const actions = `<span class="blk-bar-acts">${BAR_ACTIONS.map(([act, ic, title, cls]) => btn('data-act', act, title, cls, icon(ic, 13))).join('')}</span>`;
   bar.innerHTML = `<div class="blk-bar-row">${number ? `<span class="blk-bar-num" title="Block ${number}">${number}</span>` : ''}${own}<span class="blk-bar-fill"></span>${actions}</div>`;
   if (extra) bar.querySelector('.blk-bar-fill').before(extra);
   if (isText) { // the colour button: a new random colour each time the block starts being edited

@@ -53,6 +53,8 @@ export const FORMAT_TOOLS = {
 // kind: 'bullet' (style = the mark: '-' • ○ ■ ▸ – ➔ ✦ ◆), 'number' (style = '1' 'a' 'A' 'i' 'I'), 'task'.
 // If every selected line already has that kind of mark in that style, the marks are taken away.
 export function toggleLineFormat(raw, start, end, kind, style) {
+  // only the list kinds; anything else changes nothing (before, an unknown name became a task list)
+  if (!['bullet', 'number', 'task'].includes(kind)) return { raw, start, end };
   const lines = raw.split('\n');
   let pos = 0;
   let first = -1;

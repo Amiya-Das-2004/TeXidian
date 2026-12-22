@@ -8,7 +8,7 @@
 //   <u>underline</u>  \underline{}         ==highlight==  <mark>
 //   ~~strike~~  <s> <del>                  `code`  <code>
 //   \textcolor{red}{text}                  [text](https://…)   bare https://… links
-//   [[Wiki link]] / [[Note^block]] → a link to that note (Interconnected_Notes/; grey if no such note)
+//   [[Wiki link]] / [[Note^block]] / [[Note|shown text]] → a link to that note (Interconnected_Notes/; grey if no such note)
 //   $maths$ and $$maths$$ on one line are drawn by the maths engine (Math/math_engine.js)
 //   \* \_ \~ \= \` \$ \[ \< \\ = the character itself
 // Whole lines (also the old app's):
@@ -36,8 +36,10 @@ export const FORMAT_CSS = `
   .fmt-code { font-family: var(--font-code); font-size: 0.86em; padding: 1px 5px; border-radius: 5px;
     background: var(--bg-secondary); border: 1px solid var(--border); }
   .fmt-link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-  .fmt-wiki { color: #a78bfa; background: rgba(167, 139, 250, 0.12); border-radius: 5px; padding: 0 4px; text-decoration: none; }
-  a.fmt-wiki { cursor: pointer; text-decoration: underline dotted rgba(167, 139, 250, 0.7); }
+  .fmt-wiki { color: #a78bfa; text-decoration: none; } /* a link: just coloured, no line under it (owner) */
+  [data-theme="light"] .fmt-wiki { color: #7c3aed; }
+  a.fmt-wiki { cursor: pointer; }
+  a.fmt-wiki:hover { color: #c4b5fd; }
   .fmt-wiki.is-missing { color: var(--text-dim); background: none; font-style: italic; }
   .fmt-math { cursor: text; }
   .fmt-math-display { display: block; text-align: center; }
@@ -119,12 +121,17 @@ export function formatInline(s, base = 0) {
     // [[Wiki link]]
     if ((m = /^\[\[([^\]\n]+)\]\]/.exec(rest))) {
       // a link to another note (Interconnected_Notes/): click (reading) or Ctrl+click (editing) → reader panel
-      const { title: wikiTitle, blockRef } = splitWikiInner(m[1]);
+      const { title: wikiTitle, blockRef, alias } = splitWikiInner(m[1]);
       const target = resolveWikiTarget(wikiTitle);
+      // [[Note|shown text]]: only the shown text appears (its raw position kept for the cursor)
+      const barAt = m[1].indexOf('|');
+      const shownRaw = barAt === -1 ? m[1] : m[1].slice(barAt + 1);
+      const shownAt = barAt === -1 ? at + 2 : at + 2 + barAt + 1;
+      const shown = alias ? fmtText(shownRaw, shownAt) : fmtText(m[1], at + 2);
       flush(at);
       out += target
-        ? `<a class="fmt-wiki notes-wikilink" href="#Notes?id=${encodeURIComponent(target.id)}${blockRef ? `&goto=${encodeURIComponent(blockRef)}` : ''}" data-note-id="${fmtAttr(target.id)}" data-block-ref="${fmtAttr(blockRef)}" title="Open “${fmtAttr(target.title || 'Untitled')}” (editing: Ctrl+click)">${fmtText(m[1], at + 2)}</a>`
-        : `<span class="fmt-wiki is-missing" title="No note with this name yet">${fmtText(m[1], at + 2)}</span>`;
+        ? `<a class="fmt-wiki notes-wikilink" href="#Notes?id=${encodeURIComponent(target.id)}${blockRef ? `&goto=${encodeURIComponent(blockRef)}` : ''}" data-note-id="${fmtAttr(target.id)}" data-block-ref="${fmtAttr(blockRef)}" title="Open “${fmtAttr(target.title || 'Untitled')}” (editing: Ctrl+click)">${shown}</a>`
+        : `<span class="fmt-wiki is-missing" title="No note “${fmtAttr(wikiTitle)}” yet">${shown}</span>`;
       i += m[0].length; runStart = base + i; continue;
     }
     // [text](url)
