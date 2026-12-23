@@ -242,15 +242,11 @@ export function sizeImageGrid(el, grid) {
     const pic = cell.querySelector('.blk-img-cellpic');
     if (!pic) return;
     const px = `${rowPx.slice(r, r + mh).reduce((a, b) => a + b, 0) + gap * (mh - 1)}px`;
-    if (mh > 1) { // down several rows: at least that tall, and it grows to fill the room the other rows'
-      pic.style.height = '';     // captions add, so there is no empty space above its own caption (owner)
-      pic.style.minHeight = px;
-      pic.style.flex = '1 1 auto';
-    } else {
-      pic.style.height = px;
-      pic.style.minHeight = '';
-      pic.style.flex = '';
-    }
+    // at least the row's size, and it grows to fill what a neighbour's caption adds — so a cell without a
+    // caption has no empty space under its picture (owner)
+    pic.style.height = '';
+    pic.style.minHeight = px;
+    pic.style.flex = '1 1 auto';
   });
   if (!el._sized && typeof ResizeObserver !== 'undefined') { // the note got wider / narrower: sizes follow
     el._sized = true;

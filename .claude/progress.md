@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-23
+- Grid cell captions kept (owner); a cell without one shows no empty space: pictures now grow to fill their cell when a neighbour's caption makes the row taller (before: a gap under the uncaptioned picture). Owner tested Drive and bookmark group reordering; the skill is theirs to paste.
 - Bookmarks: reordering groups now counts as one unsaved change (the Save badge shows it; owner: it showed nothing, so the new order wasn't saved). Compares the order of groups that existed at the last save (a new group from a new bookmark isn't a reorder); moving it back → 0.
 - Bookmarks group drop-down fixed (owner): every group with bookmarks is listed (before: only groups in sectionOrder — new ones were missing); it stays inside the screen (phones: its right part with the column buttons and × was cut off); names with quotes etc. are escaped; drag to reorder moves the tiles instead of redrawing (the redraw removed the dragged tile, so the new order could be lost); the outside-click / resize listeners no longer pile up. Reordering by drag still needs a mouse (phones: not yet).
 - Connect to Google Drive no longer makes a folder by itself (owner: it made a second "TeXidian" next to theirs — drive.file can't see folders TeXidian didn't make). After sign-in: the folder used last time comes back; otherwise "Which Drive folder?" → Choose a folder in your Drive (Google's window) or Create a TeXidian folder. Tested: choose own / reuse after reload / create.

@@ -7,14 +7,14 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 ## ⏳ Still to do — everything open, small items first (updated 2026-12-23)
 
 ### 1. Waiting on the owner
-- [ ] Try Google Drive on the live site with the own TeXidian folder (Choose a folder in your Drive); delete the duplicate folder made earlier
-- [ ] Paste `TeXidian_API/texidian-notes-skill.md` into the texidian-notes plugin on claude.ai
+- [x] Try Google Drive on the live site with the own TeXidian folder (owner tested, 2026-12-23)
+- [x] The texidian-notes skill: owner handles it
 - [ ] Optional: add `…/auth/drive.readonly` under Data access in Google Cloud (for Full folder search)
 - [ ] Decide: pasting an SVG → "Plain picture" or "Editable SVG" (an SVG block with editable code, like TikZ)
-- [ ] Decide: grid cells keep their own small captions "(a) caption …" or drop them
+- [x] Grid cells keep their own small captions; no caption → no empty space (done 2026-12-23)
 
 ### 2. Small fixes and checks
-- [ ] Check on real phones / tablets: dragging (bookmark groups and cards, note cards, folder tiles), the bottom toolbar above the keyboard
+- [ ] Check on real phones / tablets: dragging (note cards, folder tiles), the bottom toolbar above the keyboard (bookmark group reordering: owner tested OK)
 - [ ] "Restore your unsaved work?" box after a crash (uses the browser safety copy)
 - [ ] Library and Customization changes counted on the Save button (with those steps)
 - [ ] Note cards: descriptions show maths as plain text — draw maths there too
