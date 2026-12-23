@@ -9,7 +9,6 @@ import { openDialog, copyRow } from '../Common/dialog.js';
 import { DRIVE_SITE_URL } from '../../Gdrive/drive_config.js';
 
 const HELP_PORT = 8765; // the same port as the README and a localhost Client ID
-const HELP_SPARE_PORT = 8766;
 const HELP_BRAVE_FLAG = 'brave://flags/#file-system-access-api';
 
 // 'windows' | 'mac' | 'linux'
@@ -64,7 +63,8 @@ export function showHostLocallyHelp() {
   const { dir, file } = helpPageLocation();
   const py = os === 'windows' ? 'py' : 'python3';
   const cd = os === 'windows' ? `cd /d "${dir}"` : `cd "${dir.replace(/"/g, '\\"')}"`;
-  const url = `http://localhost:${HELP_PORT}/${encodeURI(file)}`;
+  const serve = port => `${cd} && ${py} -m http.server ${port}`;
+  const link = port => `http://localhost:${port}/${encodeURI(file)}`;
   const open = { windows: 'Open <strong>Command Prompt</strong> (<code>Win</code> + <code>R</code>, type <code>cmd</code>, Enter).',
     mac: 'Open <strong>Terminal</strong> (<code>Cmd</code> + <code>Space</code>, type Terminal).',
     linux: 'Open a <strong>terminal</strong> (<code>Ctrl</code> + <code>Alt</code> + <code>T</code>).' }[os];
@@ -78,10 +78,26 @@ export function showHostLocallyHelp() {
       <p class="tx-note" style="margin-top:14px">or host locally (${os === 'windows' ? 'Windows' : os === 'mac' ? 'macOS' : 'Linux'}):</p>
       ${step(open)}
       ${os === 'windows' ? `${step('Check Python:')}${copyRow('py --version')}<p class="tx-note">Not found? Install it, then open a new Command Prompt:</p>${copyRow('winget install Python.Python.3.12')}` : ''}
-      ${step('Host this file:')}${copyRow(`${cd} && ${py} -m http.server ${HELP_PORT}`)}
-      ${step('Open:')}${copyRow(url)}
-      <p class="tx-note">Port busy? Use ${HELP_SPARE_PORT} instead of ${HELP_PORT}. Stop: <code>Ctrl</code> + <code>C</code>.</p>`,
+      ${step('Host this file:')}<div data-host-cmd>${copyRow(serve(HELP_PORT))}</div>
+      ${step(`Open: <a data-host-link href="${link(HELP_PORT)}" target="_blank" rel="noopener">${link(HELP_PORT)}</a>`)}`,
     buttons: [{ label: 'Done', primary: true }],
+    // "Port busy" (left of Done): a new random 4-digit port; the command and the link change with it
+    onOpen: (box) => {
+      const actions = box.querySelector('.tx-dialog-actions');
+      const busy = document.createElement('button');
+      busy.type = 'button';
+      busy.className = 'tx-btn';
+      busy.textContent = 'Port busy';
+      busy.title = 'Use another port';
+      busy.addEventListener('click', () => {
+        const port = 2000 + Math.floor(Math.random() * 8000); // 2000–9999
+        box.querySelector('[data-host-cmd]').innerHTML = copyRow(serve(port));
+        const a = box.querySelector('[data-host-link]');
+        a.href = link(port);
+        a.textContent = link(port);
+      });
+      actions.prepend(busy);
+    },
   });
 }
 

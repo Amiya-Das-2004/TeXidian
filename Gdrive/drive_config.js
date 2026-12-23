@@ -14,12 +14,14 @@
 
 export const DRIVE_SITE_URL = 'https://amiya-das-2004.github.io/TeXidian/'; // "File offline" links here
 
-// ---- The site's keys: fill these in after the one-time Google Cloud setup (Gdrive/README.md) ----
+// ---- The site's keys (owner's Google Cloud project, 2026-12-23; setup: Gdrive/README.md) ----
+// Public by design (every "Sign in with Google" page has them): they work only on the origins listed in
+// the Cloud project, and the API key only for the Google Picker API on the site.
 export const DRIVE_SITE_KEYS = {
   origins: ['https://amiya-das-2004.github.io'], // used only on these addresses
-  clientId: '',      // e.g. 1234567890-abc123.apps.googleusercontent.com
-  apiKey: '',        // e.g. AIza… (locked to the site + Google Picker API in the Cloud console)
-  projectNumber: '', // digits (Cloud console → project settings)
+  clientId: '859507843153-622b6u9732mk6361ovua1177eeeres41.apps.googleusercontent.com',
+  apiKey: 'AIzaSyDCKf_BNuIJEfMcGM0HbhDvLCNaDpx83NU',
+  projectNumber: '859507843153',
 };
 
 const DRIVE_OWN_KEY = 'texidian-google-drive-own';

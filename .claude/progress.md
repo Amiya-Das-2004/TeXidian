@@ -3,6 +3,8 @@
 Newest first. One short entry per step.
 
 ## 2026-12-23
+- The site's Google keys are in Gdrive/drive_config.js (DRIVE_SITE_KEYS; owner's Cloud project): on https://amiya-das-2004.github.io "Connect to Google Drive" signs in at once. Not yet tried for real (needs the owner's browser).
+- File offline box (owner): no "Port busy" text; step "Open:" is a plain link (no Copy); a "Port busy" button left of Done picks a random 4-digit port (2000–9999) and changes the host command and the link.
 - Google Drive flow (owner): "Connect to Google Drive" is shown everywhere. A file:// page → "File offline" box (go to the site · or host locally: open terminal · Windows: py --version / winget install · the host command with the file's folder · the localhost link; no explanations; port 8765). localhost / other sites → "Google keys" box: 3 inputs (Client ID, API key, project number), no text, "?" top-right → "Create your Google keys" guide with direct Google Cloud links (project, Drive API, Picker API, Branding, Data access, Audience, Clients, Credentials, settings), the page's address filled in, "Client secret: never needed"; Back keeps what was typed. The live site with DRIVE_SITE_KEYS → sign-in at once, no box, no ⚙. README / Gdrive/README updated.
 - One-file build FIXED (found while testing the file page): a saved TeXidian.html did not start. (1) The name-clash check skipped `export const / export function` lines, so a second CALLOUT_ICON_NAMES (unused copy in src/Notes_Card/04_Icons.js, removed) got through; (2) `export { X } from './y.js'` made the build's cleanup swallow the next function (GetCurrentView). Both patterns fixed; re-exports are followed as imports. The saved file now opens and works (tested from file://).
 
