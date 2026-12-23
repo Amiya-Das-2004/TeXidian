@@ -1,5 +1,5 @@
 // three_guide.js — 3D examples for the "?" box's 3D tab (owner, 2026-12-24; like the TikZ tab): what each
-// shows, its code with Copy, and a ready-made picture: Guide_Pictures/<threeCodeKey(code)>.webp (no code
+// shows, a Copy button (copies its code; the code itself isn't shown — owner, 2026-12-24) and a ready-made picture: Guide_Pictures/<threeCodeKey(code)>.webp (no code
 // runs in the Help box). After changing an example, make its picture again: tools/make_three_guide_pictures.js.
 
 import { threeCodeKey } from './three_block.js';
@@ -23,7 +23,8 @@ export const THREE_GUIDE = [
 ];
 
 export const THREE_GUIDE_CSS = `
-  .t3g-pic { display: block; width: 100%; height: auto; border-radius: 8px; background: #f8fafc; }
+  .t3g-out { display: flex; justify-content: center; }
+  .t3g-pic { display: block; width: 100%; max-width: 480px; height: auto; border-radius: 8px; background: #f8fafc; }
 `;
 
 function t3gEscape(text) {
@@ -37,7 +38,7 @@ export function threeGuideHtml() {
     return `<div class="tg-item">
       <div class="tg-head"><b>${t3gEscape(name)}</b><button type="button" data-three-copy="${i}">Copy</button></div>
       <div class="tg-what">${t3gEscape(what)}</div>
-      <div class="tg-pair"><pre class="tg-code">${t3gEscape(code)}</pre><div class="tg-out"><img class="t3g-pic" src="${src}" alt="Example picture" loading="lazy" draggable="false"
-        onerror="this.outerHTML='<span class=&quot;tkg-wait&quot;>Picture shown on the website</span>'"></div></div></div>`;
+      <div class="t3g-out"><img class="t3g-pic" src="${src}" alt="Example picture" loading="lazy" draggable="false"
+        onerror="this.outerHTML='<span class=&quot;tkg-wait&quot;>Picture shown on the website</span>'"></div></div>`;
   }).join('')}</div>`;
 }
