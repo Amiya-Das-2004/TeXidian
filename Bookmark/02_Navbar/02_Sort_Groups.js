@@ -5,6 +5,8 @@ let ColumnCount = 2;
 let IsDragging = false;
 let DraggedSection = null;
 let TemporaryOrder = null;
+let SortOutsideClick = null;
+let SortResize = null;
 
 // Returns the currently selected bookmark group filter name.
 export function GetActiveSection() {
@@ -375,11 +377,14 @@ export function InitSortGroups(state, onSectionSelect, onOrderUpdate) {
     });
   }
 
-  document.addEventListener('click', (e) => {
+  // outside click closes it (one listener, replaced when the panel is drawn again: they used to pile up)
+  if (SortOutsideClick) document.removeEventListener('click', SortOutsideClick);
+  SortOutsideClick = (e) => {
     if (dropdownWindow && !dropdownWindow.contains(e.target) && toggleBtn && !toggleBtn.contains(e.target)) {
       dropdownWindow.classList.add('hidden');
     }
-  });
+  };
+  document.addEventListener('click', SortOutsideClick);
 
   if (searchInput) {
     searchInput.addEventListener('input', () => {
@@ -409,14 +414,32 @@ export function InitSortGroups(state, onSectionSelect, onOrderUpdate) {
     });
   }
 
-  // Handle window resizing dynamically
-  window.addEventListener('resize', () => {
-    if (dropdownWindow && !dropdownWindow.classList.contains('hidden')) {
+  // Handle window resizing dynamically (one listener)
+  if (SortResize) window.removeEventListener('resize', SortResize);
+  SortResize = () => {
+    if (dropdownWindow && dropdownWindow.isConnected && !dropdownWindow.classList.contains('hidden')) {
       RenderSectionsDropdownGrid(state, onSectionSelect, onOrderUpdate);
     }
-  });
+  };
+  window.addEventListener('resize', SortResize);
 
   RenderSectionsDropdownGrid(state, onSectionSelect, onOrderUpdate);
+}
+
+function SortEscape(text) {
+  return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+// Keep the drop-down inside the screen (fix: on phones its right part was cut off)
+function PlaceDropdown(win) {
+  if (!win || win.classList.contains('hidden')) return;
+  win.style.left = '';
+  win.style.maxWidth = `${window.innerWidth - 16}px`;
+  const r = win.getBoundingClientRect();
+  let shift = 0;
+  if (r.right > window.innerWidth - 8) shift = (window.innerWidth - 8) - r.right;
+  if (r.left + shift < 8) shift = 8 - r.left;
+  if (shift) win.style.left = `${shift}px`;
 }
 
 // Calculate the uniform tile width based on the longest group name
@@ -457,13 +480,9 @@ export function RenderSectionsDropdownGrid(state, onSectionSelect, onOrderUpdate
   });
   counts['ALL'] = (state.bookmarks || []).length;
 
-  const rawOrder = state.sectionOrder && state.sectionOrder.length > 0
-    ? state.sectionOrder
-    : ['ALL', ...Object.keys(counts).filter(k => k !== 'ALL')];
-
-  if (!rawOrder.includes('ALL')) {
-    rawOrder.unshift('ALL');
-  }
+  // the saved order, then every group that has bookmarks but isn't in it yet (fix: those were missing)
+  const saved = Array.isArray(state.sectionOrder) ? state.sectionOrder.filter(Boolean) : [];
+  const rawOrder = ['ALL', ...saved.filter(g => g !== 'ALL'), ...Object.keys(counts).filter(g => g !== 'ALL' && g && !saved.includes(g))];
 
   const currentList = TemporaryOrder || rawOrder;
   const tileWidth = ComputeUniformTileWidth(currentList);
@@ -492,13 +511,15 @@ export function RenderSectionsDropdownGrid(state, onSectionSelect, onOrderUpdate
 
   grid.innerHTML = filtered.map(s => `
     <div class="section-grid-tile ${ActiveSection === s ? 'active' : ''} ${DraggedSection === s ? 'is-dragging' : ''}"
-         data-section="${s}"
+         data-section="${SortEscape(s)}"
          draggable="${s !== 'ALL' ? 'true' : 'false'}"
          style="${ColumnCount === 1 ? 'width: 100%;' : `width: ${tileWidth}px;`}">
-      <span class="section-tile-title">${s}</span>
+      <span class="section-tile-title">${SortEscape(s)}</span>
       <span class="count-badge">${counts[s] || 0}</span>
     </div>
   `).join('');
+
+  PlaceDropdown(dropdownWindow);
 
   // Attach click selection and Animated Drag & Drop
   grid.querySelectorAll('.section-grid-tile').forEach(tile => {
@@ -518,7 +539,7 @@ export function RenderSectionsDropdownGrid(state, onSectionSelect, onOrderUpdate
       tile.addEventListener('dragstart', (e) => {
         IsDragging = true;
         DraggedSection = sectionName;
-        TemporaryOrder = [...currentList];
+        TemporaryOrder = [...rawOrder];
         tile.classList.add('is-dragging');
         e.dataTransfer.effectAllowed = 'move';
         e.dataTransfer.setData('text/plain', sectionName);
@@ -530,6 +551,7 @@ export function RenderSectionsDropdownGrid(state, onSectionSelect, onOrderUpdate
 
         if (!IsDragging || !DraggedSection || DraggedSection === sectionName) return;
 
+        if (!TemporaryOrder) return;
         const srcIdx = TemporaryOrder.indexOf(DraggedSection);
         const tgtIdx = TemporaryOrder.indexOf(sectionName);
 
@@ -544,8 +566,9 @@ export function RenderSectionsDropdownGrid(state, onSectionSelect, onOrderUpdate
           const [item] = TemporaryOrder.splice(srcIdx, 1);
           TemporaryOrder.splice(tgtIdx, 0, item);
 
-          // Re-render DOM with temporary order
-          RenderSectionsDropdownGrid(state, onSectionSelect, onOrderUpdate);
+          // Move the tiles themselves (fix: redrawing removed the dragged tile, so the drop was lost)
+          const byName = new Map([...grid.querySelectorAll('.section-grid-tile')].map(el => [el.dataset.section, el]));
+          TemporaryOrder.forEach((name) => { const el = byName.get(name); if (el) grid.appendChild(el); });
 
           // Animate the shifting tiles smoothly
           grid.querySelectorAll('.section-grid-tile').forEach(el => {
