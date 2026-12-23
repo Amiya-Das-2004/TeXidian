@@ -1,10 +1,10 @@
 // tikz_guide.js — TikZ examples for the "?" box's TikZ tab (owner, 2026-12-24): each one says what it shows,
-// its code with a Copy button, and its picture drawn by the TikZ engine (tikz_engine.js) when the tab
-// opens — one after another; pictures are kept while the page is open. Without the engine (not installed,
-// offline, a file opened from the computer) only the code shows.
+// its code with a Copy button, and its picture — a ready-made file, Guide_Pictures/<tikzKey(code)>.svg, so
+// the Help box never runs the engine (owner). After changing an example, make its picture again:
+// tools/make_tikz_guide_pictures.js. A missing picture (or the one-file build, which has no files) shows
+// a short note instead.
 
-import { tikzDraw, tikzEngineState } from './tikz_engine.js';
-import { tikzPictureHtml } from './tikz_block.js';
+import { tikzKey } from './tikz_engine.js';
 
 // [name, what it shows, code]
 export const TIKZ_GUIDE = [
@@ -43,36 +43,20 @@ export const TIKZ_GUIDE_CSS = `
   .tkg-wait { font: italic 11.5px var(--font-ui); color: var(--text-dim); text-align: center; }
 `;
 
-const TIKZ_GUIDE_DRAWN = new Map(); // example index → svg
-
 function tkgEscape(text) {
   return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
-function tkgNoEngineText() {
-  const st = tikzEngineState();
-  if (st === 'offline-file') return 'Pictures are drawn on the website (not in a file opened from the computer).';
-  if (st === 'missing') return 'The TikZ engine is not installed on this site yet.';
-  return 'Drawing…';
+function tkgPicture(code) {
+  const src = new URL(`Notes/Blocks/TikZ/Guide_Pictures/${tikzKey(code)}.svg`, document.baseURI).href;
+  return `<div class="blk-tikz-paper"><img src="${src}" alt="Example picture" loading="lazy" draggable="false"
+    onerror="this.parentElement.outerHTML='<span class=&quot;tkg-wait&quot;>Picture shown on the website</span>'"></div>`;
 }
 
-// The tab's HTML: Copy buttons carry data-tikz-copy="<index>"; pictures go in [data-tikz-out="<index>"]
+// The tab's HTML: Copy buttons carry data-tikz-copy="<index>"
 export function tikzGuideHtml() {
   return `<div class="tg-box">${TIKZ_GUIDE.map(([name, what, code], i) => `<div class="tg-item">
       <div class="tg-head"><b>${tkgEscape(name)}</b><button type="button" data-tikz-copy="${i}">Copy</button></div>
       <div class="tg-what">${tkgEscape(what)}</div>
-      <div class="tg-pair"><pre class="tg-code">${tkgEscape(code)}</pre><div class="tg-out tkg-out" data-tikz-out="${i}">${TIKZ_GUIDE_DRAWN.has(i) ? tikzPictureHtml(TIKZ_GUIDE_DRAWN.get(i)) : `<span class="tkg-wait">${tkgEscape(tkgNoEngineText())}</span>`}</div></div></div>`).join('')}</div>`;
-}
-
-// Draw the examples into the open tab (one at a time; stops when the box closes)
-export async function tikzGuideDraw(box) {
-  for (let i = 0; i < TIKZ_GUIDE.length; i++) {
-    if (!box.isConnected) return;
-    const out = box.querySelector(`[data-tikz-out="${i}"]`);
-    if (!out || TIKZ_GUIDE_DRAWN.has(i)) continue;
-    if (['missing', 'offline-file'].includes(tikzEngineState())) { out.innerHTML = `<span class="tkg-wait">${tkgEscape(tkgNoEngineText())}</span>`; continue; }
-    const res = await tikzDraw(TIKZ_GUIDE[i][2]);
-    if (res.svg) { TIKZ_GUIDE_DRAWN.set(i, res.svg); out.innerHTML = tikzPictureHtml(res.svg); }
-    else out.innerHTML = `<span class="tkg-wait">${tkgEscape(res.missing || res.offline ? tkgNoEngineText() : `Not drawn: ${res.error}`)}</span>`;
-  }
+      <div class="tg-pair"><pre class="tg-code">${tkgEscape(code)}</pre><div class="tg-out tkg-out">${tkgPicture(code)}</div></div></div>`).join('')}</div>`;
 }

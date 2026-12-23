@@ -1,12 +1,12 @@
 // shortcuts_help.js — the pop-up from the floating toolbar's "?" button. Two tabs:
 //   Shortcuts — the typing shortcuts that make blocks, formatting keys, keys for moving between blocks;
-//   TikZ — examples drawn by the TikZ engine, with Copy (Blocks/TikZ/tikz_guide.js; owner, 2026-12-24).
+//   TikZ — examples with ready-made pictures (Guide_Pictures/), with Copy (Blocks/TikZ/tikz_guide.js; owner, 2026-12-24).
 //   Tables — how to write a table's code (Blocks/Table/table_guide.js: examples with Copy; owner, 2026-12-22).
 
 import { openDialog } from '../../src/Common/dialog.js';
 import { FORMAT_KEYS } from '../Writing_Engine/format_keys.js';
 import { tableGuideHtml, TABLE_GUIDE, TABLE_GUIDE_CSS } from '../Blocks/Table/table_guide.js';
-import { tikzGuideHtml, tikzGuideDraw, TIKZ_GUIDE, TIKZ_GUIDE_CSS } from '../Blocks/TikZ/tikz_guide.js';
+import { tikzGuideHtml, TIKZ_GUIDE, TIKZ_GUIDE_CSS } from '../Blocks/TikZ/tikz_guide.js';
 import { renderTableHtml } from '../Blocks/Table/table_block.js';
 import { showToast } from '../../src/Common/toast.js';
 
@@ -91,7 +91,6 @@ export function openShortcutsHelp() {
         if (tab) {
           box.querySelectorAll('[data-help-tab]').forEach(b => b.classList.toggle('is-on', b === tab));
           box.querySelectorAll('[data-help-pane]').forEach((p) => { p.hidden = p.dataset.helpPane !== tab.dataset.helpTab; });
-          if (tab.dataset.helpTab === 'tikz') tikzGuideDraw(box);
           return;
         }
         const tcopy = e.target.closest('[data-tikz-copy]');

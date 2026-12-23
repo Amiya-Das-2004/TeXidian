@@ -229,3 +229,5 @@ TeXidian/
 | `TikZ_Engine/README.md` | how to install / update the engine, licences (the engine files arrive in TikZ_Engine/dist via the action) |
 | `.github/workflows/install-tikz-engine.yml` | GitHub action: copies mp-tikz-wasm's release into TikZ_Engine/ on main |
 | `.nojekyll` | GitHub Pages serves every file as it is (the engine's files) |
+| `Notes/Blocks/TikZ/Guide_Pictures/*.svg` | the Help box's TikZ example pictures, named by tikzKey(code) |
+| `tools/make_tikz_guide_pictures.js` | redraws those pictures with the engine (needs the local server + Playwright) |
