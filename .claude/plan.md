@@ -30,7 +30,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [x] Connect menu: 4 files with red/green dots, default names connect by themselves
 - [x] "Connect old files": join old combined files and single files (notes, bookmarks, library, customization, copied notes) into the 4 files (merge: skip exact copies, same name+group → "name-v2")
 - [ ] Library and Customization changes count on the Save button (when those steps are built)
-- [ ] Google Drive (the Connect menu's first choice when hosted)
+- [x] Google Drive (the Connect menu's first choice when hosted) — Gdrive/, 2026-12-23
 - [ ] `Notes*.json` · `Library.json` · `Customization.json` · `Bookmarks.json`
 - [ ] Export / import
 
@@ -144,7 +144,7 @@ Order (engines placed by the owner, 2026-12-20):
         makes an edge), like Obsidian. ⚠ This changes how the working graph looks — owner agreed:
         LINKS ONLY, the shared-tag lines are removed.
       - Note page: the [[wiki]] chip already shows (inline_format.js); it becomes a real link.
-- [ ] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time
+- [~] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time (code, table, callout done; columns, TikZ, 3D left)
       [x] 10a. Code block — done 2026-12-22 (custom highlighters = 10b):
         - Same fields and behaviour as the old app's Code_Block.js: { type: 'code', title (default "Code"),
           language, code } (old `content` read too); pasted code kept exactly; a header with the title and a
@@ -168,7 +168,7 @@ Order (engines placed by the owner, 2026-12-20):
       from a built-in one + extra words with colours (e.g. "Julia" = Python + extra words). Saved in
       Customization.json; edited in a Customization window opened by a gear button in the note's
       floating toolbar (details planned later).
-- [ ] 11. Numbering engine (equations, figures, callouts, headings) + the rest of the toolbar:
+- [~] 11. Numbering engine (equations, figures, callouts, headings) + the rest of the toolbar: (numbers + tags for headings, figures, equations, tables, callouts done; the toolbar's numbering settings left)
       fonts, size, macros, numbering, citation style
 - [ ] 12. Outline in the side panel (from the headings); cover picture
 - [ ] 13. Select several blocks, copy / paste between notes
@@ -185,8 +185,8 @@ Later engines: BibTeX parser with the Library (Phase 6); [[wiki link]] parser (P
 - [ ] Paper PDFs
 
 ## Phase 7 — Connections
-- [ ] `[[Wiki links]]`
+- [x] `[[Wiki links]]` — Interconnected_Notes/
 - [ ] Graph view
 
 ## Phase 8 — Extras (one at a time, owner picks)
-- [ ] TikZ · 3D views · PDF export · Share · Google Drive · Automation API
+- [ ] TikZ · 3D views · PDF export · Share  (Google Drive and the Automation API: done, Gdrive/ and TeXidian_API/)
