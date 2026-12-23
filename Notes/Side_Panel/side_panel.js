@@ -4,7 +4,9 @@
 // app's 02_Sidebar_TOC.js, owner 2026-12-24): each with its number (1. / 1.2. …, the note's heading
 // numbering) and its title ($maths$ drawn); H1 bold with a line above, deeper levels indented with a line
 // on the left (H1–H6). A click goes to that heading (and closes the panel unless it sits beside the note).
-// It follows the note as you type. No headings: "No section headings in note". (The cover picture: later.)
+// It follows the note as you type. No headings: "No section headings in note". ▾ next to a heading folds
+// the sections under it (remembered per note). Long titles wrap. At the top: the note's logo
+// (note_logo.js: title letter / image / SVG, square or circle; ✎ to change it in editing mode) and title.
 // - Width: 300 px at first; drag its right edge to make it 260–600 px wide (remembered);
 //   double-click the edge to go back to 300. On phones it is never wider than the screen
 //   minus a strip, so there is always somewhere to tap to close it.
@@ -15,7 +17,9 @@
 
 import { headingNumbers } from '../Writing_Engine/numbering.js';
 import { formatInline } from '../Writing_Engine/inline_format.js';
-import { onNotesChange } from '../../src/Notes_Data/notes_state.js';
+import { onNotesChange, SaveNotesState } from '../../src/Notes_Data/notes_state.js';
+import { NOTE_LOGO_CSS, noteLogoHtml, openNoteLogoBox } from './note_logo.js';
+import { isReadingMode, onReadingModeChange } from '../Note_Page/reading_mode.js';
 
 const SIDE_WIDTH_KEY = 'texidian_side_panel_width';
 const SIDE_CLOSED_KEY = 'texidian_side_panel_closed'; // on very large screens: closed on purpose
@@ -74,6 +78,11 @@ const SIDE_CSS = `
   .toc-h3 { font-size: 11.5px; font-weight: 500; color: var(--text-dim); margin-left: 16px; padding: 2px 4px 2px 7px; }
   .toc-h4 { font-size: 11px; color: var(--text-dim); margin-left: 24px; padding: 2px 4px 2px 7px; }
   .toc-h5, .toc-h6 { font-size: 10.5px; color: var(--text-dim); margin-left: 32px; padding: 2px 4px 2px 7px; }
+  .toc-fold, .toc-fold-space { flex: 0 0 14px; width: 14px; height: 14px; align-self: center; }
+  .toc-fold { border: 0; padding: 0; background: none; cursor: pointer; color: var(--text-dim); border-radius: 4px; position: relative; }
+  .toc-fold::before { content: ''; position: absolute; left: 4px; top: 3px; border: 4px solid transparent; border-top: 6px solid currentColor; border-bottom: 0; }
+  .toc-fold.is-folded::before { transform: rotate(-90deg); transform-origin: 3px 3px; }
+  .toc-fold:hover { color: var(--accent); background: var(--accent-soft); }
   .toc-empty { font-style: italic; font-size: 12px; color: var(--text-dim); text-align: center; padding: 8px 0; }
 
   /* the right edge: drag to resize, double-click to reset */
@@ -126,7 +135,7 @@ function sideBuild() {
   if (!document.getElementById('side-panel-style')) {
     const style = document.createElement('style');
     style.id = 'side-panel-style';
-    style.textContent = SIDE_CSS;
+    style.textContent = SIDE_CSS + NOTE_LOGO_CSS;
     document.head.appendChild(style);
   }
   let saved = 0;
@@ -142,7 +151,8 @@ function sideBuild() {
   sideEl.setAttribute('aria-label', 'Side panel');
   sideEl.innerHTML = `
     <div class="side-panel-body">
-      <h2 class="side-panel-title"></h2>
+      <div class="nlogo-card"><button type="button" class="nlogo-edit" title="Change the note's logo" aria-label="Change the note's logo"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <div class="nlogo-view"></div><h2 class="side-panel-title"></h2></div>
       <div class="side-panel-head side-panel-headrow"><span>Outline</span><span class="side-panel-folder"></span></div>
       <nav class="side-panel-outline" aria-label="Outline"></nav>
     </div>
@@ -150,7 +160,25 @@ function sideBuild() {
   sideStartResize(sideEl.querySelector('.side-panel-resizer'));
   document.body.append(sideBackdrop, sideEl);
   const outline = sideEl.querySelector('.side-panel-outline');
-  outline.addEventListener('click', (e) => { const it = e.target.closest('[data-goto]'); if (it) sideGoTo(it.dataset.goto); });
+  outline.addEventListener('click', (e) => {
+    const fold = e.target.closest('[data-fold]');
+    if (fold && sideNote) { // ▾ / ▸: fold or unfold the sections under this heading
+      e.stopPropagation();
+      const set = sideFolded(sideNote);
+      if (set.has(fold.dataset.fold)) set.delete(fold.dataset.fold); else set.add(fold.dataset.fold);
+      sideSaveFolded(sideNote, set);
+      sideDrawOutline();
+      return;
+    }
+    const it = e.target.closest('[data-goto]');
+    if (it) sideGoTo(it.dataset.goto);
+  });
+  sideEl.querySelector('.nlogo-edit').addEventListener('click', () => {
+    if (!sideNote) return;
+    const note = sideNote;
+    openNoteLogoBox(note, (logo) => { note.logo = logo; SaveNotesState(); setSidePanelNote(note); });
+  });
+  onReadingModeChange(() => { if (sideNote) setSidePanelNote(sideNote); });
   outline.addEventListener('keydown', (e) => { const it = e.target.closest('[data-goto]'); if (it && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sideGoTo(it.dataset.goto); } });
   // follow the note as you type (headings added, renamed, renumbered) — a moment after the change
   let timer = 0;
@@ -189,12 +217,22 @@ export function setSidePanelNote(note) {
   sideBuild();
   sideNote = note || null;
   sideEl.querySelector('.side-panel-title').innerHTML = sideEscape(note ? (note.title || 'Untitled Note') : '');
+  sideEl.querySelector('.nlogo-view').innerHTML = note ? noteLogoHtml(note) : '';
+  sideEl.querySelector('.nlogo-edit').hidden = !note || isReadingMode();
   sideEl.querySelector('.side-panel-folder').textContent = note ? (note.folder || 'General') : '';
   sideEl.querySelector('.side-panel-folder').title = note ? (note.folder || 'General') : '';
   sideDrawOutline();
 }
 
-// The outline: the note's headings, numbered like on the page
+// The outline: the note's headings, numbered like on the page. A heading with deeper headings under it
+// has ▾ to fold them (owner, 2026-12-24; remembered per note in this browser).
+const SIDE_FOLD_KEY = 'texidian_outline_folded::';
+function sideFolded(note) {
+  try { return new Set(JSON.parse(localStorage.getItem(SIDE_FOLD_KEY + note.id) || '[]')); } catch (_) { return new Set(); }
+}
+function sideSaveFolded(note, set) {
+  try { if (set.size) localStorage.setItem(SIDE_FOLD_KEY + note.id, JSON.stringify([...set])); else localStorage.removeItem(SIDE_FOLD_KEY + note.id); } catch (_) {}
+}
 function sideDrawOutline() {
   const nav = sideEl && sideEl.querySelector('.side-panel-outline');
   if (!nav) return;
@@ -202,11 +240,20 @@ function sideDrawOutline() {
   const headings = note ? (note.blocks || []).filter(b => b && b.type === 'heading') : [];
   if (!headings.length) { nav.innerHTML = '<div class="toc-empty">No section headings in note</div>'; return; }
   const numbers = headingNumbers(note);
-  nav.innerHTML = `<ul class="toc-list">${headings.map((h) => {
-    const k = Math.min(6, Math.max(1, parseInt(String(h.level || '').replace(/[^0-9]/g, ''), 10) || 1));
+  const levelOf = h => Math.min(6, Math.max(1, parseInt(String(h.level || '').replace(/[^0-9]/g, ''), 10) || 1));
+  const folded = sideFolded(note);
+  let hideBelow = 0; // while > 0: headings deeper than this level are folded away
+  nav.innerHTML = `<ul class="toc-list">${headings.map((h, i) => {
+    const k = levelOf(h);
+    if (hideBelow && k > hideBelow) return '';
+    hideBelow = 0;
+    const hasKids = headings[i + 1] && levelOf(headings[i + 1]) > k;
+    const isFolded = hasKids && folded.has(h.id);
+    if (isFolded) hideBelow = k;
     const prefix = String(numbers.get(h.id) || '').trim();
     const title = String(h.title || '').trim();
-    return `<li class="toc-item toc-h${k}" tabindex="0" data-goto="${sideEscape(h.id || '')}">${prefix ? `<span class="toc-prefix">${sideEscape(prefix)}</span>` : ''}<span class="toc-title">${title ? formatInline(title, 0) : 'Untitled Section'}</span></li>`;
+    const fold = hasKids ? `<button type="button" class="toc-fold${isFolded ? ' is-folded' : ''}" data-fold="${sideEscape(h.id || '')}" title="${isFolded ? 'Show' : 'Hide'} the sections under it" aria-label="${isFolded ? 'Unfold' : 'Fold'}"></button>` : '<span class="toc-fold-space"></span>';
+    return `<li class="toc-item toc-h${k}" tabindex="0" data-goto="${sideEscape(h.id || '')}">${fold}${prefix ? `<span class="toc-prefix">${sideEscape(prefix)}</span>` : ''}<span class="toc-title">${title ? formatInline(title, 0) : 'Untitled Section'}</span></li>`;
   }).join('')}</ul>`;
 }
 

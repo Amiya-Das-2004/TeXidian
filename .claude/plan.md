@@ -31,7 +31,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [ ] Later maybe: Temml for more maths font styles (behind Math/math_engine.js)
 
 ### 4. Note tools
-- [~] Outline in the side panel (from the headings) — done 2026-12-24; cover picture: later
+- [x] Outline in the side panel (from the headings, foldable) + the note's logo — done 2026-12-24
 - [ ] Select several blocks; copy / paste blocks between notes
 - [ ] Export a note as HTML / PDF (also from the note card menu, now dimmed)
 
@@ -218,7 +218,7 @@ Order (engines placed by the owner, 2026-12-20):
       floating toolbar (details planned later).
 - [~] 11. Numbering engine (equations, figures, callouts, headings) + the rest of the toolbar: (numbers + tags for headings, figures, equations, tables, callouts done; the toolbar's numbering settings left)
       fonts, size, macros, numbering, citation style
-- [~] 12. Outline in the side panel (from the headings) — done; cover picture left
+- [x] 12. Outline in the side panel (from the headings, foldable); the note's logo (cover) — done 2026-12-24
 - [ ] 13. Select several blocks, copy / paste between notes
 - [ ] 14. Export as HTML / PDF
 Temml (more maths styles: Libertinus, Noto Sans …) can be added later behind Math/math_engine.js.
