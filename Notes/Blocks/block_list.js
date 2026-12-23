@@ -18,6 +18,8 @@ import { renderCodeBlock, CODE_BLOCK_CSS } from './Code/code_block.js';
 import { renderTableBlock, TABLE_CSS } from './Table/table_block.js';
 import { renderCalloutBlock, CALLOUT_BLOCK_CSS } from './Callout/callout_block.js';
 import { calloutHolders, calloutMembers, isCallout } from './Callout/callout_members.js';
+import { renderColumnsBlock, COLUMNS_CSS } from './Columns/columns_block.js';
+import { columnsHolders, columnsMembers, isColumns } from './Columns/columns_members.js';
 import { FORMAT_CSS } from '../Writing_Engine/inline_format.js';
 import { PICKER_CSS } from './block_menu.js';
 import { makeBlockBar, BLOCK_BAR_CSS } from './Block_Frame/block_bar.js';
@@ -66,11 +68,13 @@ const LIST_RENDERERS = {
   tables: renderTableBlock,
   block: renderCalloutBlock,
   theorem: renderCalloutBlock,
+  columns: renderColumnsBlock,
+  multicolumn: renderColumnsBlock,
+  'multi-column': renderColumnsBlock,
 };
 
 // Names for kinds that come later
 const LIST_LATER = {
-  columns: 'Columns', multicolumn: 'Columns', 'multi-column': 'Columns',
   tikz: 'TikZ drawing', three: '3D view',
 };
 
@@ -78,7 +82,7 @@ function listEnsureStyle() {
   if (document.getElementById('blk-list-style')) return;
   const style = document.createElement('style');
   style.id = 'blk-list-style';
-  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS + EQUATION_CSS + IMAGE_CSS + CODE_BLOCK_CSS + TABLE_CSS + CALLOUT_BLOCK_CSS + PICKER_CSS + BLOCK_BAR_CSS;
+  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS + EQUATION_CSS + IMAGE_CSS + CODE_BLOCK_CSS + TABLE_CSS + CALLOUT_BLOCK_CSS + COLUMNS_CSS + PICKER_CSS + BLOCK_BAR_CSS;
   document.head.appendChild(style);
 }
 
@@ -127,6 +131,7 @@ export function renderBlockList(blocks, ctx) {
   const editing = Boolean(ctx && ctx.editable);
   list.className = `blk-list${editing ? ' is-editing' : ''}`;
   const holders = calloutHolders(blocks); // blocks inside a callout are drawn in it (owner, 2026-12-22)
+  const colHolders = columnsHolders(blocks); // columns' blocks: tagged while editing, side by side when reading
   const drawOne = (block, index) => {
     // reading mode: empty text blocks (e.g. the one under a new heading) leave no blank gap
     if (!editing && (block.type === 'text' || !block.type) && !String(block.content || '').trim()) return null;
@@ -140,18 +145,31 @@ export function renderBlockList(blocks, ctx) {
         if (inner) el._dockSlot.appendChild(inner);
       });
     }
+    if (isColumns(block) && !editing && el._dockRows) { // reading: the columns' blocks in their row(s)
+      el._dockRows.forEach(({ ids, slot }) => ids.forEach((id) => {
+        const i = blocks.findIndex(b => b && b.id === id);
+        const inner = i >= 0 ? drawOne(blocks[i], i) : null;
+        if (inner) slot.appendChild(inner);
+      }));
+    }
     if (!editing) return el;
     const item = document.createElement('div');
     item.className = 'blk-item';
     item.appendChild(el);
+    if (colHolders.has(block.id)) { // editing: "Column 2" tag and a coloured line on its left
+      const k = columnsMembers(colHolders.get(block.id)).indexOf(block.id) + 1;
+      item.classList.add('is-col-member');
+      item.insertAdjacentHTML('afterbegin', `<span class="blk-col-tag">Column ${k}</span>`);
+    }
     // headings, equations, pictures, code: the strip is a row inside the block (owner); text: it floats above
-    const inside = ['equation', 'image', 'heading', 'code', 'table', 'tables', 'block', 'theorem'].includes(block.type);
+    const inside = ['equation', 'image', 'heading', 'code', 'table', 'tables', 'block', 'theorem', 'columns', 'multicolumn', 'multi-column'].includes(block.type);
     const bar = makeBlockBar(block, ctx, index + 1, { inside, extra: el._barTools || null });
     if (inside) item.prepend(bar); else item.appendChild(bar);
     return item;
   };
   blocks.forEach((block, index) => {
     if (!block || typeof block !== 'object' || holders.has(block.id)) return;
+    if (!editing && colHolders.has(block.id)) return; // reading: drawn inside its Columns block
     const item = drawOne(block, index);
     if (!item) return;
     if (editing) list.append(listGap(index, ctx));

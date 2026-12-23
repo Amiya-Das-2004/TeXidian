@@ -10,6 +10,7 @@
 //   focusBlock(block).
 
 import { calloutCanHold, calloutHolders, calloutMembers, isCallout } from './callout_members.js';
+import { columnsHolders } from '../Columns/columns_members.js';
 
 const PICK_CSS = `
   .cpk-win { position: fixed; z-index: 1200; width: min(440px, calc(100vw - 16px)); max-height: min(640px, calc(100vh - 24px));
@@ -44,7 +45,7 @@ const PICK_CSS = `
   .cpk-prev img { max-height: 100px; width: auto !important; }
   .cpk-row.is-chosen { border-color: var(--accent); background: var(--accent-soft); }
   .cpk-row.is-this { border-color: var(--accent); border-style: dashed; cursor: default; }
-  .cpk-row.is-this::after { content: 'This callout'; position: absolute; top: 4px; right: 8px; font: 700 10px var(--font-ui); color: var(--accent); }
+  .cpk-row.is-this::after { content: attr(data-this); position: absolute; top: 4px; right: 8px; font: 700 10px var(--font-ui); color: var(--accent); }
   .cpk-row.is-off { opacity: 0.45; cursor: not-allowed; }
   .cpk-edit { flex: 0 0 auto; display: none; height: 24px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--accent);
     background: var(--surface); color: var(--accent); font: 600 11px var(--font-ui); cursor: pointer; }
@@ -59,11 +60,14 @@ function pickStyle() {
   document.head.appendChild(st);
 }
 
-export function openCalloutPicker(callout, ctx) {
+// opt (the Columns block uses the same window): { title, thisLabel, chosen: [ids], offReason(block) → '' or
+// why it can't be chosen, apply(ids) }. Without opt: the callout's own rules.
+export function openCalloutPicker(callout, ctx, opt = null) {
   pickStyle();
   const blocks = ctx.noteBlocks();
   const holders = calloutHolders(blocks);
-  const chosen = new Set(calloutMembers(callout));
+  const colHeld = columnsHolders(blocks);
+  const chosen = new Set(opt ? opt.chosen : calloutMembers(callout));
   const box = document.createElement('div');
   box.className = 'cpk';
   box.innerHTML = `<div class="cpk-top"><span>Click blocks to choose them. Click again to take one out.</span>
@@ -73,10 +77,15 @@ export function openCalloutPicker(callout, ctx) {
     const row = document.createElement('div');
     const other = holders.get(b.id);
     const mine = b === callout;
-    const off = !mine && (!calloutCanHold(b) || (other && other !== callout));
+    const why = opt ? (mine ? '' : opt.offReason(b)) : '';
+    const inCols = !opt && colHeld.has(b.id);
+    const off = !mine && (opt ? Boolean(why) : (!calloutCanHold(b) || (other && other !== callout) || inCols));
     row.className = `cpk-row${mine ? ' is-this' : ''}${off ? ' is-off' : ''}${chosen.has(b.id) ? ' is-chosen' : ''}`;
     row.dataset.id = b.id;
-    if (off) row.title = isCallout(b) ? 'A callout can\'t go inside a callout' : (other ? 'Inside another callout' : 'Headings, 3D and columns can\'t go inside a callout');
+    if (mine) row.dataset.this = opt && opt.thisLabel ? opt.thisLabel : 'This callout';
+    if (off && opt) row.title = why;
+    else if (off && inCols) row.title = 'A column of a Columns block (take it out there first)';
+    else if (off) row.title = isCallout(b) ? 'A callout can\'t go inside a callout' : (other ? 'Inside another callout' : 'Headings, 3D and columns can\'t go inside a callout');
     const prev = document.createElement('div');
     prev.className = 'cpk-prev';
     try { prev.appendChild(ctx.previewBlock(b)); } catch (_) { prev.textContent = b.type || 'text'; }
@@ -93,7 +102,7 @@ export function openCalloutPicker(callout, ctx) {
   const win = document.createElement('div');
   win.className = 'cpk-win';
   win.setAttribute('role', 'dialog');
-  win.innerHTML = `<div class="cpk-head"><span class="cpk-grip">⋮⋮</span><b>Add blocks</b><button type="button" class="cpk-x" title="Close (Esc)" aria-label="Close">×</button></div>`;
+  win.innerHTML = `<div class="cpk-head"><span class="cpk-grip">⋮⋮</span><b>${opt && opt.title ? opt.title : 'Add blocks'}</b><button type="button" class="cpk-x" title="Close (Esc)" aria-label="Close">×</button></div>`;
   win.appendChild(box);
   const foot = document.createElement('div');
   foot.className = 'cpk-foot';
@@ -136,7 +145,7 @@ export function openCalloutPicker(callout, ctx) {
   });
   const apply = () => {
     const ids = blocks.filter(b => chosen.has(b.id)).map(b => b.id); // in the note's order
-    ctx.setCalloutMembers(callout, ids);
+    if (opt) opt.apply(ids); else ctx.setCalloutMembers(callout, ids);
   };
   box.addEventListener('click', (e) => {
     if (e.target.closest('[data-cpk="centre"]')) { centre(); return; }

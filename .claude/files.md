@@ -220,3 +220,5 @@ TeXidian/
 | `TeXidian_API/texidian-notes-skill.md` | The texidian-notes Claude skill, updated for API v6 (to paste into the plugin) |
 
 | `Notes/Side_Panel/note_logo.js` | the note's logo (note.logo: title letter / image / SVG; square / circle) + its edit box |
+| `Notes/Blocks/Columns/columns_block.js` | the Columns block: editing card (width bar, Choose blocks, Widths, Equal); reading: side by side when there is room |
+| `Notes/Blocks/Columns/columns_members.js` | which blocks are columns; columnsTidy (before each drawing); blockUnits (↑ ↓ moves groups) |

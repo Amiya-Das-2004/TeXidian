@@ -36,7 +36,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [ ] Export a note as HTML / PDF (also from the note card menu, now dimmed)
 
 ### 5. Blocks still to build
-- [ ] Columns (blocks side by side; old notes' docked blocks; side by side inside callouts stays a Columns job)
+- [x] Columns (done 2026-12-24: one row; blocks stay normal while editing; side by side when reading if there is room)
 - [ ] TikZ (drawing engine)
 - [ ] 3D views (three.js)
 - [ ] (TeXidianAPI + the skill get these block types when they are built)
@@ -46,7 +46,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [ ] References list at the end of a note
 - [ ] Paper PDFs (find in the document folder, computer first then Drive; open beside the note)
 - [ ] Graph view of the [[links]] (check what is left of the shared-tags → links change)
-- [ ] TeXidianAPI: library / references / PDF calls (as in the old API v5)
+- [ ] TeXidianAPI: columns (setColumnBlocks), library / references / PDF calls (as in the old API v5); the skill text too
 - [ ] Later maybe: a local MCP server for Claude (option B; the in-page API is option A, done)
 
 ### 7. Extras
@@ -192,7 +192,7 @@ Order (engines placed by the owner, 2026-12-20):
         makes an edge), like Obsidian. ⚠ This changes how the working graph looks — owner agreed:
         LINKS ONLY, the shared-tag lines are removed.
       - Note page: the [[wiki]] chip already shows (inline_format.js); it becomes a real link.
-- [~] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time (code, table, callout done; columns, TikZ, 3D left)
+- [~] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time (code, table, callout, columns done; TikZ, 3D left)
       [x] 10a. Code block — done 2026-12-22 (custom highlighters = 10b):
         - Same fields and behaviour as the old app's Code_Block.js: { type: 'code', title (default "Code"),
           language, code } (old `content` read too); pasted code kept exactly; a header with the title and a

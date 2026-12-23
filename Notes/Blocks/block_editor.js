@@ -21,7 +21,8 @@
 
 import { SaveNotesState } from '../../src/Notes_Data/notes_state.js';
 import { makeBlockId } from '../../src/Notes_Data/notes_format.js';
-import { calloutTidy, calloutHolders, calloutUnits, calloutMembers, calloutCanHold } from './Callout/callout_members.js';
+import { calloutTidy, calloutHolders, calloutMembers, calloutCanHold } from './Callout/callout_members.js';
+import { columnsTidy, columnsHolders, blockUnits } from './Columns/columns_members.js';
 import { setCaret, getSelectionOffsets } from '../Writing_Engine/caret.js';
 import { createNoteHistory } from '../Writing_Engine/note_history.js';
 import { showToast } from '../../src/Common/toast.js';
@@ -153,7 +154,8 @@ function edDraw() {
   setActiveEquationTags(edEquations.byTag);
   edTables = tableNumbers(edNote);                                  // "Table 2: …", and $\table{tag}$ → "Table 2"
   setActiveTableTags(edTables.byTag);
-  if (calloutTidy(edNote.blocks)) edCommit(); // blocks inside callouts in place, old callout text kept (callout_members.js)
+  const tidied = calloutTidy(edNote.blocks);
+  if (columnsTidy(edNote.blocks) || tidied) edCommit(); // blocks of callouts / Columns kept in place // blocks inside callouts in place, old callout text kept (callout_members.js)
   edHolder.innerHTML = '';
   if (!edNote.blocks.length) {
     edBlocks = [{ id: makeBlockId(), type: 'text', content: '' }]; // waiting: not in the note yet
@@ -292,6 +294,22 @@ const edContext = {
     const box = edElementOf(callout);
     const view = box && box.querySelector('[data-focus-target]');
     if (view) view.focus({ preventScroll: true });
+  },
+  // Columns (owner, 2026-12-24): these blocks are its columns — they move right after it, in this order
+  setColumnsMembers(cols, ids) {
+    if (!edNote) return;
+    edBefore();
+    edEnsureInNote(cols);
+    const old = Array.isArray(cols.members) ? cols.members.length : 0;
+    cols.members = ids.filter(id => id !== cols.id);
+    cols.rows = [cols.members.slice()];
+    if (cols.members.length !== old) cols.rowRatios = [cols.members.map(() => 1)]; // new count: equal widths
+    if ('layout' in cols) delete cols.layout;
+    columnsTidy(edNote.blocks);
+    edRestructure(null);
+    const box = edElementOf(cols);
+    const card = box && box.querySelector('[data-focus-target]');
+    if (card) card.focus({ preventScroll: true });
   },
   focusBlock(block) {
     edFocus(block, 'end');
@@ -556,15 +574,19 @@ const edContext = {
     const list = edNote.blocks;
     const i = list.indexOf(block);
     if (act === 'up' || act === 'down') { // a callout moves with its blocks; a block inside moves within it
-      const holder = calloutHolders(list).get(block.id);
-      if (holder) {
+      const holder = calloutHolders(list).get(block.id) || columnsHolders(list).get(block.id);
+      if (holder) { // a callout's block / a column: moves among its group
         const m = holder.members;
         const k = m.indexOf(block.id);
         const j = act === 'up' ? k - 1 : k + 1;
-        if (j >= 0 && j < m.length) { [m[k], m[j]] = [m[j], m[k]]; calloutTidy(list); edRestructure(block, 'end'); }
+        if (j >= 0 && j < m.length) {
+          [m[k], m[j]] = [m[j], m[k]];
+          if (Array.isArray(holder.rows) && holder.rows.length === 1) holder.rows = [m.slice()];
+          calloutTidy(list); columnsTidy(list); edRestructure(block, 'end');
+        }
         return;
       }
-      const units = calloutUnits(list);
+      const units = blockUnits(list);
       const u = units.findIndex(x => x[0] === block);
       const v = act === 'up' ? u - 1 : u + 1;
       if (u < 0 || v < 0 || v >= units.length) return;
