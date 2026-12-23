@@ -1,7 +1,9 @@
 // tikz_block.js — the TikZ diagram block (owner, 2026-12-24; from the old app's Tikz_Block.js, built like the
 // table block). { type: 'tikz', code, svg (the last good picture), svgKey (which code it was drawn from),
-//   caption, tag, allowNumbering, scale (size %, 100 = TeX's own size) }   (old notes: `content` for the code,
-//   `width` % of the note — still read).
+//   caption, tag, allowNumbering, width (% of the note, like an image; none = TeX's own size) }
+//   (old notes: `content` for the code; a `scale` from 2026-12-24 is still read).
+// Size (owner, 2026-12-24: like an image): drag the round handle on the picture's right edge (snaps to 5 %),
+//   or − / + (5 %); the number between them goes back to TeX's own size ("Auto").
 // The code: a tikzpicture (or tikzcd / circuitikz / \chemfig / an axis …) with any \usepackage /
 // \usetikzlibrary / \tikzset … lines above it, or a whole Overleaf document (\documentclass …).
 // Drawn by the real TeX (tikz_engine.js, mp-tikz-wasm) — every TikZ library and the modern packages.
@@ -58,7 +60,11 @@ export const TIKZ_CSS = `
     background: var(--surface); color: var(--text); font: 13px var(--font-ui); outline: none; }
   .blk-tikz-capin:focus { border-color: var(--accent); }
   .blk-tikz .cde-tools button.tikz-size { min-width: 24px; padding: 0 6px; }
-  .blk-tikz .cde-tools .tikz-size-n { font: 600 11px var(--font-ui); color: var(--text-secondary); min-width: 34px; text-align: center; }
+  .blk-tikz .cde-tools button.tikz-size-n { min-width: 46px; padding: 0 6px; }
+  .blk-tikz-paper { position: relative; }
+  .blk-tikz-handle { display: none; position: absolute; top: 50%; right: -7px; width: 12px; height: 44px; margin-top: -22px; border-radius: 999px;
+    background: var(--accent); border: 2px solid var(--surface); cursor: ew-resize; touch-action: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); line-height: normal; }
+  .blk-tikz.is-editing .blk-tikz-handle, .blk-item.is-active .blk-tikz-handle { display: block; }
   .blk-tikz-tools { display: none; align-items: center; gap: 4px; }
   .blk-item:focus-within .blk-tikz-tools, .blk-item.is-active .blk-tikz-tools { display: contents; }
   .blk-tikz-tools button { height: 24px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface);
@@ -83,14 +89,20 @@ function tikzEscape(text) {
 }
 
 // The saved SVG as a picture (an <img>: its scripts can't run, and its ids can't clash with another diagram's)
-export function tikzPictureHtml(svg, { scale = 100, widthPct = 0 } = {}) {
+export function tikzPictureHtml(svg, { scale = 100, widthPct = 0, handle = false } = {}) {
   if (!svg) return '';
   const head = String(svg).slice(0, 600);
   const num = name => Number(((head.match(new RegExp(`\\b${name}="([\\d.]+)(pt)?"`)) || [])[1]) || 0);
   const w = num('width');
   const style = widthPct ? `width:${widthPct}%` : (w ? `width:${Math.round(w * TIKZ_PX_PER_PT * (scale / 100))}px` : '');
   const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  return `<div class="blk-tikz-paper"${widthPct ? ` style="width:${widthPct}%"` : ''}><img src="${src}" alt="TikZ diagram" style="${widthPct ? 'width:100%' : style}" draggable="false"></div>`;
+  return `<div class="blk-tikz-paper"${widthPct ? ` style="width:${widthPct}%"` : ''}><img src="${src}" alt="TikZ diagram" style="${widthPct ? 'width:100%' : style}" draggable="false">${handle ? '<div class="blk-tikz-handle" title="Drag to make it narrower or wider"></div>' : ''}</div>`;
+}
+
+// The width as % of the note (10–100), or 0: TeX's own size
+function tikzWidth(block) {
+  const n = Number(block.width);
+  return Number.isFinite(n) && n >= 10 && n <= 100 ? n : 0;
 }
 
 function tikzScale(block) {
@@ -123,8 +135,7 @@ export function renderTikzBlock(block, ctx) {
   const drawView = () => {
     const code = tikzCode(block).trim();
     const svg = block.svg || shownSvg;
-    const widthPct = block.scale == null && Number(block.width) > 0 && Number(block.width) < 100 ? Number(block.width) : 0;
-    let html = svg ? tikzPictureHtml(svg, { scale: tikzScale(block), widthPct }) : '';
+    let html = svg ? tikzPictureHtml(svg, { scale: tikzScale(block), widthPct: tikzWidth(block), handle: editable }) : '';
     if (!html) {
       if (!code) html = editable ? '<div class="blk-tikz-empty">Empty TikZ diagram — click to write its code, or pick a template (+)</div>' : '';
       else html = `<div class="blk-tikz-empty">TikZ diagram — not drawn yet${editable ? '' : ' (open the note for editing to draw it)'}</div>`;
@@ -220,12 +231,20 @@ export function renderTikzBlock(block, ctx) {
     b.addEventListener('click', onClick);
     return b;
   };
-  const sizeN = document.createElement('span');
-  sizeN.className = 'tikz-size-n';
-  const showSize = () => { sizeN.textContent = `${tikzScale(block)} %`; };
-  const resize = (d) => {
-    block.scale = Math.max(30, Math.min(300, tikzScale(block) + d));
-    if ('width' in block) delete block.width;
+  // width like an image's: % of the note, snapped to 5; 0 = TeX's own size
+  const nowPct = () => { // the width shown now, as % of the note
+    const w = tikzWidth(block);
+    if (w) return w;
+    const paper = view.querySelector('.blk-tikz-paper');
+    const full = view.getBoundingClientRect().width;
+    return paper && full ? Math.max(10, Math.min(100, (paper.getBoundingClientRect().width / full) * 100)) : 100;
+  };
+  const sizeN = tbtn('', 'Width (% of the note) — click for TeX\'s own size', () => setWidth(0), 'tikz-size-n');
+  const showSize = () => { sizeN.textContent = tikzWidth(block) ? `${tikzWidth(block)} %` : 'Auto'; };
+  const setWidth = (n) => {
+    const w = n ? Math.max(10, Math.min(100, Math.round(n / 5) * 5)) : 0;
+    if (w) block.width = w; else delete block.width;
+    if ('scale' in block) delete block.scale;
     ctx.changed(block);
     showSize();
     drawView();
@@ -233,8 +252,34 @@ export function renderTikzBlock(block, ctx) {
   showSize();
   editor.tools.append(
     tbtn('▶ Draw', 'Draw now (Shift+Enter)', () => { clearTimeout(pause); draw(true); }),
-    tbtn('−', 'Smaller', () => resize(-10), 'tikz-size'), sizeN, tbtn('+', 'Bigger', () => resize(10), 'tikz-size'),
+    tbtn('−', 'Narrower', () => setWidth(nowPct() - 5), 'tikz-size'), sizeN, tbtn('+', 'Wider', () => setWidth(nowPct() + 5), 'tikz-size'),
   );
+  // drag the handle: the picture stays centred, so its width = 2 × (pointer − centre)
+  view.addEventListener('pointerdown', (e) => {
+    if (!e.target.classList.contains('blk-tikz-handle')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const handle = e.target;
+    const paper = handle.parentElement;
+    handle.setPointerCapture(e.pointerId);
+    const full = view.getBoundingClientRect();
+    const centre = full.left + full.width / 2;
+    let pct = nowPct();
+    const move = (ev) => {
+      pct = Math.max(10, Math.min(100, (2 * (ev.clientX - centre) / full.width) * 100));
+      paper.style.width = `${pct}%`;
+      paper.querySelector('img').style.width = '100%';
+    };
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+      setWidth(pct);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  });
   let pop = null;
   const popBtn = tbtn('Pop out', 'Write in a panel: floating, or attached on the left / right / bottom (the block shows only the picture)', () => {
     if (pop) { pop.close(); return; }
@@ -342,6 +387,7 @@ export function renderTikzBlock(block, ctx) {
   capIn.addEventListener('blur', leave);
   view.addEventListener('mousedown', (e) => {
     if (e.target.closest('a')) return;
+    if (e.target.classList.contains('blk-tikz-handle')) { e.preventDefault(); return; }
     e.preventDefault();
     el.classList.add('is-editing');
     ta.focus();
