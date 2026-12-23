@@ -192,7 +192,7 @@ Order (engines placed by the owner, 2026-12-20):
         makes an edge), like Obsidian. ⚠ This changes how the working graph looks — owner agreed:
         LINKS ONLY, the shared-tag lines are removed.
       - Note page: the [[wiki]] chip already shows (inline_format.js); it becomes a real link.
-- [~] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time (code, table, callout, columns, TikZ block done — engine to install; 3D left)
+- [x] 10. Code (highlighter), table (parser), callout, columns, then TikZ (engine) and 3D — one at a time (all done: code, table, callout, columns, TikZ, 3D — 2026-12-24)
       [x] 10a. Code block — done 2026-12-22 (custom highlighters = 10b):
         - Same fields and behaviour as the old app's Code_Block.js: { type: 'code', title (default "Code"),
           language, code } (old `content` read too); pasted code kept exactly; a header with the title and a

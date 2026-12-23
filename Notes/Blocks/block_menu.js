@@ -3,6 +3,7 @@
 // Picture, Callout, Columns, TikZ, 3D — and × to close (Esc closes too). There is ONE Heading button:
 // its level (H1–H6) is picked on the heading itself. Kinds not built yet are dimmed.
 
+import { THREE_DEFAULT_CODE } from './Three_D/three_block.js';
 import { icon } from '../../src/Common/icons.js';
 
 // key, label, icon, and how to make a new one (no make = comes in a later step)
@@ -16,7 +17,7 @@ export const BLOCK_KINDS = [
   { key: 'callout', label: 'Callout', iconName: 'bookmark', make: () => ({ type: 'block', env: 'Theorem', title: '', content: '' }) },
   { key: 'columns', label: 'Columns', iconName: 'sidebar', make: () => ({ type: 'columns', members: [], rows: [], rowRatios: [] }) },
   { key: 'tikz', label: 'TikZ', iconName: 'edit', make: () => ({ type: 'tikz', code: '', caption: '', allowNumbering: true }) },
-  { key: 'three', label: '3D view', iconName: 'layers' },
+  { key: 'three', label: '3D view', iconName: 'layers', make: () => ({ type: 'three', code: THREE_DEFAULT_CODE, height: 400, width: 100, caption: '', allowNumbering: true }) },
 ];
 
 export const PICKER_CSS = `

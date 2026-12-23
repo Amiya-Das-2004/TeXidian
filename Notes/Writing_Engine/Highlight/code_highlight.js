@@ -35,6 +35,14 @@ const CODE_RULES = {
     keywords: 'False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case self',
     builtins: 'print len range int float str list dict set tuple bool type isinstance enumerate zip map filter sorted sum min max abs open input super object round any all iter next reversed format repr hash id dir vars getattr setattr hasattr Exception ValueError TypeError KeyError IndexError',
   },
+  // JavaScript, and the HTML around it (the 3D block's code; owner, 2026-12-24)
+  javascript: {
+    comment: /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|<!--[\s\S]*?(?:-->|$)/,
+    string: /`(?:\\.|[^`\\])*`?|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?/,
+    extra: [['hl-fn', /<\/?[A-Za-z][\w-]*|\/?>/]],
+    keywords: 'const let var function return if else for while do break continue new class extends import from export default async await of in try catch finally throw typeof instanceof this null undefined true false switch case',
+    builtins: 'THREE Math console document window scene camera renderer controls lights ui onFrame view requestAnimationFrame Array Object Number String Date JSON',
+  },
   bash: {
     comment: /(?:^|(?<=\s))#[^\n]*/,
     string: /"(?:\\.|[^"\\])*"?|'[^']*'?/,
@@ -45,9 +53,9 @@ const CODE_RULES = {
 };
 
 // Old notes' language names → ours
-const CODE_ALIASES = { py: 'python', python3: 'python', sh: 'bash', shell: 'bash', zsh: 'bash', console: 'bash', tex: 'latex', text: 'plain', txt: 'plain', '': 'plain' };
+const CODE_ALIASES = { js: 'javascript', html: 'javascript', mjs: 'javascript', py: 'python', python3: 'python', sh: 'bash', shell: 'bash', zsh: 'bash', console: 'bash', tex: 'latex', text: 'plain', txt: 'plain', '': 'plain' };
 
-export const CODE_LANGUAGES = [['plain', 'Plain'], ['python', 'Python'], ['bash', 'Bash'], ['latex', 'LaTeX']];
+export const CODE_LANGUAGES = [['plain', 'Plain'], ['python', 'Python'], ['javascript', 'JavaScript'], ['bash', 'Bash'], ['latex', 'LaTeX']];
 
 // The highlighter a stored language name uses: a built-in key, or a custom one ({ … } from the list)
 export function codeLanguageInfo(language, customList = []) {

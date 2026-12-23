@@ -231,3 +231,10 @@ TeXidian/
 | `.nojekyll` | GitHub Pages serves every file as it is (the engine's files) |
 | `Notes/Blocks/TikZ/Guide_Pictures/*.svg` | the Help box's TikZ example pictures, named by tikzKey(code) |
 | `tools/make_tikz_guide_pictures.js` | redraws those pictures with the engine (needs the local server + Playwright) |
+| `Notes/Blocks/Three_D/three_block.js` | the 3D view block: saved picture, live run, size handles, code editor, strip |
+| `Notes/Blocks/Three_D/three_frame.js` | runs the code in a sandboxed iframe with our three.js (import map); quick scene or web page; snapshot / reset |
+| `Notes/Blocks/Three_D/three_templates.js` | your 3D templates (Customization.json "threeTemplates") |
+| `Notes/Blocks/Three_D/three_guide.js` | the "?" box's 3D tab (examples + ready pictures) |
+| `Notes/Blocks/Three_D/lib/` | our copy of three.js r188 (+ a few addons), MIT |
+| `Notes/Blocks/Three_D/Guide_Pictures/*.webp` | the 3D tab's example pictures |
+| `tools/make_three_guide_pictures.js` | remakes those pictures |
