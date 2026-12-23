@@ -38,12 +38,14 @@ function folderDb() {
   });
 }
 
-async function folderRemember(handle) {
+// key: FOLDER_DB_KEY (the files folder) or another name (e.g. the document / access folder: extra_folders.js)
+export async function folderRemember(handle, key = FOLDER_DB_KEY) {
   try {
     const db = await folderDb();
     await new Promise((resolve, reject) => {
       const tx = db.transaction(FOLDER_DB_STORE, 'readwrite');
-      tx.objectStore(FOLDER_DB_STORE).put(handle, FOLDER_DB_KEY);
+      if (handle) tx.objectStore(FOLDER_DB_STORE).put(handle, key);
+      else tx.objectStore(FOLDER_DB_STORE).delete(key);
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
     });
@@ -52,11 +54,11 @@ async function folderRemember(handle) {
   }
 }
 
-async function folderRecall() {
+export async function folderRecall(key = FOLDER_DB_KEY) {
   try {
     const db = await folderDb();
     return await new Promise((resolve) => {
-      const req = db.transaction(FOLDER_DB_STORE).objectStore(FOLDER_DB_STORE).get(FOLDER_DB_KEY);
+      const req = db.transaction(FOLDER_DB_STORE).objectStore(FOLDER_DB_STORE).get(key);
       req.onsuccess = () => resolve(req.result || null);
       req.onerror = () => resolve(null);
     });
@@ -66,7 +68,7 @@ async function folderRecall() {
 }
 
 // Ask (or check) permission to read and write the folder
-async function folderPermission(dir, ask) {
+export async function folderPermission(dir, ask) {
   if (typeof dir.queryPermission !== 'function') return true;
   const opts = { mode: 'readwrite' };
   if (await dir.queryPermission(opts) === 'granted') return true;

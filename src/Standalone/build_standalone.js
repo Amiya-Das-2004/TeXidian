@@ -93,6 +93,9 @@ async function buildAppCode() {
     });
   });
   if (clashes.length) throw new Error(`Two files use the same name: ${clashes.join('; ')}`);
+  // "import { a as b }" can't work in one shared scope (the import lines are removed): refuse it
+  const renamed = files.filter(({ code }) => /^\s*import\s*\{[^}]*\bas\b[^}]*\}/m.test(code)).map(f => f.path);
+  if (renamed.length) throw new Error(`Renamed imports ("import { a as b }") don't work in the one-file build: ${renamed.join(', ')}`);
 
   return files.map(({ path, code }) => `// ===== ${path} =====\n${buildStrip(code)}`).join('\n');
 }

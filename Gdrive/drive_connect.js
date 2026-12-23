@@ -15,6 +15,7 @@ import { FindDriveFolder, CreateDriveFolder, GetDriveFolderInfo } from './drive_
 import { makeDriveFolder, driveRememberFolder, driveRememberedFolder } from './drive_folder.js';
 import { PickFromDrive } from './drive_picker.js';
 import { openDriveSetup } from './drive_setup_help.js';
+import { driveFullSearchOn } from './drive_full_search.js';
 
 export const DRIVE_FOLDER_NAME = 'TeXidian';
 
@@ -42,7 +43,8 @@ async function driveUse(folder) {
   if (ok) {
     const c = getConnection();
     const n = Object.values(c.connected).filter(Boolean).length;
-    showToast(`Google Drive: ${folder.name} — ${n} of 4 files found`);
+    if (n || driveFullSearchOn()) showToast(`Google Drive: ${folder.name} — ${n} of 4 files found`);
+    else showToast(`Google Drive: ${folder.name}. Files already in it are visible after “Connect old files → In Google Drive”, or with Full folder search.`, 'ok', 7000);
   }
   return ok;
 }
@@ -66,7 +68,7 @@ export async function connectGoogleDrive() {
 
 // Google's folder window: use another folder of your Drive (needs the API key + project number)
 export async function chooseDriveFolder() {
-  if (!driveHasPickerKeys()) { openDriveSetup(); showToast('Choosing a Drive folder needs the API key and project number', 'info', 4000); return false; }
+  if (!driveHasPickerKeys()) { openDriveSetup(); showToast('Choosing a Drive folder needs the API key and project number', 'ok', 4000); return false; }
   try {
     const picked = await PickFromDrive('folder', { title: 'Choose the folder for your TeXidian files' });
     if (!picked) return false;

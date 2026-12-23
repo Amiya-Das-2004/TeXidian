@@ -7,7 +7,7 @@
  * (drive_config.js) besides the client ID.
  */
 
-import { driveKeys, driveHasPickerKeys as HasDrivePickerConfig } from './drive_config.js';
+import { driveKeys, driveHasPickerKeys } from './drive_config.js';
 import { GetDriveToken } from './drive_auth.js';
 
 const DRIVE_GAPI_SRC = 'https://apis.google.com/js/api.js';
@@ -39,13 +39,15 @@ export function LoadDrivePicker() {
 /**
  * Opens the picker. Run from a click (it may first open the Google sign-in window).
  *   mode 'file'   → a notes JSON          mode 'folder' → a folder
+ *   mode 'any'    → any files (opts.parentId: start in that folder) — "Add existing files"
+ *   opts.multiple → several at once: resolves an array
  *   mode 'pdf'    → a PDF (J_Paper_PDFs): opts.folders = [{ id, label }] shows one tab per paper
  *                   folder (sub-folders browsable), opts.query pre-fills Google's search
  *   opts.title    → window title; opts.folders also limits mode 'folder' to those folders
- * @returns {Promise<{ id, name, parentId } | null>} null when cancelled
+ * @returns {Promise<{ id, name, parentId } | null>} null when cancelled (opts.multiple: an array, [] when cancelled)
  */
 export async function PickFromDrive(mode = 'file', opts = {}) {
-  if (!HasDrivePickerConfig()) throw new Error('Browsing Google Drive needs the API key and project number (Connect → Google Drive → "Set up").');
+  if (!driveHasPickerKeys()) throw new Error('Browsing Google Drive needs the API key and project number (Connect → Google Drive → "Set up").');
   const token = await GetDriveToken({ interactive: true });
   await LoadDrivePicker();
   const { apiKey, projectNumber } = driveKeys();
@@ -55,6 +57,8 @@ export async function PickFromDrive(mode = 'file', opts = {}) {
     let v;
     if (mode === 'folder') {
       v = new P.DocsView(P.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes(DRIVE_FOLDER_MIME);
+    } else if (mode === 'any') {
+      v = new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true);
     } else if (mode === 'pdf') {
       v = new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setMimeTypes('application/pdf');
     } else {
@@ -65,11 +69,12 @@ export async function PickFromDrive(mode = 'file', opts = {}) {
     if (opts.query && typeof v.setQuery === 'function') v.setQuery(opts.query);
     return v;
   };
-  const views = folders.length ? folders.map(f => makeView(f.id, f.label)) : [makeView('', '')];
-  const defaultTitle = mode === 'folder' ? 'Choose the folder for your notes file' : (mode === 'pdf' ? 'Choose the PDF' : 'Choose your TeXidian notes file (.json)');
+  const views = folders.length ? folders.map(f => makeView(f.id, f.label)) : [makeView(opts.parentId || '', '')];
+  const defaultTitle = mode === 'folder' ? 'Choose a folder' : (mode === 'pdf' ? 'Choose the PDF' : (mode === 'any' ? 'Choose files' : 'Choose TeXidian files (.json)'));
   return new Promise((resolve) => {
     let builder = new P.PickerBuilder();
     views.forEach(v => { builder = builder.addView(v); });
+    if (opts.multiple) builder = builder.enableFeature(P.Feature.MULTISELECT_ENABLED);
     const picker = builder
       .setOAuthToken(token)
       .setDeveloperKey(apiKey)
@@ -79,10 +84,10 @@ export async function PickFromDrive(mode = 'file', opts = {}) {
       .setCallback((data) => {
         const action = data[P.Response.ACTION];
         if (action === P.Action.PICKED) {
-          const doc = (data[P.Response.DOCUMENTS] || [])[0] || {};
-          resolve({ id: doc[P.Document.ID], name: doc[P.Document.NAME], parentId: (P.Document.PARENT_ID && doc[P.Document.PARENT_ID]) || '' });
+          const docs = (data[P.Response.DOCUMENTS] || []).map(doc => ({ id: doc[P.Document.ID], name: doc[P.Document.NAME], parentId: (P.Document.PARENT_ID && doc[P.Document.PARENT_ID]) || '' }));
+          resolve(opts.multiple ? docs : (docs[0] || null));
         } else if (action === P.Action.CANCEL) {
-          resolve(null);
+          resolve(opts.multiple ? [] : null);
         }
       })
       .build();

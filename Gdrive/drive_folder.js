@@ -8,6 +8,7 @@
 // — the rest of your Drive is never visible.
 // Which Drive folder this browser uses is remembered (localStorage, per address): driveRememberFolder / driveRememberedFolder.
 
+import { driveListOptions } from './drive_full_search.js';
 import { ListDriveFolderChildren, ReadDriveFileText, UpdateDriveFileText, CreateDriveJsonFile, GetDriveFileInfo } from './drive_files.js';
 
 const DRIVE_FOLDER_KEY = 'texidian-drive-folder';
@@ -72,7 +73,7 @@ function makeDriveFileHandle(file) {
 export function makeDriveFolder(folder) {
   let children = null; // name → file handle (made by entries / getFileHandle)
   const load = async () => {
-    const list = await ListDriveFolderChildren(folder.id);
+    const list = await ListDriveFolderChildren(folder.id, driveListOptions()); // full folder search: every file
     const map = new Map();
     list.filter(f => f.mimeType !== DRIVE_FOLDER_TYPE).forEach((f) => { if (!map.has(f.name)) map.set(f.name, makeDriveFileHandle(f)); });
     children = map;

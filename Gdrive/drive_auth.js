@@ -8,7 +8,7 @@
  * working; a new tab or an expired token needs one click (the Google popup).
  */
 
-import { driveClientId as GetDriveClientId, driveCapableOrigin as IsDriveCapableOrigin } from './drive_config.js';
+import { driveClientId, driveCapableOrigin } from './drive_config.js';
 
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 // Asked for only when the user presses "Find PDFs" (J_Paper_PDFs/): names/folders, never contents.
@@ -24,7 +24,7 @@ let driveTokenPending = null; // { onResponse, onError } of the request waiting 
 function readStoredToken(extraScopes = []) {
   try {
     const t = JSON.parse(sessionStorage.getItem(DRIVE_TOKEN_KEY) || 'null');
-    if (t && t.token && t.expiresAt > Date.now() + 60000 && t.clientId === GetDriveClientId()) {
+    if (t && t.token && t.expiresAt > Date.now() + 60000 && t.clientId === driveClientId()) {
       const granted = String(t.scope || DRIVE_SCOPE).split(/\s+/);
       if (extraScopes.every(sc => granted.includes(sc))) return t;
     }
@@ -67,8 +67,8 @@ export function LoadGoogleSignIn() {
 export async function GetDriveToken({ interactive = true, extraScopes = [] } = {}) {
   const cached = GetCachedDriveToken(extraScopes);
   if (cached || !interactive) return cached;
-  if (!IsDriveCapableOrigin()) throw new Error('Google Drive works only when TeXidian is opened from a web address (the site, or http://localhost — Connect → "Host this page locally").');
-  const clientId = GetDriveClientId();
+  if (!driveCapableOrigin()) throw new Error('Google Drive works only when TeXidian is opened from a web address (the site, or http://localhost — Connect → "Host this page locally").');
+  const clientId = driveClientId();
   if (!clientId) throw new Error('Google Drive is not set up for this address yet (Connect → Google Drive → "Set up").');
   await LoadGoogleSignIn();
   const scope = [DRIVE_SCOPE, ...extraScopes].join(' ');

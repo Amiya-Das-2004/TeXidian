@@ -49,6 +49,26 @@ and the page's own address filled in.
 
 Never paste the **Client secret** anywhere: a web page must not have one.
 
+## Folders (Connect menu)
+
+- **Files folder** (the 4 JSON files): a folder on the computer (**Connect locally**) or in Drive
+  (**Connect to Google Drive** → the TeXidian folder, or **Choose a folder in your Drive**).
+- **Document folder** (PDFs, documents — saved in Library.json) and **Access folder** (images and files
+  for Claude — saved in Customization.json): each can have a computer folder AND a Drive folder; optional.
+- **Connect old files**: from the computer or from Drive (pick the .json files in Google's window).
+
+### What TeXidian can see in Drive
+
+| | Everyone (`drive.file`) | With **Full folder search** (`drive.readonly`) |
+| :--- | :--- | :--- |
+| Files TeXidian / Claude create | ✅ | ✅ |
+| Files already in a chosen folder | after **Add existing files** (pick them once) | ✅ all |
+
+**Full folder search** is asked for only when someone presses it (Connect document / access folder).
+For it, the Cloud project's **Data access** also lists `…/auth/drive.readonly` — a "restricted" permission:
+without Google's verification, at most 100 people can ever turn it on, and they see Google's "unverified
+app" screen (Advanced → Go to TeXidian). If Google refuses, TeXidian stays without it.
+
 ## Files
 
 | File | Job |
@@ -59,4 +79,5 @@ Never paste the **Client secret** anywhere: a web page must not have one.
 | `drive_folder.js` | A Drive folder that works like a computer folder for the storage code |
 | `drive_picker.js` | Google's folder window ("Use another Google Drive folder") |
 | `drive_connect.js` | Connect to Google Drive: sign in, find / make the TeXidian folder, use it |
+| `drive_full_search.js` | Full folder search: the extra permission, asked only on a click; detects a refusal |
 | `drive_setup_help.js` | The Google keys box (3 inputs + ?) and the step-by-step guide with links |

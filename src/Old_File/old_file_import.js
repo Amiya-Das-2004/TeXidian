@@ -192,8 +192,9 @@ function oldFileSummaryLine(label, r) {
   return `<li><strong>${oldFileEscape(label)}:</strong> ${bits.join(', ')}</li>`;
 }
 
-export async function connectOldFile() {
-  const picked = await openJsonFilesByUpload();
+// picked: [{ name, text }] already read (e.g. from Google Drive); none → the computer's file window
+export async function connectOldFile(picked = null) {
+  if (!picked) picked = await openJsonFilesByUpload();
   if (!picked.length) return; // cancelled
 
   // read every file first; nothing changes until all are understood and their places are connected

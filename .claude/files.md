@@ -203,4 +203,11 @@ TeXidian/
 | `Gdrive/drive_folder.js` | makeDriveFolder: a Drive folder as a FileSystemDirectoryHandle; remembered folder |
 | `Gdrive/drive_picker.js` | Google's picker window — old 06_Drive_Picker.js |
 | `Gdrive/drive_connect.js` | connectGoogleDrive, chooseDriveFolder, driveMenuState (Connect menu) |
+| `Gdrive/drive_full_search.js` | turnOnFullSearch (drive.readonly on a click, detects refusal), driveListOptions |
 | `Gdrive/drive_setup_help.js` | openDriveSetup: the setup helper + own keys boxes |
+
+## Document / access folders
+| File | Job |
+| :--- | :--- |
+| `src/Notes_Data/extra_folders.js` | the document and access folders: a computer folder and / or a Drive folder each; saved in Library.json / Customization.json and the browser |
+| `src/Header/extra_folder_dialog.js` | "Connect document / access folder" box: computer · Google Drive · Add existing files · Full folder search |

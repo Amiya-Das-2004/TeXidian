@@ -23,12 +23,16 @@ import { isFolderSupported, connectFolder, getConnection, onConnectionChange, ge
 import { isBrave, showBraveHelp, showHostLocallyHelp, showNoFolderHelp } from './connect_help.js';
 import { driveMenuState, driveRememberedName, drivePrepare, connectGoogleDrive, chooseDriveFolder } from '../../Gdrive/drive_connect.js';
 import { openDriveSetup } from '../../Gdrive/drive_setup_help.js';
-import { driveKeys } from '../../Gdrive/drive_config.js';
 
-const driveKeysFrom = () => driveKeys().from;
 import { openLinkFileDialog } from './link_file_dialog.js';
 import { kindsToExport, exportEmbedded } from '../Standalone/export_embedded.js';
 import { connectOldFile } from '../Old_File/old_file_import.js';
+import { openExtraFolderDialog } from './extra_folder_dialog.js';
+import { getExtraFolders, startExtraFolders, onExtraFoldersChange, EXTRA_ROLES, EXTRA_LABELS } from '../Notes_Data/extra_folders.js';
+import { openDialog } from '../Common/dialog.js';
+import { PickFromDrive } from '../../Gdrive/drive_picker.js';
+import { ReadDriveFileText } from '../../Gdrive/drive_files.js';
+import { driveCapableOrigin, driveClientId, driveHasPickerKeys, driveKeys } from '../../Gdrive/drive_config.js';
 
 const CONNECT_CSS = `
   .connect-chip {
@@ -84,14 +88,14 @@ async function connectFirstChoice() {
   }
   // a web address: Google Drive (Gdrive/) — ⚙ opens its setup / "Use my own Client ID"
   const state = driveMenuState();
-  const gear = driveKeysFrom() === 'site' ? null : () => openDriveSetup(); // the site's own keys: nothing to set
+  const gear = driveKeys().from === 'site' ? null : () => openDriveSetup(); // the site's own keys: nothing to set
   const thenMenu = async (ok) => { if (ok) { const chip = document.querySelector('.connect-chip'); if (chip) openConnectMenu(chip); } };
   if (state === 'setup') {
     return { iconName: 'cloud', title: 'Connect to Google Drive', text: 'Needs your Google keys for this address.', run: () => openDriveSetup(async () => thenMenu(await connectGoogleDrive())) };
   }
   drivePrepare();
   if (state === 'connected') {
-    return { iconName: 'cloud', title: 'Use another Google Drive folder', text: 'Google\'s folder window.', run: async () => thenMenu(await chooseDriveFolder()), gear };
+    return { iconName: 'cloud', title: 'Choose a folder in your Drive', text: `Now: ${getConnection().folderName}. Google's folder window: any folder of your Drive.`, run: async () => thenMenu(await chooseDriveFolder()), gear };
   }
   const last = driveRememberedName();
   return {
@@ -107,7 +111,7 @@ async function connectSecondChoice() {
   const remembered = isFolderSupported() ? await getRememberedFolderName() : '';
   return {
     iconName: 'folder',
-    title: getConnection().folder ? 'Select another folder' : 'Select a folder on this computer',
+    title: getConnection().folder && !getConnection().onDrive ? 'Select another folder' : 'Connect locally', // (owner: Drive connected ≠ a computer folder)
     text: remembered ? `Last used: ${remembered}` : 'Your notes, library and settings files are kept there.',
     run: async () => {
       if (!isFolderSupported()) { showNoFolderHelp(); return; }
@@ -162,6 +166,33 @@ export async function connectChooseFile(role) {
   openLinkFileDialog(role);
 }
 
+// "Connect old files": from this computer, or from Google Drive (pick the .json files in Google's window)
+function connectOldFromWhere() {
+  const driveOk = driveCapableOrigin() && driveClientId() && driveHasPickerKeys();
+  if (!driveOk) { connectOldFile(); return; } // only the computer is possible here
+  openDialog({
+    title: 'Connect old files',
+    body: '<p>Where are the old files?</p>',
+    buttons: [
+      { label: 'On this computer', onClick: () => connectOldFile() },
+      {
+        label: 'In Google Drive', primary: true,
+        onClick: async () => {
+          try {
+            const picked = await PickFromDrive('file', { multiple: true, title: 'Choose the old TeXidian files (.json)' });
+            if (!picked.length) return;
+            const files = await Promise.all(picked.map(async f => ({ name: f.name, text: await ReadDriveFileText(f.id) })));
+            connectOldFile(files);
+          } catch (e) {
+            console.error(e);
+            showToast(`Google Drive: ${e.message || e}`, 'error', 5000);
+          }
+        },
+      },
+    ],
+  });
+}
+
 // The 4 files (always shown) and, with a folder, the "Export … from this HTML" choices
 function connectFileItems() {
   const c = getConnection();
@@ -192,8 +223,13 @@ function connectFileItems() {
     {
       iconName: 'upload', title: 'Connect old files',
       text: 'Add old or loose files (combined, notes, bookmarks, library) into these 4 files.',
-      run: () => connectOldFile(),
+      run: () => connectOldFromWhere(),
     },
+    ...EXTRA_ROLES.map((role) => {
+      const f = getExtraFolders()[role];
+      const where = [f.localName ? `Computer: ${f.localName}` : '', f.drive ? `Drive: ${f.drive.name}` : ''].filter(Boolean).join(' · ');
+      return { dot: f.connected, title: `Connect ${EXTRA_LABELS[role].toLowerCase()}`, text: where || (role === 'documents' ? 'Optional — your PDFs and documents' : 'Optional — images and files for Claude'), run: () => openExtraFolderDialog(role) };
+    }),
     ...(c.folder ? exports : []),
   ];
 }
@@ -270,5 +306,7 @@ export function createConnectButton() {
   });
   connectShowState(chip);
   onConnectionChange(() => connectShowState(chip));
+  startExtraFolders(); // the document / access folders remembered by this browser
+  onExtraFoldersChange(() => { if (document.querySelector('.connect-menu')) openConnectMenu(chip); });
   return chip;
 }

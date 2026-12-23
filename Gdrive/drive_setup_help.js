@@ -77,6 +77,16 @@ export function openDriveGuide(back = null) {
         <li>Paste the three into TeXidian's key box.</li>
       </ol>
       <div class="gdg-warn">Never share your Google Cloud login.</div>
+      <h3 style="margin:14px 0 6px;font-size:13.5px">Optional: full folder search</h3>
+      <p style="margin:0 0 6px">So TeXidian can see files that were already in a chosen Drive folder (otherwise: “Add existing files”).</p>
+      <ol>
+        <li>${link('scopes', 'Data access')} → <b>Add or remove scopes</b> → also tick <code>…/auth/drive.readonly</code> → <b>Update</b> → <b>Save</b>.</li>
+        <li>Google calls this permission “restricted”. Without Google's verification, at most 100 people can ever turn it on,
+          and they see a “Google hasn't verified this app” screen (<b>Advanced → Go to TeXidian</b>). People who never press
+          “Full folder search” see nothing of this.</li>
+        <li>In TeXidian: Connect → Connect document / access folder → <b>Full folder search → Turn on</b>. If Google refuses,
+          TeXidian simply stays without it.</li>
+      </ol>
     </div>`,
     buttons: [{ label: back ? 'Back' : 'Close', primary: true, onClick: () => { if (back) back(); } }],
   });
