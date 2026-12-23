@@ -1,7 +1,10 @@
 // side_panel.js — the side panel on the LEFT of the note page (like the old app's outline drawer).
 // It slides in over the note, under the header (and moves up when the header hides).
-// Inside, from the top: the note's title, then "Outline" (the list of headings comes in step 7;
-// the note's logo/cover in step 7 too).
+// Inside, from the top: the note's title, then "Outline" — the note's headings as a tree (from the old
+// app's 02_Sidebar_TOC.js, owner 2026-12-24): each with its number (1. / 1.2. …, the note's heading
+// numbering) and its title ($maths$ drawn); H1 bold with a line above, deeper levels indented with a line
+// on the left (H1–H6). A click goes to that heading (and closes the panel unless it sits beside the note).
+// It follows the note as you type. No headings: "No section headings in note". (The cover picture: later.)
 // - Width: 300 px at first; drag its right edge to make it 260–600 px wide (remembered);
 //   double-click the edge to go back to 300. On phones it is never wider than the screen
 //   minus a strip, so there is always somewhere to tap to close it.
@@ -9,6 +12,10 @@
 //   closes it too.
 // - Very large screens (≥ 1400 px wide): it stays open BESIDE the note (the note moves right; no dark
 //   cover, no closing by clicking outside) — owner's choice. Closing it there is remembered.
+
+import { headingNumbers } from '../Writing_Engine/numbering.js';
+import { formatInline } from '../Writing_Engine/inline_format.js';
+import { onNotesChange } from '../../src/Notes_Data/notes_state.js';
 
 const SIDE_WIDTH_KEY = 'texidian_side_panel_width';
 const SIDE_CLOSED_KEY = 'texidian_side_panel_closed'; // on very large screens: closed on purpose
@@ -50,12 +57,31 @@ const SIDE_CSS = `
     text-transform: uppercase; color: var(--text-dim);
   }
   .side-panel-outline { min-height: 40px; }
+  .side-panel-headrow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .side-panel-folder { font-size: 10.5px; font-weight: 600; color: var(--text-secondary); max-width: 55%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0.04em; text-transform: uppercase; }
+  /* the outline (old app's look) */
+  .toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .toc-item { display: flex; align-items: baseline; gap: 0.4rem; cursor: pointer; line-height: 1.35; overflow-wrap: anywhere;
+    border-radius: 5px; transition: color 0.15s, background-color 0.15s; user-select: none; }
+  .toc-item:hover, .toc-item:focus-visible { color: var(--accent); background: var(--accent-soft); outline: none; }
+  .toc-prefix { font-family: var(--font-note); font-weight: 700; flex-shrink: 0; color: var(--text-secondary); }
+  .toc-title { flex: 1; min-width: 0; }
+  .toc-h1 { font-size: 13px; font-weight: 700; color: var(--text); padding: 4px 6px; border-top: 1px solid var(--border); margin-top: 5px; }
+  .toc-list > .toc-h1:first-child { border-top: none; margin-top: 0; }
+  .toc-h2, .toc-h3, .toc-h4, .toc-h5, .toc-h6 { border-left: 1.5px solid var(--border); border-radius: 0 5px 5px 0; }
+  .toc-h2 { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-left: 8px; padding: 3px 5px 3px 7px; }
+  .toc-h3 { font-size: 11.5px; font-weight: 500; color: var(--text-dim); margin-left: 16px; padding: 2px 4px 2px 7px; }
+  .toc-h4 { font-size: 11px; color: var(--text-dim); margin-left: 24px; padding: 2px 4px 2px 7px; }
+  .toc-h5, .toc-h6 { font-size: 10.5px; color: var(--text-dim); margin-left: 32px; padding: 2px 4px 2px 7px; }
+  .toc-empty { font-style: italic; font-size: 12px; color: var(--text-dim); text-align: center; padding: 8px 0; }
 
   /* the right edge: drag to resize, double-click to reset */
   .side-panel-resizer {
     position: absolute; top: 0; right: -3px; bottom: 0; width: 7px; cursor: col-resize; touch-action: none;
   }
   .side-panel-resizer:hover, .side-panel-resizer.is-dragging { background: var(--accent); opacity: 0.5; }
+  .blk-item.toc-flash, [data-block-id].toc-flash { box-shadow: 0 0 0 2px var(--accent-soft); border-radius: 8px; transition: box-shadow 0.3s; }
 `;
 
 let sideEl = null;
@@ -117,12 +143,18 @@ function sideBuild() {
   sideEl.innerHTML = `
     <div class="side-panel-body">
       <h2 class="side-panel-title"></h2>
-      <div class="side-panel-head">Outline</div>
+      <div class="side-panel-head side-panel-headrow"><span>Outline</span><span class="side-panel-folder"></span></div>
       <nav class="side-panel-outline" aria-label="Outline"></nav>
     </div>
     <div class="side-panel-resizer" title="Drag to resize (double-click to reset)"></div>`;
   sideStartResize(sideEl.querySelector('.side-panel-resizer'));
   document.body.append(sideBackdrop, sideEl);
+  const outline = sideEl.querySelector('.side-panel-outline');
+  outline.addEventListener('click', (e) => { const it = e.target.closest('[data-goto]'); if (it) sideGoTo(it.dataset.goto); });
+  outline.addEventListener('keydown', (e) => { const it = e.target.closest('[data-goto]'); if (it && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sideGoTo(it.dataset.goto); } });
+  // follow the note as you type (headings added, renamed, renumbered) — a moment after the change
+  let timer = 0;
+  onNotesChange(() => { clearTimeout(timer); timer = setTimeout(() => { if (sideNote) setSidePanelNote(sideNote); }, 250); });
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && isSidePanelOpen() && !sideDocked() && !document.querySelector('.tx-dialog, .tx-menu')) closeSidePanel();
@@ -152,9 +184,43 @@ export function restoreSidePanel() {
 }
 
 // Fill the panel for this note (call when a note opens or changes)
+let sideNote = null;
 export function setSidePanelNote(note) {
   sideBuild();
+  sideNote = note || null;
   sideEl.querySelector('.side-panel-title').innerHTML = sideEscape(note ? (note.title || 'Untitled Note') : '');
+  sideEl.querySelector('.side-panel-folder').textContent = note ? (note.folder || 'General') : '';
+  sideEl.querySelector('.side-panel-folder').title = note ? (note.folder || 'General') : '';
+  sideDrawOutline();
+}
+
+// The outline: the note's headings, numbered like on the page
+function sideDrawOutline() {
+  const nav = sideEl && sideEl.querySelector('.side-panel-outline');
+  if (!nav) return;
+  const note = sideNote;
+  const headings = note ? (note.blocks || []).filter(b => b && b.type === 'heading') : [];
+  if (!headings.length) { nav.innerHTML = '<div class="toc-empty">No section headings in note</div>'; return; }
+  const numbers = headingNumbers(note);
+  nav.innerHTML = `<ul class="toc-list">${headings.map((h) => {
+    const k = Math.min(6, Math.max(1, parseInt(String(h.level || '').replace(/[^0-9]/g, ''), 10) || 1));
+    const prefix = String(numbers.get(h.id) || '').trim();
+    const title = String(h.title || '').trim();
+    return `<li class="toc-item toc-h${k}" tabindex="0" data-goto="${sideEscape(h.id || '')}">${prefix ? `<span class="toc-prefix">${sideEscape(prefix)}</span>` : ''}<span class="toc-title">${title ? formatInline(title, 0) : 'Untitled Section'}</span></li>`;
+  }).join('')}</ul>`;
+}
+
+// Scroll the note so that heading sits near the top
+function sideGoTo(blockId) {
+  const page = document.querySelector('.note-page');
+  const target = page && page.querySelector(`[data-block-id="${CSS.escape(blockId)}"]`);
+  if (!target) return;
+  const item = target.closest('.blk-item') || target;
+  const top = item.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop - 20;
+  page.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  item.classList.add('toc-flash');
+  setTimeout(() => item.classList.remove('toc-flash'), 1200);
+  if (!sideDocked()) closeSidePanel({ remember: false }); // small screens: back to the note
 }
 
 export function isSidePanelOpen() {
