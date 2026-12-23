@@ -238,3 +238,5 @@ TeXidian/
 | `Notes/Blocks/Three_D/lib/` | our copy of three.js r188 (+ a few addons), MIT |
 | `Notes/Blocks/Three_D/Guide_Pictures/*.webp` | the 3D tab's example pictures |
 | `tools/make_three_guide_pictures.js` | remakes those pictures |
+| `Notes/Blocks/SVG/svg_block.js` | the SVG block: editable SVG code, live picture, Format, size, caption, strip |
+| `Notes/Blocks/SVG/svg_templates.js` | your SVG templates (Customization.json "svgTemplates") |

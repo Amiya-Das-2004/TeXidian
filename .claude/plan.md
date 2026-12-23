@@ -10,7 +10,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [x] Try Google Drive on the live site with the own TeXidian folder (owner tested, 2026-12-23)
 - [x] The texidian-notes skill: owner handles it
 - [ ] Optional: add `…/auth/drive.readonly` under Data access in Google Cloud (for Full folder search)
-- [ ] Decide: pasting an SVG → "Plain picture" or "Editable SVG" (an SVG block with editable code, like TikZ)
+- [x] Pasting an SVG → "Plain picture" or "Editable SVG" (SVG block built 2026-12-24)
 - [x] Grid cells keep their own small captions; no caption → no empty space (done 2026-12-23)
 
 ### 2. Small fixes and checks

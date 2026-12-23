@@ -34,7 +34,7 @@ import { headingNumbers, headingNumberStyle, figureNumbers, figureNumberStyle, e
 import { setActiveFigureTags, setActiveEquationTags, setActiveTableTags } from '../Writing_Engine/Math/math_engine.js';
 import { ComputeCalloutNumbers, SetActiveCalloutNumbers, GetCalloutNumbering } from './Callout/callout_numbering.js';
 import { startMathPreview } from '../Writing_Engine/Math/math_preview.js';
-import { imagesFromFiles } from '../Image_Store/image_input.js';
+import { blocksFromFiles } from '../Image_Store/image_input.js';
 
 const EDITOR_SAVE_DELAY_MS = 300;
 
@@ -470,12 +470,13 @@ const edContext = {
 
   // Pictures pasted into a text block (files from the clipboard): the selected text goes, and one
   // picture block per picture goes in at the cursor (the text splits around them)
+  // An SVG asks first: "Editable SVG" → an SVG block, "Plain picture" → a picture block (owner, 2026-12-24)
   async pastePictures(block, start, end, files) {
-    const refs = await imagesFromFiles(files);
-    if (!refs.length) return;
+    const made = await blocksFromFiles(files);
+    if (!made.length) return;
     const raw = String(block.content || '');
     block.content = raw.slice(0, start) + raw.slice(end);
-    this.insertInText(block, start, refs.map(url => edNewPicture(url)));
+    this.insertInText(block, start, made.map(m => (m.type === 'svg' ? { type: 'svg', code: m.code, caption: '', allowNumbering: true } : edNewPicture(m.url))));
   },
 
   // More pictures for a picture block (e.g. three files dropped on it): new picture blocks after it

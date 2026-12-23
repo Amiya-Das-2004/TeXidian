@@ -21,6 +21,7 @@ import { calloutHolders, calloutMembers, isCallout } from './Callout/callout_mem
 import { renderColumnsBlock, COLUMNS_CSS } from './Columns/columns_block.js';
 import { renderTikzBlock, TIKZ_CSS } from './TikZ/tikz_block.js';
 import { renderThreeBlock, THREE_CSS } from './Three_D/three_block.js';
+import { renderSvgBlock, SVG_CSS } from './SVG/svg_block.js';
 import { columnsHolders, columnsMembers, isColumns } from './Columns/columns_members.js';
 import { FORMAT_CSS } from '../Writing_Engine/inline_format.js';
 import { PICKER_CSS } from './block_menu.js';
@@ -72,6 +73,7 @@ const LIST_RENDERERS = {
   theorem: renderCalloutBlock,
   tikz: renderTikzBlock,
   three: renderThreeBlock,
+  svg: renderSvgBlock,
   columns: renderColumnsBlock,
   multicolumn: renderColumnsBlock,
   'multi-column': renderColumnsBlock,
@@ -85,7 +87,7 @@ function listEnsureStyle() {
   if (document.getElementById('blk-list-style')) return;
   const style = document.createElement('style');
   style.id = 'blk-list-style';
-  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS + EQUATION_CSS + IMAGE_CSS + CODE_BLOCK_CSS + TABLE_CSS + CALLOUT_BLOCK_CSS + COLUMNS_CSS + TIKZ_CSS + THREE_CSS + PICKER_CSS + BLOCK_BAR_CSS;
+  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS + EQUATION_CSS + IMAGE_CSS + CODE_BLOCK_CSS + TABLE_CSS + CALLOUT_BLOCK_CSS + COLUMNS_CSS + TIKZ_CSS + THREE_CSS + SVG_CSS + PICKER_CSS + BLOCK_BAR_CSS;
   document.head.appendChild(style);
 }
 
@@ -165,7 +167,7 @@ export function renderBlockList(blocks, ctx) {
       item.insertAdjacentHTML('afterbegin', `<span class="blk-col-tag">Column ${k}</span>`);
     }
     // headings, equations, pictures, code: the strip is a row inside the block (owner); text: it floats above
-    const inside = ['equation', 'image', 'heading', 'code', 'table', 'tables', 'block', 'theorem', 'columns', 'multicolumn', 'multi-column', 'tikz', 'three'].includes(block.type);
+    const inside = ['equation', 'image', 'heading', 'code', 'table', 'tables', 'block', 'theorem', 'columns', 'multicolumn', 'multi-column', 'tikz', 'three', 'svg'].includes(block.type);
     const bar = makeBlockBar(block, ctx, index + 1, { inside, extra: el._barTools || null });
     if (inside) item.prepend(bar); else item.appendChild(bar);
     return item;

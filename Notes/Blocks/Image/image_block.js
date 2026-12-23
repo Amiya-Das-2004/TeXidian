@@ -16,8 +16,8 @@
 // "Grid" turns the block into a picture grid (several pictures as one figure; image_grid.js) and back.
 // Figure numbering (allowNumbering, tag) is kept for the numbering step.
 
-import { imageUrl, imageBytes } from '../../Image_Store/image_store.js';
-import { imagesFromFiles, imageFilesIn, chooseImageFiles } from '../../Image_Store/image_input.js';
+import { imageUrl, imageBytes, imageData } from '../../Image_Store/image_store.js';
+import { imagesFromFiles, imageFilesIn, chooseImageFiles, blocksFromFiles, imageIsSvgFile, imageSvgText } from '../../Image_Store/image_input.js';
 import { formatInline } from '../../Writing_Engine/inline_format.js';
 import { icon } from '../../../src/Common/icons.js';
 import { showToast } from '../../../src/Common/toast.js';
@@ -164,7 +164,8 @@ export function renderImageBlock(block, ctx) {
       <button type="button" class="blk-img-btn is-small${block.hasBorder ? ' is-on' : ''}" data-do="border">Border</button>
       <button type="button" class="blk-img-btn is-small${isGrid ? ' is-on' : ''}" data-do="grid" title="Several images side by side in this block">${icon('grid', 13)} Grid</button>
       ${isGrid ? '' : `<button type="button" class="blk-img-btn is-small" data-do="upload">${icon('upload', 13)} Replace</button>
-      <span class="blk-img-size">${imgSizeText(src)}</span>`}`;
+      <span class="blk-img-size">${imgSizeText(src)}</span>
+      ${imageSvgText(imageData(src)) ? '<button type="button" class="blk-img-btn is-small" data-do="svgcode" title="Turn this into an SVG block: see and edit its code">Edit SVG code</button>' : ''}`}`;
     if (isGrid) stage.appendChild(drawGridTools(normalizeImageGrid(block.grid), gridState));
     // under one image or a grid (owner): [Fig No.] [style ▾] [Tag (no spacing)] [Caption] — the caption
     // goes to the next row on a narrow screen
@@ -201,6 +202,19 @@ export function renderImageBlock(block, ctx) {
   // new pictures from files: fill / replace this block (more than one: the others go in new blocks below);
   // a grid: they fill cell `cell` (or the chosen one) and then the empty cells
   async function takeFiles(files, cell = -1) {
+    // an SVG asks "Editable SVG" or "Plain picture" (owner, 2026-12-24): editable → this block becomes an SVG block
+    if (!(block.gridOn && block.grid) && files.some(f => imageIsSvgFile(f))) {
+      const made = await blocksFromFiles(files);
+      if (!made.length) return;
+      if (made[0].type === 'svg') { becomeSvg(made[0].code); return; }
+      const urls = made.filter(m => m.type === 'image').map(m => m.url);
+      block.url = urls[0];
+      delete block.content;
+      changed();
+      draw();
+      if (urls.length > 1 && ctx && ctx.addPicturesAfter) ctx.addPicturesAfter(block, urls.slice(1));
+      return;
+    }
     const refs = await imagesFromFiles(files);
     if (!refs.length) return;
     if (block.gridOn && block.grid) {
@@ -218,6 +232,19 @@ export function renderImageBlock(block, ctx) {
     draw();
     stage.focus({ preventScroll: true });
     if (refs.length > 1 && ctx && ctx.addPicturesAfter) ctx.addPicturesAfter(block, refs.slice(1));
+  }
+
+  // this picture block → an SVG block with this code (the caption, tag, number and width stay)
+  function becomeSvg(svgCode) {
+    block.type = 'svg';
+    block.code = String(svgCode || '').trim();
+    delete block.url;
+    delete block.content;
+    delete block.grid;
+    delete block.gridOn;
+    if (Number(block.width) >= 100) delete block.width;
+    changed();
+    ctx.redrawAll(block);
   }
 
   draw();
@@ -257,6 +284,7 @@ export function renderImageBlock(block, ctx) {
     } else if (what === 'narrower') setWidth(imgWidth(block) - 5);
     else if (what === 'wider') setWidth(imgWidth(block) + 5);
     else if (what === 'grid') gridToggle();
+    else if (what === 'svgcode') becomeSvg(imageSvgText(imageData(imgSrc(block))));
   };
   stage.addEventListener('click', onTool); // "Upload picture" in the empty block
   tools.addEventListener('click', onTool); // the tools in the strip
