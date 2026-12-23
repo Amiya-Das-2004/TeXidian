@@ -3,8 +3,8 @@
 // - GetCurrentView / GetActiveGroup / GetSearchQuery: read our navbar (src/Navbar/).
 // - FilterNotesByQuery: the old search filter (from the old 03_Search_Bar.js), unchanged.
 // - OpenNoteActionsMenu: the card's "⋯" menu, now in note_card_menu.js (passed on from here).
-// - formatRichTextWithMath: the old math/markdown formatter (old Writing_Engine) isn't built
-//   yet; this stand-in shows the text safely as plain text (window.formatRichTextWithMath too).
+// - formatRichTextWithMath: descriptions and properties on the cards drawn like text in a note —
+//   $maths$, **bold** … (Notes/Writing_Engine/inline_format.js; window.formatRichTextWithMath too).
 // - Opening a note (card click, graph click → #Notes?id=…) is handled by
 //   /Notes/Note_Page/note_route.js.
 
@@ -12,6 +12,7 @@ import { getCardView } from '../Navbar/view_toggle.js';
 import { getActiveGroup } from '../Navbar/group_filter.js';
 import { getSearchQuery } from '../Navbar/search_bar.js';
 export { OpenNoteActionsMenu } from './note_card_menu.js';
+import { formatInline } from '../../Notes/Writing_Engine/inline_format.js';
 
 // old names: 'Grid_Card_View' | 'List_Card_View'
 export function GetCurrentView() {
@@ -52,6 +53,7 @@ export function FilterNotesByQuery(notes = [], query = null) {
 
 // Stand-in for the old formatter: plain, safe text (math rendering comes in the math step)
 export function formatRichTextWithMath(text) {
-  return String(text == null ? '' : text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // the note's own formatter: $maths$, **bold**, *italic*, `code` … — like a text block (owner, 2026-12-24)
+  return String(text == null ? '' : text).split('\n').map(line => formatInline(line, 0)).join('<br>');
 }
 if (typeof window.formatRichTextWithMath !== 'function') window.formatRichTextWithMath = formatRichTextWithMath;

@@ -17,8 +17,8 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [ ] Check on real phones / tablets: dragging (note cards, folder tiles), the bottom toolbar above the keyboard (bookmark group reordering: owner tested OK)
 - [ ] "Restore your unsaved work?" box after a crash (uses the browser safety copy)
 - [ ] Library and Customization changes counted on the Save button (with those steps)
-- [ ] Note cards: descriptions show maths as plain text — draw maths there too
-- [ ] Note cards: new / rename / delete note, search, folders, tags — finish what is left
+- [x] Maths everywhere: note card descriptions + properties and callout titles now draw $maths$ / **bold** (captions of images, grid cells and tables already did) — 2026-12-24
+- [x] Note cards: new (+), rename (edit box), delete (trash / select several), search (title, folder, tags, description, block text), folders (ALL ▾ list), tags — all already working (old line was out of date)
 - [ ] Export / import of the 4 files (Notes, Bookmarks, Library, Customization)
 
 ### 3. Toolbar and settings (floating toolbar buttons still dimmed)
@@ -91,8 +91,8 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [x] Note cards can be dragged on touch screens (like bookmark cards)
 - [x] Note card menu ("⋯", right-click, press and hold): Export HTML/PDF (dimmed), Copy note, Duplicate; Paste in the "+" box
 - [ ] Export as HTML / PDF (needs the note editor to draw the note)
-- [ ] New, rename, delete note
-- [ ] Search, folders, tags
+- [x] New, rename, delete note
+- [x] Search, folders, tags
 
 ## Phase 4 — The note editor (agreed with the owner, 2026-12-20)
 Lives in a new `/Notes/` folder at the repo root (outside `src/`). Note cards stay in `src/Notes_Card/`.

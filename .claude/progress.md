@@ -2,6 +2,9 @@
 
 Newest first. One short entry per step.
 
+## 2026-12-24
+- Maths everywhere (owner): note card descriptions and properties use the note's formatter (notes_bridge.js formatRichTextWithMath → inline_format.js: $maths$, **bold** …) instead of plain text; callout titles too (callout_render.js). Image / grid / table captions already did. Tested 1280 dark / 375 light. Plan: the note-card items (new / rename / delete, search, folders, tags) were already done — ticked.
+
 ## 2026-12-23
 - Grid cell captions kept (owner); a cell without one shows no empty space: pictures now grow to fill their cell when a neighbour's caption makes the row taller (before: a gap under the uncaptioned picture). Owner tested Drive and bookmark group reordering; the skill is theirs to paste.
 - Bookmarks: reordering groups now counts as one unsaved change (the Save badge shows it; owner: it showed nothing, so the new order wasn't saved). Compares the order of groups that existed at the last save (a new group from a new bookmark isn't a reorder); moving it back → 0.

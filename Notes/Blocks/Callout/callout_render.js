@@ -9,6 +9,7 @@
  */
 
 import { GetCalloutType, GetCalloutAccentBar } from './callout_types.js';
+import { formatInline } from '../../Writing_Engine/inline_format.js';
 import { calloutIcon } from './callout_icons.js';
 
 function escapeCallout(text) {
@@ -63,7 +64,7 @@ export function CalloutHeadHTML({ env, title = '', label = '', collapsible = fal
   const t = typeof env === 'object' && env ? env : GetCalloutType(env);
   const proof = t.name === 'Proof';
   const name = title
-    ? `${escapeCallout(title)}${proof ? '.' : ''}`
+    ? `${formatInline(title, 0)}${proof ? '.' : ''}` // $maths$ in a title too (owner)
     : `${escapeCallout(t.name)}${label ? ' ' + escapeCallout(label) : ''}${proof ? '.' : ''}`;
   return `<div class="tix-callout-head"><span class="tix-callout-icon">${calloutIcon(t.icon, 16, 2.1)}</span>`
     + `<span class="tix-callout-name">${name}</span>${collapsible ? CALLOUT_CHEVRON : ''}</div>`;
