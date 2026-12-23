@@ -45,7 +45,8 @@ jobs:
           rm -rf TikZ_Engine/dist TikZ_Engine/licenses
           cp -R "$SRC/dist" TikZ_Engine/dist
           rm -rf TikZ_Engine/dist/ghostscript
-          find TikZ_Engine/dist -name '*.map' -delete
+          # only JavaScript's debugging maps: TeX's font maps (fonts/map/*.map) are needed
+          find TikZ_Engine/dist -name '*.js.map' -delete -o -name '*.mjs.map' -delete
           cp -R "$SRC/licenses" TikZ_Engine/licenses
           cp "$SRC/LICENSE" TikZ_Engine/LICENSE
           cp "$SRC/NOTICE.md" TikZ_Engine/NOTICE.md

@@ -38,7 +38,8 @@ export const TIKZ_GUIDE = [
 
 export const TIKZ_GUIDE_CSS = `
   .tkg-out { display: flex; align-items: center; justify-content: center; min-height: 60px; }
-  .tkg-out .blk-tikz-paper { padding: 6px; }
+  .tkg-out .blk-tikz-paper { max-width: 100%; box-sizing: border-box; padding: 6px; border-radius: 8px; background: #fff; line-height: 0; }
+  .tkg-out .blk-tikz-paper img { display: block; max-width: 100%; height: auto; }
   .tkg-wait { font: italic 11.5px var(--font-ui); color: var(--text-dim); text-align: center; }
 `;
 

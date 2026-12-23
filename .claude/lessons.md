@@ -69,3 +69,5 @@ The note page is its own layer (fixed, z-index 50), so anything that must sit ju
 `el.offsetParent` is null for position:fixed elements, so it can't tell whether the dock is shown; use getBoundingClientRect().height.
 
 - 2026-12-23 — "The one-file build works" must mean: the built TeXidian.html OPENS from file:// and shows the app — not only that buildStandaloneHtml() returned text. The build's checks (name clashes, export stripping) had gaps that only showed when the file was opened.
+
+- 2026-12-24 — TikZ engine install: `find -name '*.map' -delete` also deleted TeX's font maps (fonts/map/*.map) and the root .gitignore (*.png) dropped tcolorbox's textures, so the engine could not start. Delete only *.js.map / *.mjs.map; TikZ_Engine/** is excepted in .gitignore. Always test the real engine after installing.

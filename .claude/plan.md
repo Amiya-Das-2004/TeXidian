@@ -37,7 +37,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ### 5. Blocks still to build
 - [x] Columns (done 2026-12-24: one row; blocks stay normal while editing; side by side when reading if there is room)
-- [~] TikZ (drawing engine) — block built 2026-12-24 on mp-tikz-wasm; the OWNER runs the GitHub action "Install the TikZ engine" once to put the engine on the site (TikZ_Engine/README.md), then check real drawings
+- [x] TikZ (drawing engine) — mp-tikz-wasm v0.5.1 installed and tested 2026-12-24
 - [ ] 3D views (three.js)
 - [ ] (TeXidianAPI + the skill get these block types when they are built)
 

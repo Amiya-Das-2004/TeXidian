@@ -4,3 +4,6 @@
 *.jpg
 *.jpeg
 *.webm
+
+# …but the TikZ engine's own files (tcolorbox's textures are .png) are kept
+!TikZ_Engine/**
