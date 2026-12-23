@@ -16,6 +16,7 @@ import { createNavbar } from './Navbar/navbar.js';
 import { createNotesArea } from './Notes_Card/notes_cards.js';
 import '../Notes/Note_Page/note_route.js';           // a note card opens the note page (#Notes?id=…)
 import '../Interconnected_Notes/link_popup.js';      // [[links]]: click → the linked note in a floating reader
+import '../TeXidian_API/texidian_api.js';             // window.TeXidianAPI: for scripts / Claude in Chrome (TeXidian_API/README.md)
 
 function startApp() {
   applyTheme();         // colours, fonts, light/dark

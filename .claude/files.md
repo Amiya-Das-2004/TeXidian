@@ -211,3 +211,9 @@ TeXidian/
 | :--- | :--- |
 | `src/Notes_Data/extra_folders.js` | the document and access folders: a computer folder and / or a Drive folder each; saved in Library.json / Customization.json and the browser |
 | `src/Header/extra_folder_dialog.js` | "Connect document / access folder" box: computer · Google Drive · Add existing files · Full folder search |
+
+## TeXidian_API/ (outside src)
+| File | Job |
+| :--- | :--- |
+| `TeXidian_API/texidian_api.js` | window.TeXidianAPI v6 for scripts / Claude in Chrome (+ the old stable globals) |
+| `TeXidian_API/README.md` | Every call, options, folders, images |

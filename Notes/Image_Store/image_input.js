@@ -122,6 +122,19 @@ export async function imagesFromFiles(fileList) {
   return refs;
 }
 
+// The same without asking (scripts / Claude: TeXidian_API): the smaller copy when it is clearly smaller
+export async function imagesFromFilesQuiet(fileList) {
+  const refs = [];
+  for (const file of [...(fileList || [])].filter(f => f && (/^image\//.test(f.type) || imageIsSvg(f)))) {
+    if (imageIsSvg(file)) { refs.push(putImage(imageSvgData(await file.text()))); continue; }
+    const original = await imageReadFile(file);
+    if (!original) continue;
+    const smaller = await imageShrink(original);
+    refs.push(putImage(smaller && smaller.length < original.length * 0.9 ? smaller : original));
+  }
+  return refs;
+}
+
 // The pictures in a paste / drop (clipboardData or dataTransfer): files, or copied SVG code.
 // Returns the list of image Files (maybe empty); SVG code becomes a File too.
 export function imageFilesIn(transfer) {

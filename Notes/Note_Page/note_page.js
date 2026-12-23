@@ -105,6 +105,11 @@ function pageFill(note) {
   mountBlockEditor(pageEl.querySelector('.note-page-space'), note, { editable: !isReadingMode() });
 }
 
+// The id of the note on screen ('' on the cards page)
+export function openNoteId() {
+  return pageEl && !pageEl.hidden ? pageNoteId : '';
+}
+
 export function isNotePageOpen() {
   return Boolean(pageEl && !pageEl.hidden);
 }
