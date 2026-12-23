@@ -33,8 +33,22 @@ function getBookmarkFingerprint(b) {
   });
 }
 
+// The group order as compared for the unsaved count (fix: reordering groups showed no change)
+let baselineSectionOrder = [];
+function bookmarkOrderList(state) {
+  return (state && Array.isArray(state.sectionOrder) ? state.sectionOrder : []).filter(g => g && g !== 'ALL');
+}
+// Only groups in both (a new group from a new bookmark is not a "reorder")
+function bookmarkOrderChanged() {
+  const now = bookmarkOrderList(BookmarkState);
+  const a = now.filter(g => baselineSectionOrder.includes(g));
+  const b = baselineSectionOrder.filter(g => now.includes(g));
+  return JSON.stringify(a) !== JSON.stringify(b);
+}
+
 export function CaptureBookmarkBaseline(state = BookmarkState) {
   baselineBookmarksMap.clear();
+  baselineSectionOrder = bookmarkOrderList(state);
   if (state && Array.isArray(state.bookmarks)) {
     state.bookmarks.forEach(b => {
       if (!b || !b.id) return;
@@ -86,7 +100,8 @@ export function CalculateBookmarkChanges() {
     }
   }
 
-  const totalCount = addedCount + editedCount + deletedCount;
+  const orderChanged = bookmarkOrderChanged() ? 1 : 0; // groups reordered: one change
+  const totalCount = addedCount + editedCount + deletedCount + orderChanged;
   const isDirty = totalCount > 0;
 
   return {
