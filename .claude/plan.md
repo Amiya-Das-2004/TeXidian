@@ -4,6 +4,54 @@ One step at a time. Each step ends with a working app. Order can change with the
 
 Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 
+## ⏳ Still to do — everything open, small items first (updated 2026-12-23)
+
+### 1. Waiting on the owner
+- [ ] Try Google Drive on the live site with the own TeXidian folder (Choose a folder in your Drive); delete the duplicate folder made earlier
+- [ ] Paste `TeXidian_API/texidian-notes-skill.md` into the texidian-notes plugin on claude.ai
+- [ ] Optional: add `…/auth/drive.readonly` under Data access in Google Cloud (for Full folder search)
+- [ ] Decide: pasting an SVG → "Plain picture" or "Editable SVG" (an SVG block with editable code, like TikZ)
+- [ ] Decide: grid cells keep their own small captions "(a) caption …" or drop them
+
+### 2. Small fixes and checks
+- [ ] Check on real phones / tablets: dragging (bookmark groups and cards, note cards, folder tiles), the bottom toolbar above the keyboard
+- [ ] "Restore your unsaved work?" box after a crash (uses the browser safety copy)
+- [ ] Library and Customization changes counted on the Save button (with those steps)
+- [ ] Note cards: descriptions show maths as plain text — draw maths there too
+- [ ] Note cards: new / rename / delete note, search, folders, tags — finish what is left
+- [ ] Export / import of the 4 files (Notes, Bookmarks, Library, Customization)
+
+### 3. Toolbar and settings (floating toolbar buttons still dimmed)
+- [ ] Numbering settings in the toolbar (heading / figure / equation / table / callout styles in one place; the numbers and tags already work)
+- [ ] Macros (equation / TikZ macros per notes file)
+- [ ] Font and text size
+- [ ] Customization window (gear): code highlighter colours, callout styles, fonts, toolbar, changeable shortcut keys
+- [ ] Callout styles page (old 04_Callout_Styles_Page.js: colours, symbols, numbered, own types)
+- [ ] Library button (with the BibTeX library)
+- [ ] Later maybe: Temml for more maths font styles (behind Math/math_engine.js)
+
+### 4. Note tools
+- [ ] Outline in the side panel (from the headings); cover picture
+- [ ] Select several blocks; copy / paste blocks between notes
+- [ ] Export a note as HTML / PDF (also from the note card menu, now dimmed)
+
+### 5. Blocks still to build
+- [ ] Columns (blocks side by side; old notes' docked blocks; side by side inside callouts stays a Columns job)
+- [ ] TikZ (drawing engine)
+- [ ] 3D views (three.js)
+- [ ] (TeXidianAPI + the skill get these block types when they are built)
+
+### 6. Research and connections
+- [ ] BibTeX library and `\cite{}` (Library.json; the document folder is where PDFs are looked for)
+- [ ] References list at the end of a note
+- [ ] Paper PDFs (find in the document folder, computer first then Drive; open beside the note)
+- [ ] Graph view of the [[links]] (check what is left of the shared-tags → links change)
+- [ ] TeXidianAPI: library / references / PDF calls (as in the old API v5)
+- [ ] Later maybe: a local MCP server for Claude (option B; the in-page API is option A, done)
+
+### 7. Extras
+- [ ] Share
+
 ## Phase 0 — Setup
 - [x] Project memory (`.claude/`) and visitor `README.md`
 
