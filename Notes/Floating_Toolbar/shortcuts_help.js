@@ -84,7 +84,7 @@ export function openShortcutsHelp() {
       <p class="tx-note" style="margin-top:0">How to write a table block's code (LaTeX or Markdown). Copy an example into a table block; right-click in the code for Format code and table helpers.</p>
       ${tableGuideHtml(code => renderTableHtml(code))}</div>
       <div class="help-pane" data-help-pane="tikz" hidden>
-      <p class="tx-note" style="margin-top:0">Examples for a TikZ block (+ Add block → TikZ). Drawn by real TeX (TeX Live 2025): every TikZ library, pgfplots, tikz-cd, tikz-3dplot, circuitikz, chemfig, graph drawing … Put \\usepackage / \\usetikzlibrary lines above the picture, or paste a whole Overleaf document. Copy an example into a TikZ block; right-click in the code for Format code.</p>
+      <p class="tx-note" style="margin-top:0">Examples for a TikZ block (+ Add block → TikZ). Drawn by real TeX (TeX Live 2025): every TikZ library, pgfplots, tikz-cd, tikz-3dplot, circuitikz, chemfig, graph drawing … Put \\usepackage / \\usetikzlibrary lines above the picture, or paste a whole Overleaf document. Copy puts an example's code on the clipboard; paste it into a TikZ block (right-click in the code for Format code).</p>
       ${tikzGuideHtml()}</div>
       <div class="help-pane" data-help-pane="three" hidden>
       <p class="tx-note" style="margin-top:0">Examples for a 3D view block (+ Add block → 3D view), made with three.js. Quick code gets a ready scene: THREE, scene, camera, controls, lights, ui, onFrame. Code that starts with “&lt;” is a whole web page (import * as THREE from 'three'). The code runs in a closed box: it can't reach your notes. Copy puts an example's code on the clipboard; paste it into a 3D block.</p>

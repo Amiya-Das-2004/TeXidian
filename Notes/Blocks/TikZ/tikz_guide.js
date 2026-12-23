@@ -1,5 +1,5 @@
 // tikz_guide.js — TikZ examples for the "?" box's TikZ tab (owner, 2026-12-24): each one says what it shows,
-// its code with a Copy button, and its picture — a ready-made file, Guide_Pictures/<tikzKey(code)>.svg, so
+// a Copy button (copies its code; the code itself isn't shown — owner, 2026-12-24), and its picture — a ready-made file, Guide_Pictures/<tikzKey(code)>.svg, so
 // the Help box never runs the engine (owner). After changing an example, make its picture again:
 // tools/make_tikz_guide_pictures.js. A missing picture (or the one-file build, which has no files) shows
 // a short note instead.
@@ -58,5 +58,5 @@ export function tikzGuideHtml() {
   return `<div class="tg-box">${TIKZ_GUIDE.map(([name, what, code], i) => `<div class="tg-item">
       <div class="tg-head"><b>${tkgEscape(name)}</b><button type="button" data-tikz-copy="${i}">Copy</button></div>
       <div class="tg-what">${tkgEscape(what)}</div>
-      <div class="tg-pair"><pre class="tg-code">${tkgEscape(code)}</pre><div class="tg-out tkg-out">${tkgPicture(code)}</div></div></div>`).join('')}</div>`;
+      <div class="tkg-out">${tkgPicture(code)}</div></div>`).join('')}</div>`;
 }
