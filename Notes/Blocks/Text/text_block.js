@@ -27,7 +27,7 @@ import { showToast } from '../../../src/Common/toast.js';
 import { splitPastedText } from '../../Writing_Engine/paste_split.js';
 import { imageFilesIn } from '../../Image_Store/image_input.js';
 import { maybeShowWikiAutocomplete, handleWikiAutocompleteKeydown } from '../../../Interconnected_Notes/link_autocomplete.js';
-import { formatLine, formatCodeLine, lineShape, inlineSpanAt, numberLabel } from '../../Writing_Engine/inline_format.js';
+import { formatLine, formatCodeLine, lineShape, inlineSpanAt, numberLabel, inlineTokens } from '../../Writing_Engine/inline_format.js';
 import { formatForKey, toggleFormat, toggleLineFormat, FORMAT_TOOLS } from '../../Writing_Engine/format_keys.js';
 
 export const TEXT_CSS = `
@@ -122,6 +122,23 @@ function textLiteralAt(raw, pos) {
     return true;
   }
   return false;
+}
+
+// Widen a selection so formatted pieces whose whole visible part is selected come with their marks:
+// "**tag**" not "**tag", "`tags`" not "`tags", "$\omega$" not "$\omega" (owner: copy the exact code)
+function textWholePieces(raw, start, end) {
+  let a = start;
+  let b = end;
+  const lineAt = p => raw.lastIndexOf('\n', p - 1) + 1;
+  for (const [pos, side] of [[start, 'start'], [end, 'end']]) {
+    const ls = lineAt(pos);
+    const le = raw.indexOf('\n', ls) < 0 ? raw.length : raw.indexOf('\n', ls);
+    inlineTokens(raw.slice(ls, le)).forEach((t) => {
+      if (side === 'start' && pos - ls <= t.innerStart && pos - ls >= t.start && (end - ls >= t.innerEnd || end > le)) a = Math.min(a, ls + t.start);
+      if (side === 'end' && pos - ls >= t.innerEnd && pos - ls <= t.end && (start - ls <= t.innerStart || start < ls)) b = Math.max(b, ls + t.end);
+    });
+  }
+  return { start: a, end: b };
 }
 
 // The line number for a raw position
@@ -240,10 +257,11 @@ export function renderTextBlock(block, ctx) {
     }
   });
   const textClip = (e, cut) => {
-    const sel = getSelectionOffsets(el);
-    if (!sel || sel.start === sel.end || !e.clipboardData) return;
+    const found = getSelectionOffsets(el);
+    if (!found || found.start === found.end || !e.clipboardData) return;
     e.preventDefault();
     const raw = String(block.content || '');
+    const sel = textWholePieces(raw, found.start, found.end); // a fully selected **bold** / `code` / $x$ … takes its marks
     e.clipboardData.setData('text/plain', raw.slice(sel.start, sel.end));
     if (cut) apply(raw.slice(0, sel.start) + raw.slice(sel.end), sel.start);
   };

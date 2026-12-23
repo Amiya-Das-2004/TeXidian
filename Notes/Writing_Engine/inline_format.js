@@ -130,7 +130,7 @@ export function formatInline(s, base = 0, opt = null) {
       const display = m[0].startsWith('$$');
       if (asCode(i, m[0].length)) { i += m[0].length; runStart = base + i; continue; }
       flush(at);
-      out += `<span class="fmt-math${display ? ' fmt-math-display' : ''}" data-r="${at}"${src(m[0])} contenteditable="false">${renderMath(m[1], { display })}</span>`;
+      out += `<span class="fmt-math${display ? ' fmt-math-display' : ''}" data-r="${at}" data-len="${m[0].length}"${src(m[0])} contenteditable="false">${renderMath(m[1], { display })}</span>`;
       i += m[0].length; runStart = base + i; continue;
     }
     // `code` and <code>…</code> — no formatting inside
@@ -287,6 +287,30 @@ export function inlineSpanAt(line, pos) {
     }
   });
   return best;
+}
+
+// Every formatted piece of a line: [{ start, innerStart, innerEnd, end }] — a selection that covers a
+// piece's whole visible part takes its marks too when copied (owner, 2026-12-24)
+const TOKEN_PATTERNS = [
+  [/(?<!\\)\$\$([^$\n]+?)\$\$/g, 2, 2], [/(?<!\\)\$([^$\n]+?)\$/g, 1, 1], [/`([^`\n]+)`/g, 1, 1],
+  [/\*\*(.+?)\*\*/g, 2, 2], [/~~(.+?)~~/g, 2, 2], [/==(.+?)==/g, 2, 2], [/<u>(.+?)<\/u>/g, 3, 4],
+  [/(?<!\*)\*(?![\s*])([^*\n]+?)\*(?!\*)/g, 1, 1], [/\\textcolor\{[^}]*\}\{([^}\n]*)\}/g, null, 1],
+  [/\\(?:textbf|underline|textit|emph)\{([^}\n]*)\}/g, null, 1], [/\[\[([^\]\n]+)\]\]/g, 2, 2], [/\[([^\]\n]+)\]\([^)\s]+\)/g, 1, null],
+];
+export function inlineTokens(line) {
+  const out = [];
+  TOKEN_PATTERNS.forEach(([re, open, close]) => {
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(line)) !== null) {
+      const start = m.index;
+      const end = start + m[0].length;
+      const innerStart = open == null ? end - (close || 0) - m[1].length : start + open;
+      const innerEnd = innerStart + m[1].length;
+      out.push({ start, innerStart, innerEnd, end });
+    }
+  });
+  return out;
 }
 
 // How deep a list line is: each tab or 2 spaces = one level

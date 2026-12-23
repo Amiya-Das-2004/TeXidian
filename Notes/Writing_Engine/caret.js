@@ -121,23 +121,30 @@ function caretLineOf(el, node) {
   return n && n.classList && n.classList.contains('blk-line') ? n : null;
 }
 
-// Raw position inside a formatted line for the point (node, offset)
-function caretInFormatted(lineEl, node, offset) {
+// Raw position inside a formatted line for the point (node, offset). isEnd: the END of a selection —
+// a point inside or just after drawn maths counts the whole "$…$" (fix: copying lost or cut the maths)
+function caretSpanEnd(sp) {
+  return Number(sp.dataset.r) + (sp.dataset.len ? Number(sp.dataset.len) : sp.textContent.length);
+}
+function caretInFormatted(lineEl, node, offset, isEnd = false) {
+  const holder = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+  const math = holder && holder.closest('.fmt-math');
+  if (math && lineEl.contains(math)) return isEnd ? caretSpanEnd(math) : Number(math.dataset.r); // the whole drawn maths
   const span = node.nodeType === Node.TEXT_NODE && node.parentElement.closest('[data-r]');
-  if (span && lineEl.contains(span) && span.classList.contains('fmt-math')) return Number(span.dataset.r) + 1; // inside drawn maths: just after its "$"
   if (span && lineEl.contains(span)) return Number(span.dataset.r) + Math.min(offset, span.textContent.length);
   const point = document.createRange();
   try { point.setStart(node, offset); } catch (_) { return 0; }
   let last = null;
   for (const sp of lineEl.querySelectorAll('[data-r]')) {
+    if (sp.parentElement.closest('.fmt-math')) continue; // KaTeX's own pieces
     if (point.comparePoint(sp, 0) >= 0) return Number(sp.dataset.r);
     last = sp;
   }
-  return last ? Number(last.dataset.r) + last.textContent.length : 0;
+  return last ? caretSpanEnd(last) : 0;
 }
 
 // Raw position of the point (node, offset) inside el
-function caretOffsetOf(el, node, offset) {
+function caretOffsetOf(el, node, offset, isEnd = false) {
   const line = caretLineOf(el, node);
   if (line && line.dataset.live !== undefined) {
     let before = 0;
@@ -147,7 +154,7 @@ function caretOffsetOf(el, node, offset) {
   if (line && line.dataset.raw !== undefined) {
     let before = 0;
     for (const l of el.children) { if (l === line) break; before += lineRaw(l).length + 1; }
-    return before + Math.min(caretInFormatted(line, node, offset), line.dataset.raw.length);
+    return before + Math.min(caretInFormatted(line, node, offset, isEnd), line.dataset.raw.length);
   }
   return caretTextBefore(el, node, offset);
 }
@@ -160,7 +167,7 @@ export function getSelectionOffsets(el) {
   const r = sel.getRangeAt(0);
   if (!el.contains(r.startContainer) || !el.contains(r.endContainer)) return null;
   const start = caretOffsetOf(el, r.startContainer, r.startOffset);
-  const end = r.collapsed ? start : caretOffsetOf(el, r.endContainer, r.endOffset);
+  const end = r.collapsed ? start : caretOffsetOf(el, r.endContainer, r.endOffset, true);
   return { start: Math.min(start, end), end: Math.max(start, end) };
 }
 
@@ -200,13 +207,15 @@ export function setCaret(el, pos, endPos = pos) {
 function caretPointInFormatted(lineEl, n) {
   let best = null;
   for (const sp of lineEl.querySelectorAll('[data-r]')) {
+    if (sp.parentElement.closest('.fmt-math')) continue; // KaTeX's own pieces
     const r = Number(sp.dataset.r);
     if (r > n) break;
     best = sp;
   }
   if (!best || !best.firstChild) return { node: lineEl, offset: 0 };
-  if (best.firstChild.nodeType !== Node.TEXT_NODE) { // drawn maths: just before it
-    return { node: best.parentNode, offset: [...best.parentNode.childNodes].indexOf(best) };
+  if (best.firstChild.nodeType !== Node.TEXT_NODE) { // drawn maths: before it — or after it when n is at / past its end
+    const idx = [...best.parentNode.childNodes].indexOf(best);
+    return { node: best.parentNode, offset: n >= caretSpanEnd(best) ? idx + 1 : idx };
   }
   const off = Math.min(n - Number(best.dataset.r), best.firstChild.nodeValue.length);
   return { node: best.firstChild, offset: Math.max(0, off) };
