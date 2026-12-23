@@ -1,0 +1,67 @@
+# Install the TikZ engine (owner, 2026-12-24): copies mp-tikz-wasm's prebuilt release
+# (github.com/jmckalex/mp-tikz-wasm — real pdfTeX / LuaTeX / dvisvgm of TeX Live 2025 for the browser)
+# into TikZ_Engine/ on main, so the site serves it itself. Run it from GitHub: Actions → "Install the
+# TikZ engine" → Run workflow (leave the version empty for the newest). Run it again to update.
+name: Install the TikZ engine
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'mp-tikz-wasm release (e.g. v0.5.1); empty = the newest'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          TAG="$WANTED"
+          if [ -z "$TAG" ]; then
+            TAG=$(gh api repos/jmckalex/mp-tikz-wasm/releases/latest --jq .tag_name)
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          mkdir -p /tmp/engine
+          gh release download "$TAG" --repo jmckalex/mp-tikz-wasm --pattern 'mp-tikz-wasm-[0-9]*.tar.gz' --dir /tmp/engine
+          tar -xzf /tmp/engine/*.tar.gz -C /tmp/engine
+          ls /tmp/engine
+
+      - name: Put it in TikZ_Engine/
+        run: |
+          set -euo pipefail
+          SRC=$(find /tmp/engine -maxdepth 1 -type d -name 'mp-tikz-wasm-*' | head -1)
+          test -f "$SRC/dist/index.js"
+          rm -rf TikZ_Engine/dist TikZ_Engine/licenses
+          cp -R "$SRC/dist" TikZ_Engine/dist
+          rm -rf TikZ_Engine/dist/ghostscript
+          find TikZ_Engine/dist -name '*.map' -delete
+          cp -R "$SRC/licenses" TikZ_Engine/licenses
+          cp "$SRC/LICENSE" TikZ_Engine/LICENSE
+          cp "$SRC/NOTICE.md" TikZ_Engine/NOTICE.md
+          cp "$SRC/README.md" TikZ_Engine/UPSTREAM_README.md
+          printf '%s\nhttps://github.com/jmckalex/mp-tikz-wasm/releases/tag/%s\n' "$TAG" "$TAG" > TikZ_Engine/VERSION.txt
+          touch .nojekyll
+          BIG=$(find TikZ_Engine -type f -size +95M)
+          if [ -n "$BIG" ]; then echo "Too big for GitHub (over 95 MB): $BIG"; exit 1; fi
+          du -sh TikZ_Engine/dist
+
+      - name: Save to main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A TikZ_Engine .nojekyll
+          if git diff --cached --quiet; then echo "Already installed: $TAG"; exit 0; fi
+          git commit -m "Install the TikZ engine (mp-tikz-wasm $TAG)"
+          git push

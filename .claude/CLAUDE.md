@@ -36,7 +36,7 @@ text / heading / equation, formatting + KaTeX maths engines, block look, undo/re
 editor with docked pop-out, paste splitting). Details: progress.md (newest first).
 **Google Drive:** built (Gdrive/), site keys in DRIVE_SITE_KEYS; document / access folders + Full folder search built (2026-12-23). window.TeXidianAPI v6 built (TeXidian_API/). Open: the owner's API key gave "developer key is invalid" in Google's picker (Cloud settings).
 **Open items:** the "Still to do" list at the top of plan.md (owner's list, small items first).
-**Next:** TikZ, then 3D (plan.md step 10; Columns done 2026-12-24); the Callout styles page later. Table and callout blocks are done. Ask the owner before starting.
+**Next:** owner installs the TikZ engine (Actions → Install the TikZ engine), then check real drawings; then 3D (plan.md step 10; Columns + TikZ block done 2026-12-24); the Callout styles page later. Table and callout blocks are done. Ask the owner before starting.
 
 **Owner's working rules (short):** see `rules.md`. Go slowly, explain in plain words, wait for OK.
 Keep chat replies short; details go in this folder. **Commit after each step and push to `main`

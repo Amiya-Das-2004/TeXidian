@@ -222,3 +222,10 @@ TeXidian/
 | `Notes/Side_Panel/note_logo.js` | the note's logo (note.logo: title letter / image / SVG; square / circle) + its edit box |
 | `Notes/Blocks/Columns/columns_block.js` | the Columns block: editing card (width bar, Choose blocks, Widths, Equal); reading: side by side when there is room |
 | `Notes/Blocks/Columns/columns_members.js` | which blocks are columns; columnsTidy (before each drawing); blockUnits (↑ ↓ moves groups) |
+| `Notes/Blocks/TikZ/tikz_block.js` | the TikZ block: saved picture, code editor, Draw, size, caption, strip (Fig No., Tag, templates) |
+| `Notes/Blocks/TikZ/tikz_engine.js` | loads mp-tikz-wasm from TikZ_Engine/dist only when needed; tikzDocument (wraps code), tikzKey, tikzDraw (one at a time) |
+| `Notes/Blocks/TikZ/tikz_templates.js` | your TikZ templates (Customization.json "tikzTemplates") |
+| `Notes/Blocks/TikZ/tikz_guide.js` | the "?" box's TikZ tab: 13 examples drawn by the engine, with Copy |
+| `TikZ_Engine/README.md` | how to install / update the engine, licences (the engine files arrive in TikZ_Engine/dist via the action) |
+| `.github/workflows/install-tikz-engine.yml` | GitHub action: copies mp-tikz-wasm's release into TikZ_Engine/ on main |
+| `.nojekyll` | GitHub Pages serves every file as it is (the engine's files) |

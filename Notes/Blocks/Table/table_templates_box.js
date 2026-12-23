@@ -4,6 +4,7 @@
 //   each template with a small preview; "Insert" (adds it at the end) / "Replace"; ✕ deletes your own.
 // openSaveTableTemplate(code): name + group (any name; your groups suggested) + the code → saved in Customization.json.
 // (No built-in templates any more: the Guide shows how to write tables.)
+// The TikZ block uses the same boxes with its own list (store: { title, noun, list(), save(t), del(id) }).
 
 import { GetAllTableTemplates, SaveCustomTableTemplate, DeleteCustomTableTemplate } from './table_templates.js';
 import { openDialog } from '../../../src/Common/dialog.js';
@@ -59,13 +60,15 @@ function tplStyle() {
 }
 
 // The template browser. preview(code) → HTML of the drawn table (from table_block.js)
-export function openTableTemplates({ onInsert, preview, onCancel = () => {} }) {
+const TABLE_STORE = { title: 'Table templates', noun: 'table', list: GetAllTableTemplates, save: SaveCustomTableTemplate, del: DeleteCustomTableTemplate };
+
+export function openTableTemplates({ onInsert, preview, onCancel = () => {}, store = TABLE_STORE }) {
   tplStyle();
   let activeCategory = 'ALL';
   let templateCols = window.innerWidth < 640 ? 1 : 2;
   let close = null;
   openDialog({
-    title: 'Table templates',
+    title: store.title,
     body: `<div class="tpl-box">
       <div class="tpl-top"><input type="text" class="tpl-search" placeholder="Search templates…" spellcheck="false">
         <span class="tpl-cols" title="Columns"><button type="button" data-cols="-1">−</button><b>2</b><button type="button" data-cols="1">+</button></span></div>
@@ -76,7 +79,7 @@ export function openTableTemplates({ onInsert, preview, onCancel = () => {} }) {
       close = closeBox;
       const search = box.querySelector('.tpl-search');
       const render = () => {
-        const allTemplates = GetAllTableTemplates();
+        const allTemplates = store.list();
         const query = search.value.toLowerCase().trim();
         const counts = { ALL: allTemplates.length };
         allTemplates.forEach((t) => { const cat = t.category || 'No group'; counts[cat] = (counts[cat] || 0) + 1; });
@@ -96,10 +99,10 @@ export function openTableTemplates({ onInsert, preview, onCancel = () => {} }) {
         grid.innerHTML = filtered.length ? filtered.map(t => `<div class="tpl-tile" data-id="${tplEscape(t.id)}">
             <div class="tpl-name"><b title="${tplEscape(t.name)}">${tplEscape(t.name)}</b><i>${tplEscape(t.category || 'No group')}</i></div>
             ${t.description ? `<span class="tpl-desc">${tplEscape(t.description)}</span>` : ''}
-            <div class="tpl-preview">${preview(t.code)}</div>
+            <div class="tpl-preview">${preview(t.code, t)}</div>
             <div class="tpl-btns"><button type="button" class="is-primary" data-tpl="insert">Insert</button><button type="button" data-tpl="replace">Replace</button>
               ${!t.isBuiltin ? '<button type="button" class="tpl-del" data-tpl="delete" title="Delete this template">✕</button>' : ''}</div></div>`).join('')
-          : `<div class="tpl-none">${allTemplates.length ? 'No matching templates found' : 'No templates yet — write a table, then use “Save as template”'}</div>`;
+          : `<div class="tpl-none">${allTemplates.length ? 'No matching templates found' : `No templates yet — write a ${store.noun}, then use “Save as template”`}</div>`;
       };
       box.addEventListener('click', (e) => {
         const cat = e.target.closest('[data-cat]');
@@ -108,14 +111,14 @@ export function openTableTemplates({ onInsert, preview, onCancel = () => {} }) {
         if (cols) { templateCols = Math.max(1, Math.min(3, templateCols + Number(cols.dataset.cols))); render(); return; }
         const act = e.target.closest('[data-tpl]');
         if (!act) return;
-        const tpl = GetAllTableTemplates().find(t => t.id === act.closest('.tpl-tile').dataset.id);
+        const tpl = store.list().find(t => t.id === act.closest('.tpl-tile').dataset.id);
         if (!tpl) return;
         if (act.dataset.tpl === 'delete') {
-          if (confirm(`Delete template "${tpl.name}"?`)) { DeleteCustomTableTemplate(tpl.id); render(); }
+          if (confirm(`Delete template "${tpl.name}"?`)) { store.del(tpl.id); render(); }
           return;
         }
         close();
-        onInsert(tpl.code, act.dataset.tpl);
+        onInsert(tpl.code, act.dataset.tpl, tpl);
       });
       search.addEventListener('input', render);
       render();
@@ -126,15 +129,16 @@ export function openTableTemplates({ onInsert, preview, onCancel = () => {} }) {
 
 // Save the current table code as your own template (Customization.json). Group: any name you type (the
 // groups you already use are suggested), or none — no ready-made groups (owner, 2026-12-22).
-export function openSaveTableTemplate(code) {
+// extra: more fields kept with the template (the TikZ block keeps its drawn picture: svg)
+export function openSaveTableTemplate(code, store = TABLE_STORE, extra = {}) {
   tplStyle();
-  if (!code || !code.trim()) { showToast('Write a table first, then save it as a template'); return; }
+  if (!code || !code.trim()) { showToast(`Write a ${store.noun} first, then save it as a template`); return; }
   let box = null;
   openDialog({
-    title: 'Save table template',
+    title: `Save ${store.noun} template`,
     body: `<label class="tpl-field">Template name<input type="text" class="tpl-in-name" spellcheck="false"></label>
       <label class="tpl-field">Group (any name; optional)<input type="text" class="tpl-in-cat" list="tpl-cat-list" placeholder="e.g. Physics" spellcheck="false">
-        <datalist id="tpl-cat-list">${[...new Set(GetAllTableTemplates().map(t => (t.category || '').trim()).filter(c => c && c !== 'Custom'))]
+        <datalist id="tpl-cat-list">${[...new Set(store.list().map(t => (t.category || '').trim()).filter(c => c && c !== 'Custom'))]
           .map(c => `<option value="${tplEscape(c)}"></option>`).join('')}</datalist></label>
       <div class="tpl-field">Code<pre>${tplEscape(code)}</pre></div>`,
     buttons: [
@@ -142,9 +146,9 @@ export function openSaveTableTemplate(code) {
       {
         label: 'Save template', primary: true,
         onClick: () => {
-          const name = box.querySelector('.tpl-in-name').value.trim() || `My table ${new Date().toLocaleDateString()}`;
+          const name = box.querySelector('.tpl-in-name').value.trim() || `My ${store.noun} ${new Date().toLocaleDateString()}`;
           const category = box.querySelector('.tpl-in-cat').value.trim(); // any name; empty = no group (owner)
-          SaveCustomTableTemplate({ name, category, code });
+          store.save({ name, category, code, ...extra });
           showToast(`Template "${name}" saved`);
         },
       },

@@ -144,3 +144,4 @@ A separate browser window always shows its address bar, so "Pop out" is a docked
 - 2026-12-24 — Live preview changed (owner): from "the cursor's whole line raw" to "only the piece the cursor touches shows its code"; a selection stays drawn and the clipboard gets the raw text.
 - 2026-12-24 — Selections: drawn while being made; when finished they show the code of every piece they touch (so a plain copy is exact). Chosen by the owner over "always drawn + special copy".
 - 2026-12-24 — Columns: one row; members stay normal blocks (tagged while editing, never side by side while editing); side by side only when reading and each column gets ≥ 220 px.
+- 2026-12-24 — TikZ engine: mp-tikz-wasm (real TeX Live 2025, closest to Overleaf) instead of the old TikZJax; hosted on our own site (copied by a GitHub action), not a CDN. Pictures saved in the note (owner). Shown on white paper in dark mode too.

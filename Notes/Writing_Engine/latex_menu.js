@@ -8,7 +8,9 @@
 // Table code (owner, 2026-12-22) has only: Format code · Empty Markdown table · Empty LaTeX table · Select all ·
 //   Cut · Copy · Paste (a long press opens it on a phone).
 // Changes go in through the browser's own typing (Ctrl+Z undoes them) and count as typing in the block.
-// attachLatexMenu(textarea, { kind: 'equation' | 'table' })
+// TikZ code (owner, 2026-12-24): Format code (only re-indents: { } and \begin / \end, nothing else moves —
+//   TikZ's & and \\ mean other things) · Empty tikzpicture · Select all · Cut · Copy · Paste.
+// attachLatexMenu(textarea, { kind: 'equation' | 'table' | 'tikz' })
 
 import { openPopupMenu } from '../../src/Common/popup_menu.js';
 import { showToast } from '../../src/Common/toast.js';
@@ -107,6 +109,25 @@ export function formatLatexCode(code) {
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+// TikZ: indent by \begin / \end and { } / [ ] depth; lines keep their words (owner, 2026-12-24)
+export function formatTikzCode(code) {
+  let depth = 0;
+  const out = [];
+  String(code || '').replace(/\r\n?/g, '\n').split('\n').forEach((raw) => {
+    const line = raw.trim();
+    if (!line) { if (out.length && out[out.length - 1] !== '') out.push(''); return; }
+    const clean = line.replace(/\\[{}\[\]%]/g, '').replace(/%.*/, '');
+    const count = (text, re) => (text.match(re) || []).length;
+    const opens = count(clean, /\\begin\{/g) + count(clean, /[{[]/g);
+    const closes = count(clean, /\\end\{/g) + count(clean, /[}\]]/g);
+    const lead = (clean.match(/^(\\end\{[^}]*\}|[}\]])+/) || [''])[0];
+    const leadCloses = count(lead, /\\end\{/g) + count(lead.replace(/\\end\{[^}]*\}/g, ''), /[}\]]/g);
+    out.push('  '.repeat(Math.max(0, depth - leadCloses)) + line);
+    depth = Math.max(0, depth + opens - closes);
+  });
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 // ---------- the menu ----------
 
 // Empty tables to start from (table code menu)
@@ -145,7 +166,16 @@ export function attachLatexMenu(ta, { kind = 'equation' } = {}) {
   let lastHold = 0; // when a long press opened the menu (the phone's own right-click may follow)
   const open = (x, y) => {
     let items;
-    if (kind === 'table') { // owner, 2026-12-22: only these
+    if (kind === 'tikz') {
+      items = [
+        { key: 'tformat', glyph: '⇥', label: 'Format code', hint: 'indent' },
+        { key: 'tikzpic', glyph: '+', label: 'Empty tikzpicture' },
+        { key: 'all', glyph: '▢', label: 'Select all' },
+        { key: 'cut', glyph: '✂', label: 'Cut' },
+        { key: 'copy', glyph: '⧉', label: 'Copy' },
+        { key: 'paste', glyph: '⎘', label: 'Paste' },
+      ];
+    } else if (kind === 'table') { // owner, 2026-12-22: only these
       items = [
         { key: 'format', glyph: '⇥', label: 'Format code', hint: 'tidy' },
         { key: 'md', glyph: '+', label: 'Empty Markdown table' },
@@ -171,6 +201,8 @@ export function attachLatexMenu(ta, { kind = 'equation' } = {}) {
         const b = ta.selectionEnd;
         const sel = ta.value.slice(a, b);
         if (key === 'format') { latexReplace(ta, 0, ta.value.length, formatLatexCode(ta.value), 0); return; }
+        if (key === 'tformat') { latexReplace(ta, 0, ta.value.length, formatTikzCode(ta.value), 0); return; }
+        if (key === 'tikzpic') { latexInsertBlock(ta, '\\begin{tikzpicture}\n  \n\\end{tikzpicture}'); return; }
         if (key === 'md') { latexInsertBlock(ta, EMPTY_MARKDOWN_TABLE); return; }
         if (key === 'tex') { latexInsertBlock(ta, EMPTY_LATEX_TABLE); return; }
         if (['all', 'cut', 'copy', 'paste'].includes(key)) { latexClipboard(ta, key); return; }

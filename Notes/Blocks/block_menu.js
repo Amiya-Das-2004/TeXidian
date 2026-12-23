@@ -15,7 +15,7 @@ export const BLOCK_KINDS = [
   { key: 'image', label: 'Image', iconName: 'image', make: () => ({ type: 'image', url: '', caption: '', width: 100, hasBorder: false }) },
   { key: 'callout', label: 'Callout', iconName: 'bookmark', make: () => ({ type: 'block', env: 'Theorem', title: '', content: '' }) },
   { key: 'columns', label: 'Columns', iconName: 'sidebar', make: () => ({ type: 'columns', members: [], rows: [], rowRatios: [] }) },
-  { key: 'tikz', label: 'TikZ', iconName: 'edit' },
+  { key: 'tikz', label: 'TikZ', iconName: 'edit', make: () => ({ type: 'tikz', code: '', caption: '', allowNumbering: true }) },
   { key: 'three', label: '3D view', iconName: 'layers' },
 ];
 
