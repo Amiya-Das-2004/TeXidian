@@ -22,7 +22,7 @@
 // Paste puts in plain text; a copied picture becomes a picture block (quality box first); pasted Markdown / LaTeX with headings or equations is split into blocks
 // (Writing_Engine/paste_split.js). A task's checkbox ("- [ ] ") can be clicked to tick it.
 
-import { readLines, getSelectionOffsets, setCaret, caretOnEdgeRow } from '../../Writing_Engine/caret.js';
+import { readLines, getSelectionOffsets, setCaret, caretOnEdgeRow, selectionBackward } from '../../Writing_Engine/caret.js';
 import { showToast } from '../../../src/Common/toast.js';
 import { splitPastedText } from '../../Writing_Engine/paste_split.js';
 import { imageFilesIn } from '../../Image_Store/image_input.js';
@@ -41,14 +41,14 @@ export const TEXT_CSS = `
 
 // ---------- drawing ----------
 
-// One line. live = the line being typed on: null (formatted, like every other line) or
-// { rawAt } (drawn, the piece the cursor touches shown as code; owner, 2026-12-24).
+// One line. live = null (formatted, like every other line) or { from, to } (drawn; the pieces touching
+// from…to — the cursor, or a finished selection — shown as their code; owner, 2026-12-24).
 // A line inside ``` fences, or a live line whose cursor is on a list mark / "# " / "---", is shown raw.
 function textLineEl(line, live = null, code = false) {
   const div = document.createElement('div');
   div.className = 'blk-line';
   let f = null;
-  if (live && !code) f = formatLine(line, { live: true, rawAt: live.rawAt });
+  if (live && !code) f = formatLine(line, { live: true, rawFrom: live.from, rawTo: live.to });
   if (live && (code || (f && f.fullRaw))) { // raw
     if (line) div.textContent = line; else div.appendChild(document.createElement('br'));
     return div;
@@ -61,14 +61,30 @@ function textLineEl(line, live = null, code = false) {
   return div;
 }
 
-// What the live line looks like for the cursor at raw position `pos` (to see if it must be redrawn)
-function textLiveKey(raw, pos) {
+// Which lines are live and what shows as code, for a cursor (start === end) or a finished selection:
+// { lines: Map(line index → { from, to }), key } — key changes only when the screen must change
+function textLiveState(raw, start, end = start) {
   const lines = String(raw).split('\n');
-  const i = textLineAt(raw, pos);
-  const start = raw.lastIndexOf('\n', pos - 1) + 1;
-  if (textCodeLines(lines)[i]) return { line: i, rawAt: pos - start, key: `${i}:code` };
-  const f = formatLine(lines[i], { live: true, rawAt: pos - start });
-  return { line: i, rawAt: pos - start, key: `${i}:${f.fullRaw ? 'raw' : (f.rawTok ? f.rawTok.join('-') : 'none')}` };
+  const code = textCodeLines(lines);
+  const first = textLineAt(raw, start);
+  const last = textLineAt(raw, end);
+  const map = new Map();
+  const keys = [];
+  let ls = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (i >= first && i <= last) {
+      const from = Math.max(0, start - ls);
+      const to = Math.min(lines[i].length, end - ls);
+      map.set(i, { from, to });
+      if (code[i]) keys.push(`${i}:code`);
+      else {
+        const f = formatLine(lines[i], { live: true, rawFrom: from, rawTo: to });
+        keys.push(`${i}:${f.fullRaw ? 'raw' : (f.rawToks ? f.rawToks.map(t => t.join('-')).join(',') : 'none')}`);
+      }
+    }
+    ls += lines[i].length + 1;
+  }
+  return { lines: map, key: keys.join('|') };
 }
 
 // Which lines are inside ``` fences (the fence lines too)
@@ -83,12 +99,20 @@ function textCodeLines(lines) {
   return inCode;
 }
 
-// live: null, or { line, rawAt } — that line is the live one
+// live: null, or a textLiveState
 function textDrawLines(el, raw, live = null) {
   el.innerHTML = '';
   const lines = String(raw).split('\n');
   const code = textCodeLines(lines);
-  lines.forEach((line, i) => el.appendChild(textLineEl(line, live && live.line === i ? live : null, code[i])));
+  lines.forEach((line, i) => el.appendChild(textLineEl(line, live ? live.lines.get(i) || null : null, code[i])));
+}
+
+// Redraw only the lines whose state changed from `was` to `now`
+function textRedrawLines(el, raw, was, now) {
+  const lines = String(raw).split('\n');
+  const code = textCodeLines(lines);
+  const touched = new Set([...(was ? was.lines.keys() : []), ...(now ? now.lines.keys() : [])]);
+  touched.forEach((i) => { if (el.children[i] && i < lines.length) el.replaceChild(textLineEl(lines[i], now ? now.lines.get(i) || null : null, code[i]), el.children[i]); });
 }
 
 // Is the block still made only of our .blk-line rows (raw rows: text, or one <br>)?
@@ -152,7 +176,7 @@ export function renderTextBlock(block, ctx) {
   const el = document.createElement('div');
   el.className = 'blk-text';
   const editable = Boolean(ctx && ctx.editable);
-  let live = null; // { line, rawAt, key }: the line being typed on (null: every line drawn)
+  let live = null; // textLiveState: the cursor's line / a finished selection's lines (null: all drawn)
   textDrawLines(el, block.content || '', live);
 
   // a task's checkbox: tick / untick (also in reading mode)
@@ -183,29 +207,29 @@ export function renderTextBlock(block, ctx) {
   el.contentEditable = 'true';
   el.spellcheck = true;
 
-  // The cursor's line is the live line (drawn; only the piece the cursor touches shows its code). A
-  // selection keeps everything drawn (owner): no line turns raw while text is selected.
+  // The cursor's line is live (drawn; only the piece the cursor touches shows its code). A selection stays
+  // drawn while it is being made; once the mouse / finger is let go (or Shift released), every piece it
+  // touches shows its code, and a fully selected piece is selected with its marks — so a plain Copy takes
+  // the exact code (owner, 2026-12-24).
   const sync = (force = false) => {
     if (document.activeElement !== el) {
       if (live) { live = null; textDrawLines(el, block.content || '', null); }
       return;
     }
-    if (textPointerDown && !force) return; // wait until the mouse is let go (a drag-select must not jump)
-    const sel = getSelectionOffsets(el);
-    if (!sel) return;
+    const sel0 = getSelectionOffsets(el);
+    if (!sel0) return;
+    if ((textPointerDown || textShiftSelecting) && sel0.start !== sel0.end && !force) return; // still choosing
+    if (textPointerDown && !force) return; // (a click: wait until the mouse is let go)
     const raw = String(block.content || '');
-    const want = sel.start === sel.end ? textLiveKey(raw, sel.start) : null;
-    if ((want ? want.key : '') === (live ? live.key : '') && el.children.length === raw.split('\n').length) return;
-    const lines = raw.split('\n');
-    if (el.children.length !== lines.length) {
-      textDrawLines(el, raw, want);
-    } else {
-      const code = textCodeLines(lines);
-      const redo = new Set([live && live.line, want && want.line].filter(i => i != null));
-      redo.forEach((i) => { if (el.children[i]) el.replaceChild(textLineEl(lines[i], want && want.line === i ? want : null, code[i]), el.children[i]); });
-    }
+    const sel = sel0.start === sel0.end ? sel0 : textWholePieces(raw, sel0.start, sel0.end);
+    const want = textLiveState(raw, sel.start, sel.end);
+    const same = (want.key === (live ? live.key : '')) && el.children.length === raw.split('\n').length;
+    if (same && sel.start === sel0.start && sel.end === sel0.end) return;
+    const backward = selectionBackward();
+    if (el.children.length !== raw.split('\n').length) textDrawLines(el, raw, want);
+    else if (!same) textRedrawLines(el, raw, live, want);
     live = want;
-    setCaret(el, sel.start, sel.end);
+    setCaret(el, sel.start, sel.end, backward);
   };
   el._textSync = sync;
   el.addEventListener('focus', () => setTimeout(sync, 0));
@@ -214,7 +238,7 @@ export function renderTextBlock(block, ctx) {
   // Change the raw text and put the selection at (start, end)
   const apply = (raw, start, end = start) => {
     block.content = raw;
-    live = start === end ? textLiveKey(raw, start) : null;
+    live = textLiveState(raw, start, end);
     textDrawLines(el, raw, live);
     setCaret(el, start, end);
     ctx.changed(block);
@@ -269,6 +293,7 @@ export function renderTextBlock(block, ctx) {
   el.addEventListener('cut', e => textClip(e, true));
   el.addEventListener('keydown', (e) => {
     if (e.isComposing) return;
+    if (e.shiftKey && /^(Arrow|Home|End|Page)/.test(e.key)) { textShiftSelecting = true; return; } // choosing: shown when Shift is let go
     if (handleWikiAutocompleteKeydown(e, el)) return; // the [[ link suggestions are open: arrows / Enter / Esc are theirs
     sync(true); // a key right after a click: make the cursor's line raw first, so nothing typed is lost
     const sel = getSelectionOffsets(el);
@@ -383,16 +408,16 @@ export function renderTextBlock(block, ctx) {
     const at = sel ? sel.start : block.content.length;
     if (!textIsTidy(el) || el.children.length !== block.content.split('\n').length) {
       // the browser left odd pieces (after a cut, a drop…): redraw tidy
-      live = textLiveKey(block.content, at);
+      live = textLiveState(block.content, at);
       textDrawLines(el, block.content, live);
       setCaret(el, at);
     } else if (!e.isComposing && sel && sel.start === sel.end) {
       // the live line again for what was typed (e.g. a space after "$\omega$" → ω drawn)
-      const want = textLiveKey(block.content, at);
+      const want = textLiveState(block.content, at);
       const lines = block.content.split('\n');
       const code = textCodeLines(lines);
-      if (live && live.line !== want.line && el.children[live.line]) el.replaceChild(textLineEl(lines[live.line], null, code[live.line]), el.children[live.line]);
-      el.replaceChild(textLineEl(lines[want.line], want, code[want.line]), el.children[want.line]);
+      textRedrawLines(el, block.content, live, null);
+      [...want.lines.keys()].forEach((i) => { if (el.children[i]) el.replaceChild(textLineEl(lines[i], want.lines.get(i), code[i]), el.children[i]); });
       live = want;
       setCaret(el, at);
     }
@@ -438,6 +463,13 @@ export function renderTextBlock(block, ctx) {
 // ---------- once for the whole page ----------
 
 let textPointerDown = false;
+let textShiftSelecting = false; // Shift + arrows: the selection is still being chosen
+document.addEventListener('keyup', (e) => {
+  if (e.key !== 'Shift' || !textShiftSelecting) return;
+  textShiftSelecting = false;
+  const el = document.activeElement;
+  if (el && el._textSync) setTimeout(el._textSync, 0);
+}, true);
 document.addEventListener('pointerdown', () => { textPointerDown = true; }, true);
 document.addEventListener('pointerup', () => {
   textPointerDown = false;

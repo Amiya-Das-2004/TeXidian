@@ -104,13 +104,17 @@ export function formatInline(s, base = 0, opt = null) {
   const live = Boolean(opt && opt.live);
   const src = text => (live ? ` data-src="${fmtAttr(text)}"` : '');
   // the cursor touches s[i, i+len): show that code as typed
+  // (opt.rawFrom / rawTo: a finished selection — every piece it touches shows its code; owner, 2026-12-24)
+  const from = opt ? (opt.rawFrom != null ? opt.rawFrom : opt.rawAt) : null;
+  const to = opt ? (opt.rawTo != null ? opt.rawTo : opt.rawAt) : null;
   const asCode = (i, len) => {
-    if (!opt || opt.rawAt == null) return false;
+    if (from == null) return false;
     const a = base + i;
-    if (opt.rawAt < a || opt.rawAt > a + len) return false;
+    if (to < a || from > a + len) return false;
     flush(a);
     out += `<span data-r="${a}" class="fmt-rawtok">${fmtEscape(s.slice(i, i + len))}</span>`;
     opt.rawTok = [a, a + len];
+    opt.rawToks = (opt.rawToks || []).concat([[a, a + len]]);
     return true;
   };
   let i = 0;
@@ -331,7 +335,8 @@ export function formatCodeLine(line) {
 // that line is shown fully raw, as before).
 export function formatLine(line, opt = null) {
   const live = Boolean(opt && opt.live);
-  const at = opt && opt.rawAt != null ? opt.rawAt : null;
+  const at = opt ? (opt.rawFrom != null ? opt.rawFrom : (opt.rawAt != null ? opt.rawAt : null)) : null;
+  const atTo = opt ? (opt.rawTo != null ? opt.rawTo : at) : null;
   const shape = lineShape(line);
   if (shape.kind) {
     const start = shape.indent.length + shape.marker.length;
@@ -349,9 +354,9 @@ export function formatLine(line, opt = null) {
       const box = shape.boxAt; // where " " / "x" sits in the raw line
       marker = `<span class="fmt-marker"${pre} contenteditable="false"><input type="checkbox" class="fmt-task" data-box="${box}"${shape.done ? ' checked' : ''} tabindex="-1" aria-label="Done"></span>`;
     }
-    const o = live ? { live: true, rawAt: at } : null;
+    const o = live ? { live: true, rawFrom: at, rawTo: atTo } : null;
     const body = formatInline(shape.rest, start, o);
-    return { html: marker + (shape.done ? `<span class="fmt-done">${body}</span>` : body), classes: ['fmt-li'], level, rawTok: o && o.rawTok };
+    return { html: marker + (shape.done ? `<span class="fmt-done">${body}</span>` : body), classes: ['fmt-li'], level, rawTok: o && o.rawTok, rawToks: o && o.rawToks };
   }
   const h = /^(#{1,6}) (.*)$/.exec(line);
   if (h) {
@@ -359,6 +364,6 @@ export function formatLine(line, opt = null) {
     const pre = live ? `<span class="fmt-pre" data-src="${fmtAttr(h[1] + ' ')}" contenteditable="false"></span>` : '';
     return { html: pre + formatInline(h[2], h[1].length + 1, live ? { live: true } : null), classes: ['fmt-h', `fmt-h${h[1].length}`], level: 0 };
   }
-  const o = live ? { live: true, rawAt: at } : null;
-  return { html: formatInline(line, 0, o), classes: [], level: 0, rawTok: o && o.rawTok };
+  const o = live ? { live: true, rawFrom: at, rawTo: atTo } : null;
+  return { html: formatInline(line, 0, o), classes: [], level: 0, rawTok: o && o.rawTok, rawToks: o && o.rawToks };
 }

@@ -171,8 +171,17 @@ export function getSelectionOffsets(el) {
   return { start: Math.min(start, end), end: Math.max(start, end) };
 }
 
-// Put the cursor at raw-text offset `pos` in el (lines = its .blk-line children, if any)
-export function setCaret(el, pos, endPos = pos) {
+// Is the selection made backwards (its moving end before its fixed end)?
+export function selectionBackward() {
+  const s = window.getSelection();
+  if (!s || !s.anchorNode || !s.focusNode || s.isCollapsed) return false;
+  if (s.anchorNode === s.focusNode) return s.focusOffset < s.anchorOffset;
+  return Boolean(s.anchorNode.compareDocumentPosition(s.focusNode) & Node.DOCUMENT_POSITION_PRECEDING);
+}
+
+// Put the cursor at raw-text offset `pos` in el (lines = its .blk-line children, if any).
+// backward: keep a selection's direction (Shift+← keeps growing it to the left)
+export function setCaret(el, pos, endPos = pos, backward = false) {
   if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')) { // code areas
     const n = el.value.length;
     el.setSelectionRange(Math.min(Math.max(0, pos), n), Math.min(Math.max(0, endPos), n));
@@ -195,10 +204,11 @@ export function setCaret(el, pos, endPos = pos) {
   };
   const a = place(pos);
   const b = endPos === pos ? a : place(endPos);
+  const sel = window.getSelection();
+  if (backward && endPos !== pos) { sel.setBaseAndExtent(b.node, b.offset, a.node, a.offset); return; }
   const range = document.createRange();
   range.setStart(a.node, a.offset);
   range.setEnd(b.node, b.offset);
-  const sel = window.getSelection();
   sel.removeAllRanges();
   sel.addRange(range);
 }
