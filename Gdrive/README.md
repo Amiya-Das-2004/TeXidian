@@ -33,10 +33,21 @@ Google Drive, the same way as in a folder on your computer: **Connect → Connec
    everyone on the site just signs in.
 
 **Testing on your own computer** (`http://localhost:8765`): make a **second** Client ID with that
-origin, and paste it in TeXidian (**Connect → ⚙ next to Google Drive → Use my own Client ID**). It stays
-in your browser and never goes into the code.
+origin, and paste it in TeXidian (**Connect → Connect to Google Drive** → the Google keys box; later the ⚙
+next to Google Drive). It stays in your browser and never goes into the code.
 
-The same steps are shown inside TeXidian (the ⚙), with the page's own address filled in.
+The same steps are inside TeXidian: the **?** in the corner of the Google keys box, with direct links
+and the page's own address filled in.
+
+## What people see
+
+| Where TeXidian is open | Connect → Connect to Google Drive |
+| :--- | :--- |
+| The live site (`DRIVE_SITE_KEYS` filled in) | Google's sign-in, straight away (no box) |
+| localhost / another website | the **Google keys** box (Client ID, API key, project number; **?** = the guide) |
+| A downloaded file (`file://`) | **File offline**: go to the site, or host locally (commands for the computer) |
+
+Never paste the **Client secret** anywhere: a web page must not have one.
 
 ## Files
 
@@ -48,4 +59,4 @@ The same steps are shown inside TeXidian (the ⚙), with the page's own address 
 | `drive_folder.js` | A Drive folder that works like a computer folder for the storage code |
 | `drive_picker.js` | Google's folder window ("Use another Google Drive folder") |
 | `drive_connect.js` | Connect to Google Drive: sign in, find / make the TeXidian folder, use it |
-| `drive_setup_help.js` | The setup helper and the "Use my own Client ID" boxes |
+| `drive_setup_help.js` | The Google keys box (3 inputs + ?) and the step-by-step guide with links |

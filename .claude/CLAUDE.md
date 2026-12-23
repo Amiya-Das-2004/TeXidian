@@ -48,7 +48,8 @@ right away, without asking** (owner's rule from 2026-12-20).
   `name`, `getFileHandle(name, {create})` and `async *entries()`, backed by a Map.
 - Fake save dialog: `window.showSaveFilePicker`; delete it to test the download path.
 - Check every step at phone 375 / tablet 768 / desktop 1280 px, both themes, and that the one-file
-  build still works: `(await import('/src/Standalone/build_standalone.js')).buildStandaloneHtml({})`.
+  build still works: `(await import('/src/Standalone/build_standalone.js')).buildStandaloneHtml({})`, saved to a
+  file and OPENED from file:// (the app must show; a page error means it's broken).
 - Block internet in tests: `page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort())`.
 - Commits must stay signed (`git config user.email noreply@anthropic.com`, `user.name Claude`).
 

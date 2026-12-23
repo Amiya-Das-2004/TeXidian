@@ -1,14 +1,15 @@
 // connect_help.js — the help boxes behind the Connect menu.
 // - Brave: how to switch on folder access (Brave has it off by default).
-// - Host locally: the exact commands to open this page at http://localhost:8080
-//   (needed for Google Drive), for Windows, macOS or Linux.
+// - File offline: Google Drive from a page opened as a file — go to the site, or host locally
+//   (commands for Windows, macOS or Linux with this file's folder filled in).
 // - Google Drive: Gdrive/ (drive_connect.js, drive_setup_help.js).
 // - No folder access: which browsers can do it.
 
 import { openDialog, copyRow } from '../Common/dialog.js';
+import { DRIVE_SITE_URL } from '../../Gdrive/drive_config.js';
 
-const HELP_PORT = 8080;
-const HELP_SPARE_PORT = 8081;
+const HELP_PORT = 8765; // the same port as the README and a localhost Client ID
+const HELP_SPARE_PORT = 8766;
 const HELP_BRAVE_FLAG = 'brave://flags/#file-system-access-api';
 
 // 'windows' | 'mac' | 'linux'
@@ -54,44 +55,32 @@ export function showBraveHelp() {
   });
 }
 
-// ---------- Host this page locally ----------
+// ---------- File offline (Google Drive from a page opened as a file) ----------
+// Owner's design (2026-12-23): short steps, no explanations — go to the site, or host locally (the OS and
+// this file's folder are filled in). The explanations are in the README's "Google Drive" section.
 
 export function showHostLocallyHelp() {
   const os = detectOs();
   const { dir, file } = helpPageLocation();
   const py = os === 'windows' ? 'py' : 'python3';
   const cd = os === 'windows' ? `cd /d "${dir}"` : `cd "${dir.replace(/"/g, '\\"')}"`;
-  const serve = `${cd} && ${py} -m http.server ${HELP_PORT}`;
   const url = `http://localhost:${HELP_PORT}/${encodeURI(file)}`;
-
-  const steps = {
-    windows: `
-      <p><strong>1.</strong> Open <strong>Command Prompt</strong> (press <code>Win</code> + <code>R</code>, type <code>cmd</code>, press Enter) and check Python:</p>
-      ${copyRow('py --version')}
-      <p class="tx-note">If it says "not recognized", install Python, then open a new Command Prompt:</p>
-      ${copyRow('winget install Python.Python.3.12')}
-      <p class="tx-note">(Or download it from python.org and tick "Add python.exe to PATH".)</p>
-      <p><strong>2.</strong> Start the local server (keep this window open while you work):</p>`,
-    mac: `
-      <p><strong>1.</strong> Open <strong>Terminal</strong> (<code>Cmd</code> + <code>Space</code>, type Terminal). If macOS asks to install developer tools for python3, accept.</p>
-      <p><strong>2.</strong> Start the local server (keep this window open while you work):</p>`,
-    linux: `
-      <p><strong>1.</strong> Open a <strong>terminal</strong> (often <code>Ctrl</code> + <code>Alt</code> + <code>T</code>).
-      If <code>python3</code> is missing: <code>sudo apt install python3</code>.</p>
-      <p><strong>2.</strong> Start the local server (keep this window open while you work):</p>`,
-  };
-
+  const open = { windows: 'Open <strong>Command Prompt</strong> (<code>Win</code> + <code>R</code>, type <code>cmd</code>, Enter).',
+    mac: 'Open <strong>Terminal</strong> (<code>Cmd</code> + <code>Space</code>, type Terminal).',
+    linux: 'Open a <strong>terminal</strong> (<code>Ctrl</code> + <code>Alt</code> + <code>T</code>).' }[os];
+  let n = 1;
+  const step = html => `<p><strong>${n++}.</strong> ${html}</p>`;
   openDialog({
-    title: 'Host this page locally',
+    title: 'File offline',
     body: `
-      <p>Google Drive only works when TeXidian is opened from <strong>http://localhost</strong>, not straight from a file.
-      Detected: <strong>${os === 'windows' ? 'Windows' : os === 'mac' ? 'macOS' : 'Linux'}</strong>.</p>
-      ${steps[os]}
-      ${copyRow(serve)}
-      <p><strong>3.</strong> Open this link (bookmark it for next time):</p>
-      ${copyRow(url)}
-      <p class="tx-note">"Address already in use"? Use port ${HELP_SPARE_PORT}: change ${HELP_PORT} to ${HELP_SPARE_PORT} in both lines.
-      To stop the server: press <code>Ctrl</code> + <code>C</code> in that window, or close it.</p>`,
+      <p>To connect to Google Drive:</p>
+      <p><a class="tx-btn is-primary" href="${DRIVE_SITE_URL}" target="_blank" rel="noopener">Go to ${DRIVE_SITE_URL.replace(/^https:\/\//, '').replace(/\/$/, '')}</a></p>
+      <p class="tx-note" style="margin-top:14px">or host locally (${os === 'windows' ? 'Windows' : os === 'mac' ? 'macOS' : 'Linux'}):</p>
+      ${step(open)}
+      ${os === 'windows' ? `${step('Check Python:')}${copyRow('py --version')}<p class="tx-note">Not found? Install it, then open a new Command Prompt:</p>${copyRow('winget install Python.Python.3.12')}` : ''}
+      ${step('Host this file:')}${copyRow(`${cd} && ${py} -m http.server ${HELP_PORT}`)}
+      ${step('Open:')}${copyRow(url)}
+      <p class="tx-note">Port busy? Use ${HELP_SPARE_PORT} instead of ${HELP_PORT}. Stop: <code>Ctrl</code> + <code>C</code>.</p>`,
     buttons: [{ label: 'Done', primary: true }],
   });
 }

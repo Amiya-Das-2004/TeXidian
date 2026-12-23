@@ -1,94 +1,126 @@
-// drive_setup_help.js — "Set up Google Drive": the one-time Google Cloud steps (with this page's address
-// filled in) and the "Use my own Client ID" boxes (owner, 2026-12-22; the old app's 05_Drive_UI.js setup
-// dialog, rewritten). Shown when Google Drive has no keys on this address, and from the ⚙ next to
-// "Google Drive" in the Connect menu.
-//   - The site's owner makes the keys once and puts them in Gdrive/drive_config.js (DRIVE_SITE_KEYS):
-//     then everyone on the site just signs in (each person: their own Drive).
-//   - Anyone else (own hosting, localhost testing) pastes their own keys here: kept in this browser only.
+// drive_setup_help.js — Google keys for Google Drive (owner's design, 2026-12-23).
+//   openDriveSetup(then): a small box — Client ID · API key · Project number — no description; a "?" in its
+//     top-right corner opens the guide. Shown when this address has no keys (localhost, own hosting), and
+//     from the ⚙ next to Google Drive in the Connect menu. Saved in THIS browser only (drive_config.js).
+//   openDriveGuide(): the step-by-step Google Cloud setup with direct links, this page's address filled in.
+// (A "client secret" is never asked for: a web page must not have one.)
 
 import { openDialog, copyRow } from '../src/Common/dialog.js';
 import { showToast } from '../src/Common/toast.js';
-import { driveKeys, driveOwnKeys, setDriveOwnKeys, driveMaskKey, DRIVE_SITE_KEYS } from './drive_config.js';
+import { driveKeys, driveOwnKeys, setDriveOwnKeys } from './drive_config.js';
 
 const SETUP_CSS = `
-  .gds { font-size: 13px; line-height: 1.55; max-height: 62vh; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
-  .gds ol { margin: 6px 0 10px; padding-left: 20px; }
-  .gds li { margin: 0 0 8px; }
-  .gds b { color: var(--text); }
-  .gds .gds-note { font-size: 12px; color: var(--text-secondary); padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); margin: 8px 0; }
-  .gds .gds-warn { font-size: 12px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.1); margin: 8px 0; }
-  .gds h3 { margin: 14px 0 6px; font-size: 13.5px; }
-  .gds label { display: block; margin: 8px 0 3px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
-  .gds input { width: 100%; box-sizing: border-box; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+  .tx-dialog:has(.gdk) { position: relative; }
+  .gdk-help { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-secondary); font: 700 14px var(--font-ui); cursor: pointer; }
+  .gdk-help:hover { border-color: var(--accent); color: var(--accent); }
+  .gdk label { display: block; margin: 10px 0 4px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+  .gdk input { width: 100%; box-sizing: border-box; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
     background: var(--surface); color: var(--text); font: 12.5px var(--font-code); outline: none; }
-  .gds input:focus { border-color: var(--accent); }
-  .gds .gds-now { font-size: 12px; color: var(--text-secondary); margin: 4px 0; }
+  .gdk input:focus { border-color: var(--accent); }
+  .gdg { font-size: 13px; line-height: 1.55; max-height: 64vh; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+  .gdg ol { margin: 6px 0 10px; padding-left: 20px; }
+  .gdg li { margin: 0 0 10px; }
+  .gdg a { color: var(--accent); font-weight: 600; }
+  .gdg .gdg-note { font-size: 12px; color: var(--text-secondary); padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); margin: 8px 0; }
+  .gdg .gdg-warn { font-size: 12px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.1); margin: 6px 0; }
 `;
+
+const GOOGLE_LINKS = {
+  project: 'https://console.cloud.google.com/projectcreate',
+  driveApi: 'https://console.cloud.google.com/apis/library/drive.googleapis.com',
+  pickerApi: 'https://console.cloud.google.com/apis/library/picker.googleapis.com',
+  branding: 'https://console.cloud.google.com/auth/branding',
+  scopes: 'https://console.cloud.google.com/auth/scopes',
+  audience: 'https://console.cloud.google.com/auth/audience',
+  clients: 'https://console.cloud.google.com/auth/clients',
+  credentials: 'https://console.cloud.google.com/apis/credentials',
+  settings: 'https://console.cloud.google.com/iam-admin/settings',
+};
+
+function setupStyle() {
+  if (document.getElementById('gds-style')) return;
+  const st = document.createElement('style');
+  st.id = 'gds-style';
+  st.textContent = SETUP_CSS;
+  document.head.appendChild(st);
+}
 
 function setupEscape(text) {
   return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
-// then: runs after "Save" when a Client ID is now set (e.g. go on connecting)
-export function openDriveSetup(then = null) {
-  if (!document.getElementById('gds-style')) {
-    const st = document.createElement('style');
-    st.id = 'gds-style';
-    st.textContent = SETUP_CSS;
-    document.head.appendChild(st);
-  }
+const link = (key, text) => `<a href="${GOOGLE_LINKS[key]}" target="_blank" rel="noopener">${text}</a>`;
+
+// The step-by-step guide (the "?" of the key box)
+export function openDriveGuide(back = null) {
+  setupStyle();
   const origin = location.origin;
-  const isSite = DRIVE_SITE_KEYS.origins.includes(origin);
-  const keys = driveKeys();
+  openDialog({
+    title: 'Create your Google keys',
+    body: `<div class="gdg">
+      <div class="gdg-note">One time, about 10 minutes. Everyone who signs in opens only their own Drive; TeXidian sees only the files it creates.</div>
+      <ol>
+        <li>${link('project', 'Create a project')} (e.g. “TeXidian”).</li>
+        <li>Turn on the ${link('driveApi', 'Google Drive API')} and the ${link('pickerApi', 'Google Picker API')} (button <b>Enable</b>).</li>
+        <li>${link('branding', 'Google Auth Platform → Branding')} → <b>Get started</b>: app name “TeXidian”, a support email,
+          audience <b>External</b>, a contact email.
+          <div class="gdg-warn">Google shows the support email to everyone who signs in.</div></li>
+        <li>${link('scopes', 'Data access')} → <b>Add or remove scopes</b> → tick <code>…/auth/drive.file</code> only → <b>Update</b> → <b>Save</b>.</li>
+        <li>${link('audience', 'Audience')} → <b>Publish app</b> (otherwise only the test users listed there can sign in).</li>
+        <li>${link('clients', 'Clients')} → <b>Create client</b> → <b>Web application</b> → <b>Authorized JavaScript origins</b> → add:
+          ${copyRow(origin)}No redirect address. <b>Create</b> → copy the <b>Client ID</b>.
+          <div class="gdg-warn">Ignore the “Client secret”: TeXidian never needs it — don't paste it anywhere.</div></li>
+        <li>${link('credentials', 'Credentials')} → <b>Create credentials → API key</b> → <b>Edit</b>: Application restrictions
+          <b>Websites</b> → add ${copyRow(`${origin}/*`)} API restrictions → <b>Restrict key</b> → <b>Google Picker API</b> → <b>Save</b> → copy the key.</li>
+        <li>${link('settings', 'Project settings')} → copy the <b>Project number</b>.</li>
+        <li>Paste the three into TeXidian's key box.</li>
+      </ol>
+      <div class="gdg-warn">Never share your Google Cloud login.</div>
+    </div>`,
+    buttons: [{ label: back ? 'Back' : 'Close', primary: true, onClick: () => { if (back) back(); } }],
+  });
+}
+
+// The key box. then: runs after Save when a Client ID is set (e.g. go on connecting)
+export function openDriveSetup(then = null) {
+  setupStyle();
   const own = driveOwnKeys();
-  const now = keys.from === 'site' ? 'This site\'s own Google keys are in use — you only need to sign in.'
-    : keys.from === 'own' ? `Your own keys are in use (Client ID …${setupEscape(keys.clientId.slice(-30))}${keys.apiKey ? `, API key ${setupEscape(driveMaskKey(keys.apiKey))}` : ''}).`
-      : 'No Google keys for this address yet.';
+  const site = driveKeys().from === 'site';
   let box = null;
   openDialog({
-    title: 'Set up Google Drive',
-    body: `<div class="gds">
-      <p class="gds-now">${now}</p>
-      <div class="gds-note">Each person who signs in opens <b>only their own</b> Google Drive, and TeXidian sees only the files it
-        creates there (permission “drive.file”). These keys open nothing by themselves and work only on the addresses you list.</div>
-      <h3>One-time setup in Google Cloud (about 10 minutes)</h3>
-      <ol>
-        <li>Open <b>console.cloud.google.com</b>, sign in, and <b>create a project</b> (e.g. “TeXidian”).</li>
-        <li><b>APIs &amp; Services → Library</b>: turn on <b>Google Drive API</b> and <b>Google Picker API</b>.</li>
-        <li><b>Google Auth Platform</b> (the “OAuth consent screen”) → <b>Get started</b>: app name “TeXidian”, audience
-          <b>External</b>, and a support / contact email.
-          <div class="gds-warn">Google shows this email to everyone who signs in. Use a separate email if you don't want yours shown.</div></li>
-        <li><b>Data access → Add or remove scopes</b>: add <code>…/auth/drive.file</code> only. Then <b>Audience → Publish app</b>
-          (drive.file needs no review by Google; while “Testing”, only listed test users can sign in).</li>
-        <li><b>Clients → Create client</b> → type <b>Web application</b> → <b>Authorized JavaScript origins</b>: add this address
-          (nothing else, no redirect address):${copyRow(origin)}Create, then copy the <b>Client ID</b>.</li>
-        <li><b>APIs &amp; Services → Credentials → Create credentials → API key</b>, then edit it: <b>Website restrictions</b> →
-          add${copyRow(`${origin}/*`)}and <b>API restrictions</b> → only <b>Google Picker API</b>. Copy the key.</li>
-        <li>The <b>project number</b>: Cloud console → <b>IAM &amp; Admin → Settings</b>.</li>
-        <li>${isSite
-          ? 'You run this site: put the three values in <b>Gdrive/drive_config.js</b> (DRIVE_SITE_KEYS) and publish — everyone on the site then just signs in. For testing on localhost, make a <b>second</b> Client ID for http://localhost:8765 and paste it below (it stays in your browser, never in the code).'
-          : 'Paste them below. They stay in <b>this browser only</b> (never in a notes file or the code).'}</li>
-      </ol>
-      <div class="gds-warn">Never share your Google Cloud login — it is the only thing that can change these keys.</div>
-      <h3>Use my own Client ID${isSite ? ' (optional here)' : ''}</h3>
-      <label>Client ID<input type="text" data-k="clientId" spellcheck="false" autocomplete="off" placeholder="1234…-abc.apps.googleusercontent.com" value="${setupEscape(own.clientId)}"></label>
-      <label>API key (for choosing a Drive folder; optional)<input type="text" data-k="apiKey" spellcheck="false" autocomplete="off" placeholder="AIza…" value="${setupEscape(own.apiKey)}"></label>
-      <label>Project number (with the API key)<input type="text" data-k="projectNumber" spellcheck="false" autocomplete="off" placeholder="digits" value="${setupEscape(own.projectNumber)}"></label>
+    title: 'Google keys',
+    body: `<div class="gdk">
+      <button type="button" class="gdk-help" title="How to create them" aria-label="How to create the keys">?</button>
+      <label>Client ID<input type="text" data-k="clientId" spellcheck="false" autocomplete="off" placeholder="…apps.googleusercontent.com" value="${setupEscape(own.clientId)}"></label>
+      <label>API key<input type="text" data-k="apiKey" spellcheck="false" autocomplete="off" placeholder="AIza…" value="${setupEscape(own.apiKey)}"></label>
+      <label>Project number<input type="text" data-k="projectNumber" spellcheck="false" autocomplete="off" placeholder="123456789012" value="${setupEscape(own.projectNumber)}"></label>
     </div>`,
     buttons: [
-      { label: own.clientId ? 'Forget my keys' : 'Close', onClick: () => { if (own.clientId) { setDriveOwnKeys({}); showToast('Your own Google keys were removed from this browser'); } } },
+      { label: own.clientId ? 'Forget' : 'Cancel', onClick: () => { if (own.clientId) { setDriveOwnKeys({}); showToast(site ? 'Removed — this site\'s keys are used' : 'Keys removed from this browser'); } } },
       {
         label: 'Save', primary: true,
         onClick: () => {
           const v = k => (box ? box.querySelector(`[data-k="${k}"]`).value : '');
           const err = setDriveOwnKeys({ clientId: v('clientId'), apiKey: v('apiKey'), projectNumber: v('projectNumber') });
           if (err) { showToast(err, 'error', 4500); openDriveSetup(then); return; }
-          if (!v('clientId').trim()) { showToast(keys.from === 'site' ? 'Using this site\'s keys' : 'No keys saved'); return; }
+          if (!v('clientId').trim()) return;
           showToast('Saved in this browser');
-          if (typeof then === 'function' && driveKeys().clientId) then();
+          if (typeof then === 'function') then();
         },
       },
     ],
-    onOpen: (b) => { box = b; },
+    onOpen: (b, close) => {
+      box = b;
+      const values = () => ({ clientId: v2('clientId'), apiKey: v2('apiKey'), projectNumber: v2('projectNumber') });
+      const v2 = k => b.querySelector(`[data-k="${k}"]`).value;
+      b.querySelector('.gdk-help').addEventListener('click', () => {
+        const typed = values(); // keep what was typed: the guide's "Back" reopens the box with it
+        close();
+        openDriveGuide(() => { openDriveSetup(then); const nb = document.querySelector('.gdk'); if (nb) Object.entries(typed).forEach(([k, val]) => { nb.querySelector(`[data-k="${k}"]`).value = val; }); });
+      });
+      const first = b.querySelector('[data-k="clientId"]');
+      if (first && !first.value) first.focus();
+    },
   });
 }

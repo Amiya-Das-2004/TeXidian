@@ -30,6 +30,14 @@ On the live site: **Connect → Connect to Google Drive**, then sign in with you
 Your files go into a **TeXidian** folder in **your own** Drive. TeXidian can see only the files it
 creates there, never the rest of your Drive.
 
+- **A downloaded TeXidian.html** (opened as a file) can't sign in to Google — Google allows sign-in only
+  from web addresses. Connect → Connect to Google Drive shows the two ways: open the live site, or host
+  the file on your computer (the box shows the exact commands for Windows, macOS or Linux, with the
+  file's folder filled in). On Windows, Python is needed (`py --version`; install with
+  `winget install Python.Python.3.12`).
+- **On your own computer (localhost) or your own website**, Google needs keys made for that address:
+  see *Host it yourself* below.
+
 ## Host it yourself
 
 TeXidian is plain files: copy the repository and serve it from any web address (GitHub Pages, your own
@@ -40,9 +48,10 @@ address):
 
 1. Follow the steps in [`Gdrive/README.md`](Gdrive/README.md), using **your** address
    (e.g. `https://you.github.io` or `http://localhost:8765`) as the Authorized JavaScript origin.
-2. In TeXidian: **Connect → ⚙ next to Google Drive → Use my own Client ID**, and paste the Client ID
-   (and, to choose other Drive folders, the API key and project number).
-   They stay in your browser only.
+2. In TeXidian: **Connect → Connect to Google Drive** opens the **Google keys** box: paste the Client ID,
+   API key and project number (the **?** in its corner shows the same steps with direct links).
+   They stay in your browser only. Change them later with the ⚙ next to Google Drive.
+   Never paste the "Client secret": a web page must not have one.
 
 Or put them in `Gdrive/drive_config.js` (`DRIVE_SITE_KEYS`, with your address in `origins`) so that
 everyone using your copy just signs in.

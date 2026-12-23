@@ -25,7 +25,7 @@ export function isStandalonePage() {
 // The relative paths a file imports, e.g. ['./Theme/theme.js', '../Common/icons.js']
 function buildImports(code) {
   const found = [];
-  const re = /^\s*import\s+(?:[\s\S]*?\s+from\s+)?['"]([^'"]+)['"]\s*;?/gm;
+  const re = /^\s*(?:import\s+(?:[\s\S]*?\s+from\s+)?|export\s*(?:\*|\{[^{}]*\})\s*from\s*)['"]([^'"]+)['"]\s*;?/gm; // imports and re-exports
   let m;
   while ((m = re.exec(code))) {
     if (m[1].startsWith('.')) found.push(m[1]);
@@ -37,7 +37,8 @@ function buildImports(code) {
 function buildStrip(code) {
   return code
     .replace(/^\s*import\s+(?:[\s\S]*?\s+from\s+)?['"][^'"]+['"]\s*;?[^\n]*$/gm, '')
-    .replace(/^\s*export\s*\{[\s\S]*?\}\s*;?\s*$/gm, '')
+    .replace(/^\s*export\s*(?:\*|\{[^{}]*\})\s*from\s*['"][^'"]+['"]\s*;?[^\n]*$/gm, '') // export { a } from './x.js' (fix: it swallowed the next function)
+    .replace(/^\s*export\s*\{[^{}]*\}\s*;?\s*$/gm, '')
     .replace(/^export\s+default\s+/gm, '')
     .replace(/^export\s+(?=(async\s+)?(function|const|let|var|class)\b)/gm, '');
 }
@@ -45,7 +46,7 @@ function buildStrip(code) {
 // Top-level names a file declares (lines that start with no indent)
 function buildTopNames(code) {
   const names = [];
-  const re = /^(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm;
+  const re = /^(?:export\s+)?(?:async\s+)?(?:function\s*\*?\s*|(?:const|let|var|class)\s+)([A-Za-z_$][\w$]*)/gm; // with or without "export"
   let m;
   while ((m = re.exec(code))) names.push(m[1]);
   return names;

@@ -2,7 +2,8 @@
 // A click opens a small menu with two choices:
 //   1. depends on how the page is open:
 //      - opened as a file in Brave, folder access off → "Allow folder access in Brave"
-//      - opened as a file (Chrome, or Brave with access on) → "Host this page locally"
+//      - opened as a file (Chrome, or Brave with access on) → "Connect to Google Drive" → "File offline"
+//        (go to the site, or host locally: the commands)
 //      - opened from a web address (localhost or the GitHub site) → "Connect to Google Drive" (Gdrive/:
 //        a "TeXidian" folder in your Drive, used like a computer folder; ⚙ = setup / own Client ID)
 //   2. always → "Select a folder on this computer"
@@ -22,6 +23,9 @@ import { isFolderSupported, connectFolder, getConnection, onConnectionChange, ge
 import { isBrave, showBraveHelp, showHostLocallyHelp, showNoFolderHelp } from './connect_help.js';
 import { driveMenuState, driveRememberedName, drivePrepare, connectGoogleDrive, chooseDriveFolder } from '../../Gdrive/drive_connect.js';
 import { openDriveSetup } from '../../Gdrive/drive_setup_help.js';
+import { driveKeys } from '../../Gdrive/drive_config.js';
+
+const driveKeysFrom = () => driveKeys().from;
 import { openLinkFileDialog } from './link_file_dialog.js';
 import { kindsToExport, exportEmbedded } from '../Standalone/export_embedded.js';
 import { connectOldFile } from '../Old_File/old_file_import.js';
@@ -76,14 +80,14 @@ async function connectFirstChoice() {
     return { iconName: 'shield', title: 'Allow folder access in Brave', text: 'Brave has it switched off. Shows how to turn it on.', run: showBraveHelp };
   }
   if (isFile) {
-    return { iconName: 'server', title: 'Host this page locally', text: 'Needed for Google Drive. Shows the commands for your computer.', run: showHostLocallyHelp };
+    return { iconName: 'cloud', title: 'Connect to Google Drive', text: 'This page is a file: go to the site, or host it locally.', run: showHostLocallyHelp };
   }
   // a web address: Google Drive (Gdrive/) — ⚙ opens its setup / "Use my own Client ID"
   const state = driveMenuState();
-  const gear = () => openDriveSetup();
+  const gear = driveKeysFrom() === 'site' ? null : () => openDriveSetup(); // the site's own keys: nothing to set
   const thenMenu = async (ok) => { if (ok) { const chip = document.querySelector('.connect-chip'); if (chip) openConnectMenu(chip); } };
   if (state === 'setup') {
-    return { iconName: 'cloud', title: 'Connect to Google Drive', text: 'One-time setup needed for this address — shows how.', run: () => openDriveSetup(async () => thenMenu(await connectGoogleDrive())) };
+    return { iconName: 'cloud', title: 'Connect to Google Drive', text: 'Needs your Google keys for this address.', run: () => openDriveSetup(async () => thenMenu(await connectGoogleDrive())) };
   }
   drivePrepare();
   if (state === 'connected') {

@@ -2,7 +2,7 @@
 // H_Google_Drive/01_Drive_Config.js; owner's plan, 2026-12-22).
 //
 // 1. The SITE's keys (DRIVE_SITE_KEYS below): made once by the site's owner (Gdrive/README.md, or the
-//    "Set up Google Drive" helper) and used ONLY on the site's own address (DRIVE_SITE_KEYS.origins).
+//    guide behind the "?" of the key box) and used ONLY on the site's own address (DRIVE_SITE_KEYS.origins).
 //    Everyone who opens that site just signs in with their own Google account — each person sees only
 //    their own Drive. These keys open nothing by themselves (no Drive, no files, no account); Google
 //    also refuses them on any address not listed in the Google Cloud project.
@@ -11,6 +11,8 @@
 //    (localStorage, per address), never in a notes file or in the code.
 // Own keys win over the site's keys.
 // Google sign-in works only from http(s) pages, never from a file opened from disk.
+
+export const DRIVE_SITE_URL = 'https://amiya-das-2004.github.io/TeXidian/'; // "File offline" links here
 
 // ---- The site's keys: fill these in after the one-time Google Cloud setup (Gdrive/README.md) ----
 export const DRIVE_SITE_KEYS = {
@@ -71,10 +73,4 @@ export function setDriveOwnKeys({ clientId = '', apiKey = '', projectNumber = ''
     else localStorage.removeItem(DRIVE_OWN_KEY);
   } catch (_) { return 'This browser blocks saving settings.'; }
   return '';
-}
-
-// "AIza…Xy12" — enough to recognise a key without showing it
-export function driveMaskKey(key) {
-  const k = String(key || '');
-  return k.length > 10 ? `${k.slice(0, 4)}…${k.slice(-4)}` : (k ? '…' : '');
 }

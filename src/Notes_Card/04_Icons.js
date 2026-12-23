@@ -5,7 +5,6 @@
  * round caps/joins, no fill. Path data after the Lucide icon set (ISC licence).
  *   Icon('folder')                     → '<svg …>…</svg>' (16 px)
  *   Icon('cloud', { size: 12, cls: 'x', title: 'In Google Drive' })
- * CALLOUT_ICON_NAMES lists the icons offered as callout symbols (Callout styles page).
  */
 
 const NOTE_ICON_PATHS = {
@@ -72,10 +71,6 @@ const NOTE_ICON_PATHS = {
 };
 
 /** Names offered as callout symbols on the Callout styles page. */
-export const CALLOUT_ICON_NAMES = ['sigma', 'layers', 'branch', 'target', 'book-open', 'flask', 'message', 'pin', 'square-check',
-  'lightbulb', 'alert-triangle', 'alert-octagon', 'info', 'help', 'star', 'flag', 'bookmark', 'zap', 'key', 'eye', 'compass',
-  'puzzle', 'heart', 'hash', 'graduation', 'shield', 'quote', 'pencil', 'file', 'check'];
-
 export function HasIcon(name) {
   return Object.prototype.hasOwnProperty.call(NOTE_ICON_PATHS, name);
 }
