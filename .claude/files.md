@@ -217,3 +217,4 @@ TeXidian/
 | :--- | :--- |
 | `TeXidian_API/texidian_api.js` | window.TeXidianAPI v6 for scripts / Claude in Chrome (+ the old stable globals) |
 | `TeXidian_API/README.md` | Every call, options, folders, images |
+| `TeXidian_API/texidian-notes-skill.md` | The texidian-notes Claude skill, updated for API v6 (to paste into the plugin) |

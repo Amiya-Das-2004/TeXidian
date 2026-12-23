@@ -85,3 +85,8 @@ Calls return `{ noteId, index, ids, blockId, asset }`. Pictures are stored once 
 
 The library (BibTeX, PDF links, references), TikZ, 3D, columns, callout styles and numbering settings come
 back with their steps in the new app.
+
+## The Claude skill
+
+`texidian-notes-skill.md` (this folder) is the `texidian-notes` skill updated for this API: paste it into the
+plugin's `SKILL.md` on claude.ai.
