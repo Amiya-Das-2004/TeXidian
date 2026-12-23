@@ -52,7 +52,7 @@ Never paste the **Client secret** anywhere: a web page must not have one.
 ## Folders (Connect menu)
 
 - **Files folder** (the 4 JSON files): a folder on the computer (**Connect locally**) or in Drive
-  (**Connect to Google Drive** → the TeXidian folder, or **Choose a folder in your Drive**).
+  (**Connect to Google Drive** → choose a folder in your Drive, or create a TeXidian folder; next time the same folder comes back).
 - **Document folder** (PDFs, documents — saved in Library.json) and **Access folder** (images and files
   for Claude — saved in Customization.json): each can have a computer folder AND a Drive folder; optional.
 - **Connect old files**: from the computer or from Drive (pick the .json files in Google's window).

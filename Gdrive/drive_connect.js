@@ -1,6 +1,6 @@
 // drive_connect.js — "Connect to Google Drive" in the Connect menu (owner, 2026-12-22).
-// One click: Google's sign-in window (your own account) → TeXidian uses a folder "TeXidian" in your
-// My Drive (made the first time; the one used last time comes back) → that folder works exactly like a
+// One click: Google's sign-in window (your own account) → the folder used last time comes back; the first
+// time a box asks: choose a folder in your Drive, or create a "TeXidian" folder → it works exactly like a
 // folder on the computer: the Connect menu lists the 4 files (Notes, Bookmarks, Library, Customization),
 // found by their default names or chosen / created there; Save writes to Google Drive.
 // "Choose another Drive folder" uses Google's folder window (needs the API key + project number).
@@ -11,7 +11,8 @@ import { showToast } from '../src/Common/toast.js';
 import { useStorageFolder, getConnection } from '../src/Notes_Data/folder_storage.js';
 import { driveCapableOrigin, driveClientId, driveHasPickerKeys } from './drive_config.js';
 import { GetDriveToken, LoadGoogleSignIn } from './drive_auth.js';
-import { FindDriveFolder, CreateDriveFolder, GetDriveFolderInfo } from './drive_files.js';
+import { CreateDriveFolder, GetDriveFolderInfo } from './drive_files.js';
+import { openDialog } from '../src/Common/dialog.js';
 import { makeDriveFolder, driveRememberFolder, driveRememberedFolder } from './drive_folder.js';
 import { PickFromDrive } from './drive_picker.js';
 import { openDriveSetup } from './drive_setup_help.js';
@@ -50,20 +51,36 @@ async function driveUse(folder) {
 }
 
 // From a click. Returns true when Google Drive is connected.
+// Owner (2026-12-23): no folder is made by itself — the folder used last time comes back; otherwise a box
+// asks: "Choose a folder in your Drive" (Google's folder window) or "Create a TeXidian folder".
 export async function connectGoogleDrive() {
   if (!driveClientId()) { openDriveSetup(() => connectGoogleDrive()); return false; }
   try {
     await GetDriveToken({ interactive: true }); // Google's window (first time / after an hour)
     let folder = driveRememberedFolder();
     if (folder) folder = await GetDriveFolderInfo(folder.id); // still there?
-    if (!folder) folder = await FindDriveFolder(DRIVE_FOLDER_NAME);
-    if (!folder) folder = await CreateDriveFolder(DRIVE_FOLDER_NAME);
-    return await driveUse(folder);
+    if (folder) return await driveUse(folder);
   } catch (e) {
     console.error(e);
     showToast(`Google Drive: ${e.message || e}`, 'error', 5000);
     return false;
   }
+  return new Promise((resolve) => {
+    openDialog({
+      title: 'Which Drive folder?',
+      body: '<p>Choose the folder for your TeXidian files, or make a new one.</p>',
+      buttons: [
+        {
+          label: 'Create a TeXidian folder',
+          onClick: async () => {
+            try { resolve(await driveUse(await CreateDriveFolder(DRIVE_FOLDER_NAME))); } catch (e) { console.error(e); showToast(`Google Drive: ${e.message || e}`, 'error', 5000); resolve(false); }
+          },
+        },
+        { label: 'Choose a folder in your Drive', primary: true, onClick: async () => resolve(await chooseDriveFolder()) },
+      ],
+      onDismiss: () => resolve(false),
+    });
+  });
 }
 
 // Google's folder window: use another folder of your Drive (needs the API key + project number)

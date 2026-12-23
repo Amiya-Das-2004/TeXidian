@@ -100,7 +100,7 @@ async function connectFirstChoice() {
   const last = driveRememberedName();
   return {
     iconName: 'cloud', title: 'Connect to Google Drive',
-    text: last ? `Last used: ${last} (in your Drive)` : 'Sign in with your Google account; your files go in a "TeXidian" folder.',
+    text: last ? `Last used: ${last} (in your Drive)` : 'Sign in with your Google account, then choose a folder (or create one).',
     run: async () => thenMenu(await connectGoogleDrive()), gear,
   };
 }
