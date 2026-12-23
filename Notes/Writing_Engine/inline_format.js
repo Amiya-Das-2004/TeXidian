@@ -1,5 +1,6 @@
 // inline_format.js — the formatting engine: raw text → how it looks.
-// Used for lines you are NOT typing on (the line you are on shows raw, like Obsidian).
+// Lines are drawn; on the line being typed on (the LIVE line) only the piece the cursor touches shows its
+// code — "$\omega$|" is code until a space is typed, then ω (owner, 2026-12-24; was: the whole line raw).
 // Every visible piece of text is a <span data-r="N"> where N is where that text starts in the
 // raw line, so a click on a formatted line puts the cursor at the right raw place.
 //
@@ -90,12 +91,28 @@ const FMT_WRAPS = [
 ];
 const FMT_COMMANDS = { '\\textbf': 'fmt-strong', '\\underline': 'fmt-u', '\\textit': 'fmt-em', '\\emph': 'fmt-em' };
 
-// Format part of a line: raw text `s` that starts at raw position `base`
-export function formatInline(s, base = 0) {
+// Format part of a line: raw text `s` that starts at raw position `base`.
+// opt (the LIVE line — the one being typed on; owner, 2026-12-24):
+//   live: true  → every drawn piece carries its own code in data-src (caret.js reads the line back from it)
+//   rawAt: N    → the piece the cursor touches (N inside it or at either edge) is shown as its code;
+//                 opt.rawTok = [start, end] of that piece
+export function formatInline(s, base = 0, opt = null) {
   let out = '';
   let run = '';
   let runStart = base;
   const flush = (next) => { out += fmtText(run, runStart); run = ''; runStart = next; };
+  const live = Boolean(opt && opt.live);
+  const src = text => (live ? ` data-src="${fmtAttr(text)}"` : '');
+  // the cursor touches s[i, i+len): show that code as typed
+  const asCode = (i, len) => {
+    if (!opt || opt.rawAt == null) return false;
+    const a = base + i;
+    if (opt.rawAt < a || opt.rawAt > a + len) return false;
+    flush(a);
+    out += `<span data-r="${a}" class="fmt-rawtok">${fmtEscape(s.slice(i, i + len))}</span>`;
+    opt.rawTok = [a, a + len];
+    return true;
+  };
   let i = 0;
   while (i < s.length) {
     const rest = s.slice(i);
@@ -104,19 +121,23 @@ export function formatInline(s, base = 0) {
 
     // \x = the character itself
     if (s[i] === '\\' && /[*_~=`$[\]<>\\{}#]/.test(s[i + 1] || '')) {
+      if (asCode(i, 2)) { i += 2; runStart = base + i; continue; }
+      if (live) { flush(at); out += `<span data-r="${at + 1}"${src(s.slice(i, i + 2))}>${fmtEscape(s[i + 1])}</span>`; i += 2; runStart = base + i; continue; }
       flush(at + 1); run = s[i + 1]; runStart = at + 1; flush(at + 2); i += 2; continue;
     }
     // $$maths$$ (centred) and $maths$, drawn by the maths engine; the whole thing is one piece
     if (((m = /^\$\$([^$\n]+?)\$\$/.exec(rest)) || (m = /^\$(?!\s)([^$\n]+?)(?<!\s)\$/.exec(rest))) && s[i - 1] !== '\\') {
       const display = m[0].startsWith('$$');
+      if (asCode(i, m[0].length)) { i += m[0].length; runStart = base + i; continue; }
       flush(at);
-      out += `<span class="fmt-math${display ? ' fmt-math-display' : ''}" data-r="${at}" contenteditable="false">${renderMath(m[1], { display })}</span>`;
+      out += `<span class="fmt-math${display ? ' fmt-math-display' : ''}" data-r="${at}"${src(m[0])} contenteditable="false">${renderMath(m[1], { display })}</span>`;
       i += m[0].length; runStart = base + i; continue;
     }
     // `code` and <code>…</code> — no formatting inside
     if ((m = /^`([^`\n]+)`/.exec(rest)) || (m = /^<code>([\s\S]*?)<\/code>/.exec(rest))) {
       const open = rest.startsWith('`') ? 1 : 6;
-      flush(at); out += `<code class="fmt-code">${fmtText(m[1], at + open)}</code>`; i += m[0].length; runStart = base + i; continue;
+      if (asCode(i, m[0].length)) { i += m[0].length; runStart = base + i; continue; }
+      flush(at); out += `<code class="fmt-code"${src(m[0])}>${fmtText(m[1], at + open)}</code>`; i += m[0].length; runStart = base + i; continue;
     }
     // [[Wiki link]]
     if ((m = /^\[\[([^\]\n]+)\]\]/.exec(rest))) {
@@ -128,20 +149,23 @@ export function formatInline(s, base = 0) {
       const shownRaw = barAt === -1 ? m[1] : m[1].slice(barAt + 1);
       const shownAt = barAt === -1 ? at + 2 : at + 2 + barAt + 1;
       const shown = alias ? fmtText(shownRaw, shownAt) : fmtText(m[1], at + 2);
+      if (asCode(i, m[0].length)) { i += m[0].length; runStart = base + i; continue; }
       flush(at);
       out += target
-        ? `<a class="fmt-wiki notes-wikilink" href="#Notes?id=${encodeURIComponent(target.id)}${blockRef ? `&goto=${encodeURIComponent(blockRef)}` : ''}" data-note-id="${fmtAttr(target.id)}" data-block-ref="${fmtAttr(blockRef)}" title="Open “${fmtAttr(target.title || 'Untitled')}” (editing: Ctrl+click)">${shown}</a>`
-        : `<span class="fmt-wiki is-missing" title="No note “${fmtAttr(wikiTitle)}” yet">${shown}</span>`;
+        ? `<a class="fmt-wiki notes-wikilink"${src(m[0])} href="#Notes?id=${encodeURIComponent(target.id)}${blockRef ? `&goto=${encodeURIComponent(blockRef)}` : ''}" data-note-id="${fmtAttr(target.id)}" data-block-ref="${fmtAttr(blockRef)}" title="Open “${fmtAttr(target.title || 'Untitled')}” (editing: Ctrl+click)">${shown}</a>`
+        : `<span class="fmt-wiki is-missing"${src(m[0])} title="No note “${fmtAttr(wikiTitle)}” yet">${shown}</span>`;
       i += m[0].length; runStart = base + i; continue;
     }
     // [text](url)
     if ((m = /^\[([^\]\n]+)\]\(([^)\s]+)\)/.exec(rest))) {
-      flush(at); out += `<a class="fmt-link" href="${fmtEscape(m[2])}" target="_blank" rel="noopener">${formatInline(m[1], at + 1)}</a>`;
+      if (asCode(i, m[0].length)) { i += m[0].length; runStart = base + i; continue; }
+      flush(at); out += `<a class="fmt-link"${src(m[0])} href="${fmtEscape(m[2])}" target="_blank" rel="noopener">${formatInline(m[1], at + 1)}</a>`;
       i += m[0].length; runStart = base + i; continue;
     }
     // bare links
     if ((m = /^https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]]/.exec(rest)) && !/[\w/]$/.test(s.slice(0, i))) {
-      flush(at); out += `<a class="fmt-link" href="${fmtEscape(m[0])}" target="_blank" rel="noopener">${fmtText(m[0], at)}</a>`;
+      if (asCode(i, m[0].length)) { i += m[0].length; runStart = base + i; continue; }
+      flush(at); out += `<a class="fmt-link"${src(m[0])} href="${fmtEscape(m[0])}" target="_blank" rel="noopener">${fmtText(m[0], at)}</a>`;
       i += m[0].length; runStart = base + i; continue;
     }
     // \textcolor{colour}{text}
@@ -149,8 +173,9 @@ export function formatInline(s, base = 0) {
       const close = fmtBrace(s, i + m[0].length - 1);
       if (close > 0) {
         const [light, dark] = m[1].split('|'); // "light|dark": each theme its own shade (like the maths)
+        if (asCode(i, close + 1 - i)) { i = close + 1; runStart = base + i; continue; }
         flush(at);
-        out += `<span class="fmt-color" style="--c-light:${fmtEscape(light)};--c-dark:${fmtEscape(dark || light)}">${formatInline(s.slice(i + m[0].length, close), at + m[0].length)}</span>`;
+        out += `<span class="fmt-color"${src(s.slice(i, close + 1))} style="--c-light:${fmtEscape(light)};--c-dark:${fmtEscape(dark || light)}">${formatInline(s.slice(i + m[0].length, close), at + m[0].length)}</span>`;
         i = close + 1; runStart = base + i; continue;
       }
     }
@@ -158,8 +183,9 @@ export function formatInline(s, base = 0) {
     if ((m = /^(\\[a-z]+)\{/.exec(rest)) && FMT_COMMANDS[m[1]]) {
       const close = fmtBrace(s, i + m[0].length - 1);
       if (close > 0) {
+        if (asCode(i, close + 1 - i)) { i = close + 1; runStart = base + i; continue; }
         flush(at);
-        out += `<span class="${FMT_COMMANDS[m[1]]}">${formatInline(s.slice(i + m[0].length, close), at + m[0].length)}</span>`;
+        out += `<span class="${FMT_COMMANDS[m[1]]}"${src(s.slice(i, close + 1))}>${formatInline(s.slice(i + m[0].length, close), at + m[0].length)}</span>`;
         i = close + 1; runStart = base + i; continue;
       }
     }
@@ -169,14 +195,16 @@ export function formatInline(s, base = 0) {
       const [open, close, cls] = wrap;
       const end = s.indexOf(close, i + open.length);
       if (end > i + open.length && !/\s/.test(s[i + open.length]) || (end > i + open.length && open.startsWith('<'))) {
+        if (asCode(i, end + close.length - i)) { i = end + close.length; runStart = base + i; continue; }
         flush(at);
-        out += `<span class="${cls}">${formatInline(s.slice(i + open.length, end), at + open.length)}</span>`;
+        out += `<span class="${cls}"${src(s.slice(i, end + close.length))}>${formatInline(s.slice(i + open.length, end), at + open.length)}</span>`;
         i = end + close.length; runStart = base + i; continue;
       }
     }
     // *italic* (not part of **) and _italic_ (only at word edges, so snake_case stays)
     if ((m = /^\*(?![\s*])([^*\n]+?)(?<!\s)\*(?!\*)/.exec(rest)) || ((m = /^_(?![\s_])([^_\n]+?)(?<!\s)_(?![\w])/.exec(rest)) && !/\w$/.test(s.slice(0, i)))) {
-      flush(at); out += `<span class="fmt-em">${formatInline(m[1], at + 1)}</span>`; i += m[0].length; runStart = base + i; continue;
+      if (asCode(i, m[0].length)) { i += m[0].length; runStart = base + i; continue; }
+      flush(at); out += `<span class="fmt-em"${src(m[0])}>${formatInline(m[1], at + 1)}</span>`; i += m[0].length; runStart = base + i; continue;
     }
 
     run += s[i];
@@ -273,27 +301,40 @@ export function formatCodeLine(line) {
   return { html: fmtText(line, 0), classes: ['fmt-codeline'], level: 0 };
 }
 
-// Format a whole line. Returns { html, classes, level }
-export function formatLine(line) {
+// Format a whole line. Returns { html, classes, level }.
+// opt { live, rawAt } — the line being typed on (see formatInline); returns also rawTok ([start, end] of the
+// piece shown as code) or fullRaw: true (the cursor is on a list mark, a "# " heading, a "---" rule:
+// that line is shown fully raw, as before).
+export function formatLine(line, opt = null) {
+  const live = Boolean(opt && opt.live);
+  const at = opt && opt.rawAt != null ? opt.rawAt : null;
   const shape = lineShape(line);
   if (shape.kind) {
     const start = shape.indent.length + shape.marker.length;
     const level = fmtLevel(shape.indent);
+    if (live && at != null && (shape.kind === 'rule' || at <= start)) return { fullRaw: true }; // the cursor on (or right after) the mark
+    const pre = live ? ` data-src="${fmtAttr(line.slice(0, start))}"` : '';
     let marker = '';
-    if (shape.kind === 'rule') return { html: '<span class="fmt-rule" contenteditable="false"></span>', classes: ['fmt-hr'], level: 0 };
+    if (shape.kind === 'rule') return { html: `<span class="fmt-rule"${live ? ` data-src="${fmtAttr(line)}"` : ''} contenteditable="false"></span>`, classes: ['fmt-hr'], level: 0 };
     if (shape.kind === 'bullet') {
-      marker = /[-*+]/.test(shape.bullet) ? '<span class="fmt-marker fmt-bullet" contenteditable="false"></span>'
-        : `<span class="fmt-marker fmt-mark-char${shape.bullet === '▸' ? ' is-triangle' : ''}" contenteditable="false">${fmtEscape(shape.bullet)}</span>`;
+      marker = /[-*+]/.test(shape.bullet) ? `<span class="fmt-marker fmt-bullet"${pre} contenteditable="false"></span>`
+        : `<span class="fmt-marker fmt-mark-char${shape.bullet === '▸' ? ' is-triangle' : ''}"${pre} contenteditable="false">${fmtEscape(shape.bullet)}</span>`;
     }
-    if (shape.kind === 'number') marker = `<span class="fmt-marker" contenteditable="false">${fmtEscape(shape.label)}${fmtEscape(shape.sep)}</span>`;
+    if (shape.kind === 'number') marker = `<span class="fmt-marker"${pre} contenteditable="false">${fmtEscape(shape.label)}${fmtEscape(shape.sep)}</span>`;
     if (shape.kind === 'task') {
       const box = shape.boxAt; // where " " / "x" sits in the raw line
-      marker = `<span class="fmt-marker" contenteditable="false"><input type="checkbox" class="fmt-task" data-box="${box}"${shape.done ? ' checked' : ''} tabindex="-1" aria-label="Done"></span>`;
+      marker = `<span class="fmt-marker"${pre} contenteditable="false"><input type="checkbox" class="fmt-task" data-box="${box}"${shape.done ? ' checked' : ''} tabindex="-1" aria-label="Done"></span>`;
     }
-    const body = formatInline(shape.rest, start);
-    return { html: marker + (shape.done ? `<span class="fmt-done">${body}</span>` : body), classes: ['fmt-li'], level };
+    const o = live ? { live: true, rawAt: at } : null;
+    const body = formatInline(shape.rest, start, o);
+    return { html: marker + (shape.done ? `<span class="fmt-done">${body}</span>` : body), classes: ['fmt-li'], level, rawTok: o && o.rawTok };
   }
   const h = /^(#{1,6}) (.*)$/.exec(line);
-  if (h) return { html: formatInline(h[2], h[1].length + 1), classes: ['fmt-h', `fmt-h${h[1].length}`], level: 0 };
-  return { html: formatInline(line, 0), classes: [], level: 0 };
+  if (h) {
+    if (live && at != null) return { fullRaw: true };
+    const pre = live ? `<span class="fmt-pre" data-src="${fmtAttr(h[1] + ' ')}" contenteditable="false"></span>` : '';
+    return { html: pre + formatInline(h[2], h[1].length + 1, live ? { live: true } : null), classes: ['fmt-h', `fmt-h${h[1].length}`], level: 0 };
+  }
+  const o = live ? { live: true, rawAt: at } : null;
+  return { html: formatInline(line, 0, o), classes: [], level: 0, rawTok: o && o.rawTok };
 }

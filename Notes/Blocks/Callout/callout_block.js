@@ -25,7 +25,8 @@ export const CALLOUT_BLOCK_CSS = `
   .blk-callout { margin: 0.6em 0; display: flex; flex-direction: column; gap: 6px; }
   .blk-callout-view { cursor: auto; }
   .blk-callout.can-edit .blk-callout-view { cursor: text; }
-  .blk-callout.can-edit:not(.is-editing) .blk-callout-view:hover .tix-callout { filter: brightness(1.06); }
+  /* hover: a soft outline (not a filter: a filter moves the floating tool strip of a block inside — owner's bug) */
+  .blk-callout.can-edit:not(.is-editing) .blk-callout-view:hover .tix-callout { box-shadow: 0 0 0 1px var(--accent-soft); }
   .blk-callout-empty { font: italic 12px var(--font-ui); color: var(--text-dim); }
   .blk-callout-view { outline: none; border-radius: 10px; }
   .blk-callout-view:focus-visible { box-shadow: 0 0 0 2px var(--accent-soft); }
@@ -143,11 +144,13 @@ export function renderCalloutBlock(block, ctx) {
   // two clicks to edit a block inside (owner): the first only selects the callout
   let swallowClick = false;
   slot.addEventListener('mousedown', (e) => {
+    swallowClick = false;
     const item = el.closest('.blk-item');
     if (item && item.contains(document.activeElement)) return; // already selected: the block gets the click
     e.preventDefault();
     e.stopPropagation();
-    swallowClick = true;
+    swallowClick = true; // only the click of THIS press (fix: after a drag it stayed on and ate the next click)
+    window.addEventListener('mouseup', () => setTimeout(() => { swallowClick = false; }, 0), { once: true, capture: true });
     view.focus({ preventScroll: true });
     refreshEditFocus();
   }, true);

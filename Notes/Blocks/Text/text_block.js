@@ -1,8 +1,10 @@
 // text_block.js — a text block: the note's normal writing.
 // Stored as { type: 'text', content } — the raw text, lines joined with "\n".
-// On the page: one <div class="blk-line"> per line. Like Obsidian, only the line the cursor is on
-// (or the lines you select) shows raw markdown; every other line is shown formatted
-// (Writing_Engine/inline_format.js). In reading mode every line is formatted.
+// On the page: one <div class="blk-line"> per line, all drawn (Writing_Engine/inline_format.js). Owner
+// (2026-12-24): only the piece the cursor touches shows its code — "$\omega$|" stays code until a space,
+// then ω; **bold**, ==highlight==, \textcolor, `code`, links … the same. A selection stays drawn; cut /
+// copy / typing over it use the raw text. List marks, "# " lines, "---" and ``` lines show raw while the
+// cursor is on their mark. In reading mode every line is drawn.
 // Keys (the rest goes to the block editor through `ctx`):
 //   Enter = new line (in a list: the next item; on an empty item: ends the list). Inside **…**, $…$,
 //     `…` and the other formats, the first Enter jumps out past the closing mark (owner).
@@ -39,20 +41,34 @@ export const TEXT_CSS = `
 
 // ---------- drawing ----------
 
-// One line: raw (the cursor's line) or formatted (the others). code = inside ``` fences: shown as typed
-function textLineEl(line, raw, code = false) {
+// One line. live = the line being typed on: null (formatted, like every other line) or
+// { rawAt } (drawn, the piece the cursor touches shown as code; owner, 2026-12-24).
+// A line inside ``` fences, or a live line whose cursor is on a list mark / "# " / "---", is shown raw.
+function textLineEl(line, live = null, code = false) {
   const div = document.createElement('div');
   div.className = 'blk-line';
-  if (raw) {
+  let f = null;
+  if (live && !code) f = formatLine(line, { live: true, rawAt: live.rawAt });
+  if (live && (code || (f && f.fullRaw))) { // raw
     if (line) div.textContent = line; else div.appendChild(document.createElement('br'));
     return div;
   }
-  const f = code ? formatCodeLine(line) : formatLine(line);
+  if (!f) f = code ? formatCodeLine(line) : formatLine(line);
   div.classList.add('is-fmt', ...f.classes);
-  div.dataset.raw = line;
+  if (live) { div.classList.add('is-live'); div.dataset.live = ''; } else div.dataset.raw = line;
   if (f.level) div.style.setProperty('--lvl', f.level);
   div.innerHTML = f.html || '<br>';
   return div;
+}
+
+// What the live line looks like for the cursor at raw position `pos` (to see if it must be redrawn)
+function textLiveKey(raw, pos) {
+  const lines = String(raw).split('\n');
+  const i = textLineAt(raw, pos);
+  const start = raw.lastIndexOf('\n', pos - 1) + 1;
+  if (textCodeLines(lines)[i]) return { line: i, rawAt: pos - start, key: `${i}:code` };
+  const f = formatLine(lines[i], { live: true, rawAt: pos - start });
+  return { line: i, rawAt: pos - start, key: `${i}:${f.fullRaw ? 'raw' : (f.rawTok ? f.rawTok.join('-') : 'none')}` };
 }
 
 // Which lines are inside ``` fences (the fence lines too)
@@ -67,17 +83,18 @@ function textCodeLines(lines) {
   return inCode;
 }
 
-function textDrawLines(el, raw, active) {
+// live: null, or { line, rawAt } — that line is the live one
+function textDrawLines(el, raw, live = null) {
   el.innerHTML = '';
   const lines = String(raw).split('\n');
   const code = textCodeLines(lines);
-  lines.forEach((line, i) => el.appendChild(textLineEl(line, active.has(i), code[i])));
+  lines.forEach((line, i) => el.appendChild(textLineEl(line, live && live.line === i ? live : null, code[i])));
 }
 
 // Is the block still made only of our .blk-line rows (raw rows: text, or one <br>)?
 function textIsTidy(el) {
   return [...el.childNodes].every(n => n.nodeName === 'DIV' && n.classList.contains('blk-line')
-    && (n.dataset.raw !== undefined || [...n.childNodes].every(c => c.nodeType === Node.TEXT_NODE || (c.nodeName === 'BR' && n.childNodes.length === 1))));
+    && (n.dataset.raw !== undefined || n.dataset.live !== undefined || [...n.childNodes].every(c => c.nodeType === Node.TEXT_NODE || (c.nodeName === 'BR' && n.childNodes.length === 1))));
 }
 
 // The raw text as it is on the page now
@@ -118,8 +135,8 @@ export function renderTextBlock(block, ctx) {
   const el = document.createElement('div');
   el.className = 'blk-text';
   const editable = Boolean(ctx && ctx.editable);
-  let active = new Set(); // lines shown raw
-  textDrawLines(el, block.content || '', active);
+  let live = null; // { line, rawAt, key }: the line being typed on (null: every line drawn)
+  textDrawLines(el, block.content || '', live);
 
   // a task's checkbox: tick / untick (also in reading mode)
   el.addEventListener('mousedown', (e) => { if (e.target.classList.contains('fmt-task')) e.preventDefault(); });
@@ -134,7 +151,7 @@ export function renderTextBlock(block, ctx) {
       const line = lines[index] || '';
       lines[index] = line.slice(0, at) + (line[at] === ' ' ? 'x' : ' ') + line.slice(at + 1);
       block.content = lines.join('\n');
-      textDrawLines(el, block.content, active);
+      textDrawLines(el, block.content, live);
       if (ctx) ctx.changed(block);
       return;
     }
@@ -149,29 +166,28 @@ export function renderTextBlock(block, ctx) {
   el.contentEditable = 'true';
   el.spellcheck = true;
 
-  // Show raw exactly the lines the selection touches (the others formatted)
+  // The cursor's line is the live line (drawn; only the piece the cursor touches shows its code). A
+  // selection keeps everything drawn (owner): no line turns raw while text is selected.
   const sync = (force = false) => {
     if (document.activeElement !== el) {
-      if (active.size) { active = new Set(); textDrawLines(el, block.content || '', active); }
+      if (live) { live = null; textDrawLines(el, block.content || '', null); }
       return;
     }
     if (textPointerDown && !force) return; // wait until the mouse is let go (a drag-select must not jump)
     const sel = getSelectionOffsets(el);
     if (!sel) return;
     const raw = String(block.content || '');
-    const want = new Set();
-    for (let i = textLineAt(raw, sel.start); i <= textLineAt(raw, sel.end); i++) want.add(i);
-    if (want.size === active.size && [...want].every(i => active.has(i)) && el.children.length === raw.split('\n').length) return;
+    const want = sel.start === sel.end ? textLiveKey(raw, sel.start) : null;
+    if ((want ? want.key : '') === (live ? live.key : '') && el.children.length === raw.split('\n').length) return;
     const lines = raw.split('\n');
     if (el.children.length !== lines.length) {
       textDrawLines(el, raw, want);
     } else {
       const code = textCodeLines(lines);
-      lines.forEach((line, i) => {
-        if (want.has(i) !== active.has(i)) el.replaceChild(textLineEl(line, want.has(i), code[i]), el.children[i]);
-      });
+      const redo = new Set([live && live.line, want && want.line].filter(i => i != null));
+      redo.forEach((i) => { if (el.children[i]) el.replaceChild(textLineEl(lines[i], want && want.line === i ? want : null, code[i]), el.children[i]); });
     }
-    active = want;
+    live = want;
     setCaret(el, sel.start, sel.end);
   };
   el._textSync = sync;
@@ -181,9 +197,8 @@ export function renderTextBlock(block, ctx) {
   // Change the raw text and put the selection at (start, end)
   const apply = (raw, start, end = start) => {
     block.content = raw;
-    active = new Set();
-    for (let i = textLineAt(raw, start); i <= textLineAt(raw, end); i++) active.add(i);
-    textDrawLines(el, raw, active);
+    live = start === end ? textLiveKey(raw, start) : null;
+    textDrawLines(el, raw, live);
     setCaret(el, start, end);
     ctx.changed(block);
   };
@@ -201,6 +216,39 @@ export function renderTextBlock(block, ctx) {
   };
 
   el.addEventListener('compositionstart', () => sync(true));
+  el.addEventListener('compositionend', () => setTimeout(() => {
+    const sel = getSelectionOffsets(el);
+    if (!sel) return;
+    live = null; // draw the live line again after the word is finished
+    sync(true);
+  }, 0));
+
+  // A selection stays drawn (owner): typing over it, deleting it, cutting and copying use the raw text,
+  // so drawn maths / bold … inside it never break.
+  el.addEventListener('beforeinput', (e) => {
+    const sel = getSelectionOffsets(el);
+    if (!sel || sel.start === sel.end || e.isComposing) return;
+    const raw = String(block.content || '');
+    const t = e.inputType || '';
+    if (t === 'insertText' || t === 'insertReplacementText') {
+      e.preventDefault();
+      const text = e.data || (e.dataTransfer && e.dataTransfer.getData('text/plain')) || '';
+      apply(raw.slice(0, sel.start) + text + raw.slice(sel.end), sel.start + text.length);
+    } else if (t.startsWith('delete')) {
+      e.preventDefault();
+      apply(raw.slice(0, sel.start) + raw.slice(sel.end), sel.start);
+    }
+  });
+  const textClip = (e, cut) => {
+    const sel = getSelectionOffsets(el);
+    if (!sel || sel.start === sel.end || !e.clipboardData) return;
+    e.preventDefault();
+    const raw = String(block.content || '');
+    e.clipboardData.setData('text/plain', raw.slice(sel.start, sel.end));
+    if (cut) apply(raw.slice(0, sel.start) + raw.slice(sel.end), sel.start);
+  };
+  el.addEventListener('copy', e => textClip(e, false));
+  el.addEventListener('cut', e => textClip(e, true));
   el.addEventListener('keydown', (e) => {
     if (e.isComposing) return;
     if (handleWikiAutocompleteKeydown(e, el)) return; // the [[ link suggestions are open: arrows / Enter / Esc are theirs
@@ -314,11 +362,20 @@ export function renderTextBlock(block, ctx) {
   el.addEventListener('input', (e) => {
     const sel = getSelectionOffsets(el);
     block.content = textRead(el);
+    const at = sel ? sel.start : block.content.length;
     if (!textIsTidy(el) || el.children.length !== block.content.split('\n').length) {
       // the browser left odd pieces (after a cut, a drop…): redraw tidy
-      const at = sel ? sel.start : block.content.length;
-      active = new Set([textLineAt(block.content, at)]);
-      textDrawLines(el, block.content, active);
+      live = textLiveKey(block.content, at);
+      textDrawLines(el, block.content, live);
+      setCaret(el, at);
+    } else if (!e.isComposing && sel && sel.start === sel.end) {
+      // the live line again for what was typed (e.g. a space after "$\omega$" → ω drawn)
+      const want = textLiveKey(block.content, at);
+      const lines = block.content.split('\n');
+      const code = textCodeLines(lines);
+      if (live && live.line !== want.line && el.children[live.line]) el.replaceChild(textLineEl(lines[live.line], null, code[live.line]), el.children[live.line]);
+      el.replaceChild(textLineEl(lines[want.line], want, code[want.line]), el.children[want.line]);
+      live = want;
       setCaret(el, at);
     }
     // "#"…"######" + Space at the start of a line → that line becomes a heading

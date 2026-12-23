@@ -1,9 +1,10 @@
 // caret.js — where the cursor (caret) is inside an editable block, and putting it back.
 // A text block holds one <div class="blk-line"> per line. Positions are counted in the
 // block's raw text (lines joined with "\n"), so they survive redrawing the block.
-// A FORMATTED line (step 6: not the line you are on) keeps its raw text in data-raw, and each
-// visible piece in it is a <span data-r="N"> (N = where it starts in the raw line), so positions
-// work there too. Used by the blocks in /Notes/Blocks/.
+// A FORMATTED line keeps its raw text in data-raw, and each visible piece in it is a <span data-r="N">
+// (N = where it starts in the raw line), so positions work there too. The LIVE line (the one being typed
+// on: drawn, the piece at the cursor shown as code) is read back from the screen: drawn pieces carry
+// their code in data-src. Used by the blocks in /Notes/Blocks/.
 
 // The raw text of an editable element, as a list of lines: one line per <div> (our .blk-line),
 // a <br> inside text = a line break, a <br> at the end of a line = just keeps an empty line open.
@@ -33,6 +34,7 @@ export function readLines(el) {
         needBreak = false;
         started = true;
         if (child.dataset && child.dataset.raw !== undefined) lines[lines.length - 1] += child.dataset.raw; // a formatted line
+        else if (child.dataset && child.dataset.live !== undefined) lines[lines.length - 1] += liveRaw(child); // the line being typed on
         else walk(child);
         needBreak = true;
       } else if (child.nodeType === Node.ELEMENT_NODE) {
@@ -55,9 +57,61 @@ function caretTextBefore(root, node, offset) {
   return readLines(holder).join('\n').length;
 }
 
-// The raw text of one line element (formatted lines keep it in data-raw)
+// The raw text of one line element (formatted lines keep it in data-raw; the live line is read back)
 export function lineRaw(lineEl) {
+  if (lineEl.dataset && lineEl.dataset.live !== undefined) return liveRaw(lineEl);
   return lineEl.dataset && lineEl.dataset.raw !== undefined ? lineEl.dataset.raw : lineEl.textContent.replace(/\u00a0/g, ' ');
+}
+
+// ---------- the LIVE line (owner, 2026-12-24): drawn, but read back from what is on screen ----------
+// Each drawn piece carries its code in data-src; plain text (and the piece at the cursor, shown as code)
+// is read as it stands — so typing into the line is never lost.
+
+// The pieces of a live line in order: text nodes, and elements with data-src (their inside is not read)
+function liveUnits(lineEl) {
+  const units = [];
+  const walk = (node) => {
+    node.childNodes.forEach((c) => {
+      if (c.nodeType === Node.TEXT_NODE) units.push({ node: c, len: c.nodeValue.length, text: true });
+      else if (c.nodeType === Node.ELEMENT_NODE && c.dataset && c.dataset.src !== undefined) units.push({ node: c, len: c.dataset.src.length, text: false });
+      else if (c.nodeType === Node.ELEMENT_NODE && c.nodeName !== 'BR') walk(c);
+    });
+  };
+  walk(lineEl);
+  return units;
+}
+
+export function liveRaw(lineEl) {
+  return liveUnits(lineEl).map(u => (u.text ? u.node.nodeValue : u.node.dataset.src)).join('').replace(/\u00a0/g, ' ');
+}
+
+// Raw position in a live line for the point (node, offset)
+function liveCaretIn(lineEl, node, offset) {
+  const point = document.createRange();
+  try { point.setStart(node, offset); } catch (_) { return 0; }
+  let pos = 0;
+  for (const u of liveUnits(lineEl)) {
+    if (u.node === node) return pos + Math.min(offset, u.len);                       // in this text
+    if (!u.text && u.node.contains(node)) return pos + (offset > 0 ? u.len : 0);     // inside a drawn piece
+    if (point.comparePoint(u.node, 0) > 0) return pos;                               // the point is before it
+    pos += u.len;
+  }
+  return pos;
+}
+
+// The node + offset for raw position n in a live line
+function livePointAt(lineEl, n) {
+  let pos = 0;
+  let last = null;
+  for (const u of liveUnits(lineEl)) {
+    if (u.text && n <= pos + u.len) return { node: u.node, offset: n - pos };
+    if (!u.text && n <= pos) return { node: u.node.parentNode, offset: [...u.node.parentNode.childNodes].indexOf(u.node) };
+    if (!u.text && n < pos + u.len) return { node: u.node.parentNode, offset: [...u.node.parentNode.childNodes].indexOf(u.node) + 1 };
+    pos += u.len;
+    last = u;
+  }
+  if (!last) return { node: lineEl, offset: 0 };
+  return last.text ? { node: last.node, offset: last.len } : { node: last.node.parentNode, offset: [...last.node.parentNode.childNodes].indexOf(last.node) + 1 };
 }
 
 // The .blk-line of el that holds `node`, or null
@@ -85,6 +139,11 @@ function caretInFormatted(lineEl, node, offset) {
 // Raw position of the point (node, offset) inside el
 function caretOffsetOf(el, node, offset) {
   const line = caretLineOf(el, node);
+  if (line && line.dataset.live !== undefined) {
+    let before = 0;
+    for (const l of el.children) { if (l === line) break; before += lineRaw(l).length + 1; }
+    return before + liveCaretIn(line, node, offset);
+  }
   if (line && line.dataset.raw !== undefined) {
     let before = 0;
     for (const l of el.children) { if (l === line) break; before += lineRaw(l).length + 1; }
@@ -120,6 +179,7 @@ export function setCaret(el, pos, endPos = pos) {
       const len = parts[i] === el ? el.textContent.length : lineRaw(parts[i]).length;
       if (left <= len || i === parts.length - 1) {
         const n = Math.min(left, len);
+        if (parts[i].dataset && parts[i].dataset.live !== undefined) return livePointAt(parts[i], n);
         return parts[i].dataset && parts[i].dataset.raw !== undefined ? caretPointInFormatted(parts[i], n) : caretPointIn(parts[i], n);
       }
       left -= len + 1; // the line break

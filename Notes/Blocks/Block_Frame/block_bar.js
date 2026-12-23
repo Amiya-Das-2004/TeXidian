@@ -24,6 +24,8 @@ export const BLOCK_BAR_CSS = `
   .blk-actions.is-inside { position: static; width: auto !important; margin: 4px 0 2px; }
   .blk-actions.is-inside .blk-bar-row { box-shadow: none; border-color: var(--border); background: var(--card); }
   .blk-list.is-editing .blk-item.is-active > .blk-actions { display: block; } /* only on the block being edited */
+  /* a callout keeps its own row while a block inside it is edited (else everything jumps up mid-drag) */
+  .blk-list.is-editing .blk-item:has(.blk-item.is-active) > .blk-actions.is-inside { display: block; }
   .blk-bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px 4px; border-radius: 10px; width: 100%; box-sizing: border-box;
     border: 1px solid var(--accent); background: var(--surface); /* too long for one line: a second row (owner) */
     box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.45); transition: opacity 0.15s; }
