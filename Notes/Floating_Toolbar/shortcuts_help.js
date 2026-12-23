@@ -35,6 +35,7 @@ const HELP_TYPING = [
   ['<kbd>$</kbd> <kbd>$</kbd>', 'Equation block (the text after it goes into a new text block)'],
   ['<kbd>```</kbd> <kbd>Enter</kbd>', 'Code block (```python, ```bash … picks the language)'],
   ['<kbd>-</kbd> <kbd>Space</kbd> or <kbd>1.</kbd> <kbd>Space</kbd>', 'Bullet or numbered list'],
+  ['<kbd>-o</kbd> <kbd>-#</kbd> <kbd>-&gt;</kbd> <kbd>--</kbd> <kbd>-*</kbd> <kbd>-+</kbd> <kbd>-v</kbd> then <kbd>Space</kbd>', 'List marks: ○ circle · ■ square · ➔ arrow · – dash · ✦ star · ◆ diamond · ▸ triangle'],
   ['<kbd>&gt;</kbd> <kbd>Space</kbd>', 'Callout box (type Note; change it on the callout)'],
   ['Paste an image', 'Image block'],
 ];

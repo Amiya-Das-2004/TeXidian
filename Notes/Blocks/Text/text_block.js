@@ -16,6 +16,7 @@
 //   ↑ on the first row / ↓ on the last row = go to the block above / below
 //   "#" … "######" + Space at the start of a line = that line becomes a heading
 //   "> " at the start of a line = a callout (type Note) there
+//   "-o " ○ · "-# " ■ · "-> " ➔ · "-- " – · "-* " ✦ · "-+ " ◆ · "-v " ▸ at the start of a line = that list mark
 //   "```" (or "```python" …) alone on a line + Enter = a code block there (the text splits around it)
 //   "$" = "$|$" inline maths ready · "\" (outside maths) = "$\|$" · "$" again in an empty "$$" = an
 //   equation block (the text splits around it) · "$" just before a closing "$" steps over it
@@ -38,6 +39,9 @@ export const TEXT_CSS = `
     content: 'Type here'; position: absolute; left: 0; top: 0; color: var(--text-dim); pointer-events: none;
   }
 `;
+
+// The list-mark shortcuts: "-o " → "○ " … (owner, 2026-12-24)
+const TEXT_MARK_KEYS = { o: '○', '#': '■', '>': '➔', '-': '–', '*': '✦', '+': '◆', v: '▸' };
 
 // ---------- drawing ----------
 
@@ -430,6 +434,14 @@ export function renderTextBlock(block, ctx) {
       const m = /^(#{1,6}) /.exec(line);
       if (m && sel.start - lineStart === m[0].length) {
         ctx.lineToHeading(block, lineIndex, m[1].length, line.slice(m[0].length));
+        return;
+      }
+      // list-mark shortcuts at the start of a line (owner, 2026-12-24): "-o " ○ · "-# " ■ · "-> " ➔ · "-- " – ·
+      // "-* " ✦ · "-+ " ◆ · "-v " ▸ — the mark itself is stored ("- " stays the round bullet •)
+      const mk = /^(\s*)-([o#>*+v-]) $/.exec(line.slice(0, sel.start - lineStart));
+      if (mk && TEXT_MARK_KEYS[mk[2]]) {
+        const from = lineStart + mk[1].length;
+        apply(block.content.slice(0, from) + TEXT_MARK_KEYS[mk[2]] + ' ' + block.content.slice(sel.start), from + 2);
         return;
       }
       // "> " at the start of a line → a callout there (the rest of the line becomes its text)
