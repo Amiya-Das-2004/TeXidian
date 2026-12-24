@@ -2,7 +2,9 @@
 // the current theme (owner, 2026-12-22): dark mode → only the LIGHT shades (lightness 50–95 %), light
 // mode → only the DARK shades (5–50 %). The other theme uses the mirror shade: same hue and
 // saturation, lightness 100 − L (mirrorColour). Used for the code block's own highlighters.
-// openHalfColourPicker({ anchor, color, onPick(hex) }) — a small pop-up: a hue bar and a square
+// full: true (owner, 2026-12-24: the SVG and 3D code) — every colour, light and dark (the picture is drawn
+// on its own white paper / background, not on the theme), no mirror.
+// openHalfColourPicker({ anchor, color, onPick(hex), full }) — a small pop-up: a hue bar and a square
 // (left → right = more colour, top → bottom = lighter → darker within the half), plus the hex value.
 
 import { getTheme } from '../Theme/theme.js';
@@ -79,7 +81,7 @@ function hcpClose() {
   hcpOpen = null;
 }
 
-export function openHalfColourPicker({ anchor, color, onPick }) {
+export function openHalfColourPicker({ anchor, color, onPick, full = false }) {
   hcpClose();
   if (!document.getElementById('hcp-style')) {
     const style = document.createElement('style');
@@ -88,14 +90,15 @@ export function openHalfColourPicker({ anchor, color, onPick }) {
     document.head.appendChild(style);
   }
   const theme = getTheme();
-  const [top, bottom] = halfRange(theme);
-  let { h, s, l } = hexToHsl(colourForTheme(color, theme));
+  const [top, bottom] = full ? [97, 3] : halfRange(theme);
+  const inHalf = c => (full ? String(c).toLowerCase() : colourForTheme(c, theme));
+  let { h, s, l } = hexToHsl(inHalf(color));
   const el = document.createElement('div');
   el.className = 'hcp';
   el.innerHTML = `<div class="hcp-square"><canvas width="104" height="70" style="width:100%;height:100%;border-radius:8px;display:block"></canvas><span class="hcp-dot"></span></div>
     <div class="hcp-hue"><span class="hcp-dot"></span></div>
     <div class="hcp-foot"><span class="hcp-swatch"></span><input class="hcp-hex" spellcheck="false" maxlength="7" aria-label="Colour (hex)"></div>
-    <div class="hcp-note">${theme === 'light' ? 'Dark shades (light theme)' : 'Light shades (dark theme)'} — the other theme gets the mirror shade</div>`;
+    <div class="hcp-note">${full ? 'Every colour — its code goes into your code' : `${theme === 'light' ? 'Dark shades (light theme)' : 'Light shades (dark theme)'} — the other theme gets the mirror shade`}</div>`;
   const square = el.querySelector('.hcp-square');
   const hue = el.querySelector('.hcp-hue');
   const hex = el.querySelector('.hcp-hex');
@@ -145,7 +148,7 @@ export function openHalfColourPicker({ anchor, color, onPick }) {
   drag(hue, (x) => { h = x * 360; });
   hex.addEventListener('input', () => {
     if (!/^#[0-9a-f]{6}$/i.test(hex.value.trim())) return;
-    ({ h, s, l } = hexToHsl(colourForTheme(hex.value.trim(), theme)));
+    ({ h, s, l } = hexToHsl(inHalf(hex.value.trim())));
     draw(true);
   });
 

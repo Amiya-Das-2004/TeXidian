@@ -266,7 +266,7 @@ export function renderThreeBlock(block, ctx) {
   // editing
   let pause = null;
   const editor = createCodeEditor({
-    value: code(), label: isThreeHtml(code()) ? 'HTML' : 'JS', highlight: t => highlightCode(t, 'javascript'), wrap: true,
+    value: code(), label: isThreeHtml(code()) ? 'HTML' : 'JS', highlight: t => highlightCode(t, 'javascript'), wrap: true, colour: true,
     onInput: (text) => {
       block.code = text;
       ctx.changed(block);
@@ -466,7 +466,7 @@ export function renderThreeBlock(block, ctx) {
   ta.addEventListener('focus', start);
   const leave = () => setTimeout(() => {
     if (!document.hasFocus() || !el.isConnected) return;
-    if (document.activeElement === ta || document.activeElement === capIn || document.querySelector('.tx-dialog')) return;
+    if (document.activeElement === ta || document.activeElement === capIn || document.querySelector('.tx-dialog, .hcp')) return; // (a dialog / the colour picker is open)
     if (el.contains(document.activeElement)) return;
     if (editing) finish();
   }, 0);

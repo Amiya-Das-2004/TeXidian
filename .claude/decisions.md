@@ -147,3 +147,4 @@ A separate browser window always shows its address bar, so "Pop out" is a docked
 - 2026-12-24 — TikZ engine: mp-tikz-wasm (real TeX Live 2025, closest to Overleaf) instead of the old TikZJax; hosted on our own site (copied by a GitHub action), not a CDN. Pictures saved in the note (owner). Shown on white paper in dark mode too.
 - 2026-12-24 — 3D: three.js r188 copied into the app (not a CDN); code runs in a sandboxed iframe so pasted code can't reach notes; Quick JS (old app's) and whole-web-page code both work; pictures saved like images.
 - 2026-12-24 — Pasted SVGs: the owner chooses each time (Editable SVG block or plain picture). SVG blocks are shown as <img> so scripts inside an SVG never run.
+- 2026-12-24 — SVG / 3D colour picker shows every colour (not the theme's half like text colours): those pictures are drawn on white paper / their own background in both themes.

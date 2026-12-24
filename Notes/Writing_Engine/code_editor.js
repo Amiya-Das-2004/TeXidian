@@ -6,7 +6,13 @@
 // Tab puts in two spaces. Long lines scroll sideways — or, with { wrap: true } (equations, owner), they
 // wrap onto the next row; the line number then stands at the first row of its line.
 
+import { openHalfColourPicker } from '../../src/Common/half_colour_picker.js';
+
 const CODE_CSS = `
+  .cde-colour { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 2px solid var(--surface); cursor: pointer; flex-shrink: 0;
+    background: conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444);
+    box-shadow: 0 0 0 1px var(--border), inset 0 0 0 3px var(--cde-pick, transparent); }
+  .cde-colour:hover { box-shadow: 0 0 0 2px var(--accent); }
   .cde { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--border); border-radius: 8px;
     background: var(--bg-secondary); overflow: hidden; }
   .cde-head { display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-bottom: 1px solid var(--border);
@@ -64,14 +70,46 @@ function cdeWrapGutter(el, text, gutter) {
   });
 }
 
-// options: { value, label ('LATEX'), highlight(text) → HTML, onInput(text), onKeyDown(e), wrap (long lines wrap) }
+// The colour button: find the colour code at the cursor (or the selection), then let the picker change it live
+function cdeColourButton(btn, ta) {
+  btn.addEventListener('mousedown', e => e.preventDefault()); // the cursor stays in the code
+  btn.addEventListener('click', () => {
+    let a = ta.selectionStart;
+    let b = ta.selectionEnd;
+    const re = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi;
+    let m;
+    while ((m = re.exec(ta.value)) !== null) {
+      if (m.index <= a && b <= m.index + m[0].length) { a = m.index; b = m.index + m[0].length; break; }
+    }
+    const was = ta.value.slice(a, b);
+    let start = /^#[0-9a-f]{3,8}$/i.test(was) ? was : '#4f46e5';
+    if (start.length === 4) start = `#${start[1]}${start[1]}${start[2]}${start[2]}${start[3]}${start[3]}`;
+    if (start.length !== 7) start = start.slice(0, 7);
+    let first = true;
+    openHalfColourPicker({
+      anchor: btn, color: start, full: true,
+      onPick: (hex) => {
+        if (first) { first = false; return; } // (opening it changes nothing)
+        ta.setRangeText(hex, a, b, 'end');
+        b = a + hex.length;
+        ta.setSelectionRange(a, b);
+        ta.dispatchEvent(new Event('input'));
+        btn.style.setProperty('--cde-pick', hex);
+      },
+    });
+  });
+}
+
+// options: { value, label ('LATEX'), highlight(text) → HTML, onInput(text), onKeyDown(e), wrap (long lines wrap),
+//   colour (owner, 2026-12-24: SVG / 3D code) — a colour button beside the line count: the picked colour's
+//   code (#rrggbb) goes in at the cursor, or replaces the colour code the cursor is on; it follows the picker live }
 // Returns { el, textarea, tools (put buttons here), getValue(), setValue(text), refresh() }
-export function createCodeEditor({ value = '', label = 'CODE', highlight = t => t, onInput = () => {}, onKeyDown = () => {}, wrap = false }) {
+export function createCodeEditor({ value = '', label = 'CODE', highlight = t => t, onInput = () => {}, onKeyDown = () => {}, wrap = false, colour = false }) {
   cdeEnsureStyle();
   const el = document.createElement('div');
   el.className = `cde${wrap ? ' is-wrap' : ''}`;
   el.innerHTML = `
-    <div class="cde-head"><span class="cde-lang"></span><span class="cde-count"></span><span class="cde-tools"></span></div>
+    <div class="cde-head"><span class="cde-lang"></span><span class="cde-count"></span>${colour ? '<button type="button" class="cde-colour" title="Colour: puts its code (#rrggbb) at the cursor, or changes the colour code the cursor is on" aria-label="Colour"></button>' : ''}<span class="cde-tools"></span></div>
     <div class="cde-body"><div class="cde-gutter" aria-hidden="true"></div>
       <div class="cde-area"><pre class="cde-hl" aria-hidden="true"></pre><textarea class="cde-ta" spellcheck="false" wrap="${wrap ? 'soft' : 'off'}" autocomplete="off" autocapitalize="off"></textarea>${wrap ? '<div class="cde-mirror" aria-hidden="true"></div>' : ''}</div></div>`;
   el.querySelector('.cde-lang').textContent = label;
@@ -104,6 +142,7 @@ export function createCodeEditor({ value = '', label = 'CODE', highlight = t => 
     }
     onKeyDown(e);
   });
+  if (colour) cdeColourButton(el.querySelector('.cde-colour'), ta);
   requestAnimationFrame(refresh);
   refresh();
   if (wrap && typeof ResizeObserver !== 'undefined') { // narrower / wider: lines wrap differently

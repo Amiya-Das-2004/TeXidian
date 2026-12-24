@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-24
+- SVG and 3D code: a colour button beside the line count (owner). The picker (half_colour_picker.js, new `full` option: every colour, no theme half / mirror — the pictures sit on their own white paper / background) puts #rrggbb at the cursor, or changes the colour code the cursor is on, live while dragging. code_editor.js option `colour`. The block stays in editing while the picker is open.
 - 3D: running with its code closed (edit mode) now shows ✎ Edit (opens the code, the view keeps running) and ■ Stop beside ⟲ — the live view takes clicks, so there was no way into the code (owner).
 - Help → SVG tab (owner): 10 examples (sunset gradient, spinner and heart that move, sine wave, pie and bar charts, flower with <use>/rotate, shadow badge, text on a curve, pattern tiles), picture only + Copy. Drawn straight from the code as <img> (no files). Help tabs wrap on phones.
 - SVG and 3D blocks (owner): new ones start empty. Right-click in their code (like TikZ): Format code · starters (SVG: "Starter SVG"; 3D: "quick code (scene ready)" and "whole web page") · Select all · Cut · Copy · Paste (latex_menu.js: { format, starters }). SVG code coloured as SVG/XML (new "xml" highlighter: tags, attribute names, values, comments, entities; also "SVG / XML" in code blocks); 3D code: JavaScript + HTML tags + assigned names. 3D Format: Writing_Engine/code_format.js (indent by { [ ( and HTML tags). SVG's Format button moved into the menu.

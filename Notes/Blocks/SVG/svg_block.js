@@ -175,7 +175,7 @@ export function renderSvgBlock(block, ctx) {
     refreshEditFocus();
   };
   const editor = createCodeEditor({
-    value: code(), label: 'SVG', highlight: t => highlightCode(t, 'xml'), wrap: true,
+    value: code(), label: 'SVG', highlight: t => highlightCode(t, 'xml'), wrap: true, colour: true,
     onInput: (text) => {
       block.code = text;
       ctx.changed(block);
@@ -341,7 +341,7 @@ export function renderSvgBlock(block, ctx) {
   ta.addEventListener('focus', start);
   const leave = () => setTimeout(() => {
     if (!document.hasFocus() || !el.isConnected) return;
-    if (document.activeElement === ta || document.activeElement === capIn || document.querySelector('.tx-dialog')) return;
+    if (document.activeElement === ta || document.activeElement === capIn || document.querySelector('.tx-dialog, .hcp')) return; // (a dialog / the colour picker is open)
     if (el.classList.contains('is-editing')) finish();
   }, 0);
   ta.addEventListener('blur', leave);
