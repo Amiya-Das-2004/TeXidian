@@ -170,6 +170,7 @@ function edDraw() {
   }
   edHolder.appendChild(renderBlockList(edBlocks, edContext));
   drawReferences(edHolder, edNote); // the References list after the last block (Library step 3)
+  window.dispatchEvent(new Event('texidian-blocks-drawn')); // (the block selection is marked again)
   edHint();
   refreshEditFocus();
 }
@@ -673,6 +674,60 @@ export function insertIntoOpenNote(fields) {
   edNote.blocks.splice(at, 0, block);
   edRestructure(block, 'start');
   return block;
+}
+
+// ---------- several blocks at once (Block_Ops/: selection, copy / cut / paste, duplicate, move, delete; owner,
+// 2026-12-24; the old app's E_Note_Ops). Every change here is one step for Ctrl+Z. ----------
+
+// The open note and its blocks (null when no note is open)
+export function openNoteForOps() {
+  return edNote && edHolder ? { note: edNote, editable: edEditable } : null;
+}
+
+// These ids + the blocks inside any callout / Columns block among them, in the note's order
+export function withMemberIds(ids) {
+  if (!edNote) return [];
+  const set = new Set(ids);
+  const list = edNote.blocks;
+  let grew = true;
+  while (grew) {
+    grew = false;
+    list.forEach((b) => {
+      if (!set.has(b.id)) return;
+      [...calloutMembers(b), ...(Array.isArray(b.members) && !calloutMembers(b).length ? b.members : [])].forEach((m) => { if (!set.has(m)) { set.add(m); grew = true; } });
+    });
+  }
+  return list.filter(b => set.has(b.id)).map(b => b.id);
+}
+
+export function removeBlocksFromOpenNote(ids) {
+  if (!edNote || !ids.length) return;
+  edBefore();
+  const gone = new Set(ids);
+  const list = edNote.blocks;
+  const first = list.findIndex(b => gone.has(b.id));
+  const keep = list.filter(b => !gone.has(b.id));
+  keep.forEach((b) => { // callouts / Columns forget members that went
+    if (Array.isArray(b.members)) b.members = b.members.filter(m => !gone.has(m));
+    if (Array.isArray(b.rows)) b.rows = b.rows.map(r => (Array.isArray(r) ? r.filter(m => !gone.has(m)) : r));
+  });
+  list.splice(0, list.length, ...keep);
+  calloutTidy(list); columnsTidy(list);
+  const target = list[Math.min(Math.max(0, first), list.length - 1)] || null;
+  edRestructure(target, 'start');
+}
+
+// Put blocks in after the block with afterId (its group, when it holds others), else at the end
+export function insertBlocksIntoOpenNote(blocks, afterId = '') {
+  if (!edNote || !blocks.length) return;
+  edBefore();
+  const list = edNote.blocks;
+  const after = list.find(b => b && b.id === afterId);
+  let at = after ? list.indexOf(after) + 1 : list.length;
+  while (at < list.length && after && (calloutHolders(list).get(list[at].id) === after || columnsHolders(list).get(list[at].id) === after)) at++;
+  list.splice(at, 0, ...blocks);
+  calloutTidy(list); columnsTidy(list);
+  edRestructure(blocks[blocks.length - 1], 'end');
 }
 
 // Draw the open note again (e.g. its citation style changed from the floating toolbar)

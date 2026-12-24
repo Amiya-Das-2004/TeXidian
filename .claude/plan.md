@@ -32,7 +32,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ### 4. Note tools
 - [x] Outline in the side panel (from the headings, foldable) + the note's logo — done 2026-12-24
-- [ ] Select several blocks; copy / paste blocks between notes
+- [x] Select several blocks; copy / paste blocks between notes — 2026-12-24
 - [ ] Export a note as HTML / PDF (also from the note card menu, now dimmed)
 
 ### 5. Blocks still to build

@@ -261,3 +261,6 @@ TeXidian/
 | `Library/pdf_choose.js` | "Link PDF…": choose a paper's PDF from the document folder only (computer + Drive, sub-folders) |
 | `Library/pdf_marks.js` | PDF highlights and links to a spot: the data (Library.json pdfAnnotations), link text, link style |
 | `Library/pdf_links.js` | a [link](pdf:key#id) in a note opens the paper at that spot |
+| `Notes/Blocks/Block_Ops/block_select.js` | select several blocks: marks, the bar (Copy / Cut / Duplicate / Move / Delete), keys, paste |
+| `Notes/Blocks/Block_Ops/block_clipboard.js` | TeXidian's block clipboard (blocks + pictures, across notes and tabs) and their text |
+| `Notes/Blocks/Block_Ops/block_clone.js` | copies of blocks for a note: fresh ids, members, tag / label renames |

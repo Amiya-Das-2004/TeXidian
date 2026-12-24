@@ -29,6 +29,7 @@ import { splitPastedText } from '../../Writing_Engine/paste_split.js';
 import { imageFilesIn } from '../../Image_Store/image_input.js';
 import { maybeShowWikiAutocomplete, handleWikiAutocompleteKeydown } from '../../../Interconnected_Notes/link_autocomplete.js';
 import { maybeShowCiteAutocomplete, handleCiteAutocompleteKeydown } from '../../../Library/cite_autocomplete.js';
+import { pasteCopiedBlocks } from '../Block_Ops/block_select.js';
 import { formatLine, formatCodeLine, lineShape, inlineSpanAt, numberLabel, inlineTokens } from '../../Writing_Engine/inline_format.js';
 import { formatForKey, toggleFormat, toggleLineFormat, FORMAT_TOOLS } from '../../Writing_Engine/format_keys.js';
 
@@ -466,6 +467,7 @@ export function renderTextBlock(block, ctx) {
     const raw = String(block.content || '');
     const text = ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\r\n?/g, '\n');
     const at = sel || { start: raw.length, end: raw.length };
+    if (pasteCopiedBlocks(text, block.id)) return; // blocks copied in TeXidian (Block_Ops/): they go in after this block
     const pictures = imageFilesIn(e.clipboardData); // a copied picture (or SVG code) → picture block(s)
     if (pictures.length && (!text.trim() || pictures[0].name === 'pasted.svg')) { ctx.pastePictures(block, at.start, at.end, pictures); return; }
     const pieces = splitPastedText(text);
