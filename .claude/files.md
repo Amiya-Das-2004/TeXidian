@@ -258,3 +258,4 @@ TeXidian/
 | `Library/pdf_reader.js` | TeXidian's PDF reader in the dock panel (lazy pages, text layer, zoom, page jump) |
 | `Library/pdf_drive.js` | paper PDFs in the Drive document folder: list, pick, read (kept copy first), refresh |
 | `Library/pdf_cache.js` | Drive PDFs kept in this browser (IndexedDB, 800 MB limit, Clear stored PDFs) |
+| `Library/pdf_choose.js` | "Link PDF…": choose a paper's PDF from the document folder only (computer + Drive, sub-folders) |

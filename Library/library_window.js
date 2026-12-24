@@ -8,7 +8,7 @@
 //     BibTeX box (empty — paste one or many entries) → Read → a preview (same key as one you have is
 //     marked: skip or replace) → Add.
 //   · Each card: key, title, authors, year · journal · volume · pages, DOI / link, a red PDF button when its PDF is
-//     linked; ⋯ → Copy cite ($\cite{key}$), Edit BibTeX, Move to group, Open PDF / Link (Change) PDF… / Unlink, Delete.
+//     linked; ⋯ → Copy cite ($\cite{key}$), Edit BibTeX, Move to group, Open PDF / Link (Change) PDF… (pdf_choose.js: only the document folder's PDFs) / Unlink, Delete.
 //   · ⋯ in the top bar → Find PDFs (looks through your document folder and links the papers' PDFs; library step 4).
 //   · How citations look ([1] / (Einstein, 1935)) and their numbers belong to each note, not to the library.
 //   · Opens only with Library.json linked (need_library.js asks to connect it first); the one-file HTML keeps
@@ -20,7 +20,8 @@ import { showToast } from '../src/Common/toast.js';
 import { openPopupMenu } from '../src/Common/popup_menu.js';
 import { withLibraryFile } from './need_library.js';
 import { BibEntryDoi, BibEntryLink, parseBibtex, libraryEntryFromParsed } from './bibtex_parser.js';
-import { openPaperPdf, paperHasPdf, paperPdfWhere, linkPaperPdf, linkDrivePaperPdf, unlinkPaperPdf, findPdfsForLibrary } from './pdf_open.js';
+import { openPaperPdf, paperHasPdf, paperPdfWhere, unlinkPaperPdf, findPdfsForLibrary } from './pdf_open.js';
+import { openPdfChooser } from './pdf_choose.js';
 import { pdfCacheUsage, pdfCacheClear } from './pdf_cache.js';
 import {
   getLibraryEntries, saveLibraryEntry, deleteLibraryEntry, readBibtexForLibrary, addParsedToLibrary,
@@ -246,8 +247,7 @@ function libOpen() {
             { key: 'move', glyph: '▤', label: 'Move to group…', hint: entry.group ? entry.group : 'Uncategorized' },
             'sep',
             ...(paperHasPdf(entry) ? [{ key: 'pdf', glyph: '▤', label: 'Open PDF', hint: paperPdfWhere(entry) }] : []),
-            { key: 'link', glyph: '⇲', label: entry.pdf && entry.pdf.local ? 'Change PDF on this computer…' : 'Link PDF on this computer…', hint: 'document folder' },
-            { key: 'linkdrive', glyph: '⇲', label: entry.pdf && entry.pdf.drive ? 'Change PDF from Google Drive…' : 'Link PDF from Google Drive…' },
+            { key: 'link', glyph: '⇲', label: paperHasPdf(entry) ? 'Change PDF…' : 'Link PDF…', hint: 'from your document folder' },
             ...(paperHasPdf(entry) ? [{ key: 'unlink', glyph: '⊘', label: 'Unlink PDF' }] : []),
             'sep',
             { key: 'delete', glyph: '✕', label: 'Delete' },
@@ -260,8 +260,7 @@ function libOpen() {
               libAskGroup({ title: `Move “${entry.key}”`, label: 'Group (empty = Uncategorized)', value: entry.group || '', okLabel: 'Move',
                 onOk: (g) => { setPaperGroup(entry.id || entry.key, g); showToast(`Moved to “${g || 'Uncategorized'}”`); } });
             } else if (key === 'pdf') openPdf(entry);
-            else if (key === 'link') { try { await linkPaperPdf(entry); } catch (err) { showToast(String(err.message || err), 'error'); } }
-            else if (key === 'linkdrive') linkDrivePaperPdf(entry);
+            else if (key === 'link') openPdfChooser(entry); // only the document folder's PDFs (the Library stays open behind)
             else if (key === 'unlink') unlinkPaperPdf(entry);
             else if (key === 'delete') {
               if (confirm(`Delete “${entry.key}” from the library?`)) { deleteLibraryEntry(entry.id || entry.key); showToast(`“${entry.key}” deleted`); }

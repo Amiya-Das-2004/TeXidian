@@ -3,8 +3,9 @@
 // menu (extra_folders.js). A paper keeps only the file's place: pdf.drive = { id, name } (Library.json).
 //   · Find: looks through that Drive folder and its sub-folders. Google lets TeXidian see every file there only
 //     with "Full folder search" on (Connect → Document folder); otherwise only files it already knows.
-//   · Link: Google's file window (opens in the document folder, pre-searched with the paper's first author and
-//     title words) — picking a file lets TeXidian read it.
+//   · Link: TeXidian's own list of the document folder's PDFs (pdf_choose.js); Google's file window (opened in
+//     the document folder, no search filled in — its search box would look through the whole Drive) only when
+//     Full folder search is off.
 //   · Read: the copy kept in this browser (pdf_cache.js) if there is one, else downloaded once and kept.
 // driveDocFolder() · listDrivePdfs() → [{ id, name, path }] · pickDrivePdf(entry) → { id, name } | null ·
 // readDrivePdf(pdf) → { file, fromCache } · refreshDrivePdf(pdf) → a newer File, or null
@@ -13,7 +14,6 @@ import { getExtraFolders } from '../src/Notes_Data/extra_folders.js';
 import { ListDriveFolderChildren, ReadDriveFileBlob, GetDriveFileInfo } from '../Gdrive/drive_files.js';
 import { driveListOptions } from '../Gdrive/drive_full_search.js';
 import { PickFromDrive } from '../Gdrive/drive_picker.js';
-import { paperSearchText } from './paper_name.js';
 import { pdfCacheGet, pdfCachePut } from './pdf_cache.js';
 
 const PDF_DRIVE_FOLDER_MIME = 'application/vnd.google-apps.folder';
@@ -47,7 +47,6 @@ export async function pickDrivePdf(entry) {
   const root = driveDocFolder();
   const picked = await PickFromDrive('pdf', {
     title: `PDF for “${entry.key}”`,
-    query: paperSearchText(entry),
     folders: root ? [{ id: root.id, label: root.name || 'Document folder' }] : [],
   });
   return picked ? { id: picked.id, name: picked.name } : null;
