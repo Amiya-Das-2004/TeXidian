@@ -9,6 +9,10 @@
 //   · Diagrams are drawn one at a time.
 // tikzDocument(code) → the whole LaTeX document · tikzKey(code) → the picture's key (code changed?)
 // tikzDraw(code) → { svg } or { error, line } · tikzEngineState() → 'unknown' | 'ready' | 'missing' | 'offline-file'
+//   · The notes file's TikZ lines (∑ Macros window: \usetikzlibrary, \tikzset …) go before every picture's own
+//     lines; they are part of the key, so after they change each picture is drawn again once.
+
+import { NotesState } from '../../../src/Notes_Data/notes_state.js';
 
 const TIKZ_ENGINE_PATH = 'TikZ_Engine/dist/index.js';
 let tikzEngine = null; // Promise of the MetaPost object
@@ -25,9 +29,16 @@ export function tikzEngineState() {
 // obviously needs are added (pgfplots for axis, tikz-cd, circuitikz, chemfig, tikz-3dplot).
 const TIKZ_PREAMBLE_LINE = /^\s*\\(usepackage|RequirePackage|usetikzlibrary|usepgflibrary|usepgfplotslibrary|usegdlibrary|tikzset|pgfplotsset|definecolor|colorlet|newcommand|renewcommand|providecommand|DeclareMathOperator|def|let|tdplotsetmaincoords|ctikzset|setchemfig|pgfdeclare\w*|newlength|setlength)\b/;
 
+// The notes file's TikZ lines (globalMacros.tikz, the ∑ Macros window): before every picture (owner, 2026-12-24)
+function tikzFilePreamble() {
+  const t = NotesState.globalMacros && typeof NotesState.globalMacros.tikz === 'string' ? NotesState.globalMacros.tikz : '';
+  return t.replace(/\r\n?/g, '\n').trim();
+}
+
 export function tikzDocument(code) {
   const src = String(code || '').replace(/\r\n?/g, '\n');
   if (/\\documentclass/.test(src)) return src;
+  const filePre = tikzFilePreamble();
   const lines = src.split('\n');
   const pre = [];
   const body = [];
@@ -63,6 +74,7 @@ export function tikzDocument(code) {
     ownPicture ? '\\documentclass[border=2pt]{standalone}\n\\usepackage{tikz}' : '\\documentclass[tikz,border=2pt]{standalone}',
     ...(need.length ? [`\\usepackage{${need.join(',')}}`] : []),
     ...compat,
+    ...(filePre ? [filePre] : []),
     ...pre.filter(l => l.trim()),
     '\\begin{document}',
     text,

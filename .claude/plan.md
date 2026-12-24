@@ -23,7 +23,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ### 3. Toolbar and settings (floating toolbar buttons still dimmed)
 - [ ] Numbering settings in the toolbar (heading / figure / equation / table / callout styles in one place; the numbers and tags already work)
-- [ ] Macros (equation / TikZ macros per notes file)
+- [x] Macros (equation / TikZ macros per notes file) — ∑ Macros window done 2026-12-24
 - [ ] Font and text size
 - [ ] Customization window (gear): code highlighter colours, callout styles, fonts, toolbar, changeable shortcut keys
 - [ ] Callout styles page (old 04_Callout_Styles_Page.js: colours, symbols, numbered, own types)

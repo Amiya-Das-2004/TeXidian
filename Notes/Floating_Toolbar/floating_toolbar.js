@@ -8,6 +8,7 @@
 // Shown only while a note is open (note_page.js adds and removes it).
 // Phones: when the on-screen keyboard opens, the dock moves up so it stays above the keyboard.
 
+import { openMacrosWindow } from '../Macros/macros_window.js';
 import { openPdfExportDialog } from '../../src/Export/PDF/pdf_dialog.js';
 import { icon } from '../../src/Common/icons.js';
 import { showToast } from '../../src/Common/toast.js';
@@ -96,8 +97,8 @@ const DOCK_ITEMS = [
   { key: 'side', iconName: 'sidebar', color: 'green', title: 'Side panel', run: () => toggleSidePanel() },
   'sep',
   { key: 'mode', iconName: 'eye', color: 'green', title: 'Reading mode', run: () => setReadingMode(!isReadingMode()) },
-  'sep-soon',
-  { key: 'macros', iconName: 'sigma', color: 'purple', title: 'Macros' },
+  'sep',
+  { key: 'macros', iconName: 'sigma', color: 'purple', title: 'Macros (maths and TikZ, for all notes)', run: () => openMacrosWindow() },
   'sep-soon',
   { key: 'font', iconName: 'type', color: 'sky', title: 'Font' },
   { key: 'size', iconName: 'textSize', color: 'sky', title: 'Text size' },

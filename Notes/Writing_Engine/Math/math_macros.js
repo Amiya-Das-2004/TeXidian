@@ -1,6 +1,6 @@
 // math_macros.js — the maths macros, collected from three places (later ones win):
 //   1. TeXidian's built-in ones (below; from the old app)
-//   2. your notes file's macros (globalMacros.equation: \newcommand lines; a macros window comes later)
+//   2. your notes file's macros (globalMacros.equation: \newcommand lines; the ∑ Macros window, Notes/Macros/)
 //   3. the add-ons (math_addons.js, e.g. \cancelto; later from Customization.json)
 // They are read into one table once, and again only when that text changes.
 // TeXidian's own extras inside maths — \cite{key}, \fig{tag}, \eq{label} — are shown as simple
@@ -44,6 +44,11 @@ function macrosSplit(text) {
   return out;
 }
 
+let macrosSkipped = []; // [{ def, why }] the file's lines KaTeX could not read (the Macros window lists them)
+export function skippedMathMacros() {
+  return macrosSkipped.slice();
+}
+
 // The macros table for KaTeX (a fresh copy each time, so one formula can't change it for others)
 export function getMathMacros(katex, prepare) {
   const fileText = NotesState.globalMacros && typeof NotesState.globalMacros.equation === 'string' ? NotesState.globalMacros.equation : '';
@@ -52,6 +57,7 @@ export function getMathMacros(katex, prepare) {
   if (key !== macrosKey) {
     macrosKey = key;
     const table = { ...MATH_BUILTIN_MACROS };
+    macrosSkipped = [];
     // each definition on its own, so one mistake doesn't stop the rest; a second definition of
     // the same name replaces the first (\newcommand → \renewcommand)
     [...macrosSplit(fileText), ...macrosSplit(addonText)].forEach((def) => {
@@ -59,7 +65,10 @@ export function getMathMacros(katex, prepare) {
       const once = (d) => katex.renderToString(prepare(d).replace(/#([0-9a-fA-F]{3,8})(?=[}|])/g, '##$1'),
         { macros: table, globalGroup: true, throwOnError: true, trust: true, strict: 'ignore' });
       try { once(def); } catch (e) {
-        try { once(def.replace(/\\newcommand/g, '\\renewcommand')); } catch (e2) { console.warn('[maths] macro skipped:', def, e2.message); }
+        try { once(def.replace(/\\newcommand/g, '\\renewcommand')); } catch (e2) {
+          const why = [e, e2].map(x => String((x && x.message) || x).replace(/^KaTeX parse error:\s*/, '')).find(m => !/already defined|does not yet exist|not yet defined/i.test(m)) || String(e2.message || e2);
+          macrosSkipped.push({ def: def.trim(), why });
+        }
       }
     });
     macrosTable = table;
