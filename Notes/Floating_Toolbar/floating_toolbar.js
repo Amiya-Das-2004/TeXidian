@@ -73,6 +73,7 @@ const DOCK_CSS = `
     transition: transform 0.2s, color 0.2s, border-color 0.2s, background 0.2s;
   }
   .note-dock-btn:hover { transform: translateY(-1px); }
+  .note-dock-btn[data-key="numbering"] { width: auto; padding: 0 9px; border-radius: 999px; font: 800 10.5px var(--font-ui); letter-spacing: 0.08em; }
   .note-dock-btn.is-soon { opacity: 0.4; }
   .note-dock-btn.is-soon:hover { transform: none; }
   .note-dock-btn.sky:hover, .note-dock-btn.sky.is-on { color: #38bdf8; border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.1); }
@@ -103,7 +104,7 @@ const DOCK_ITEMS = [
   { key: 'library', iconName: 'book', color: 'sky', title: 'Library', run: () => openLibraryWindow() },
   { key: 'pdf', iconName: 'file', color: 'sky', title: 'Export as PDF' },
   'sep-soon',
-  { key: 'numbering', iconName: 'hash', color: 'amber', title: 'Numbering', run: btn => openNumberingMenu(btn) },
+  { key: 'numbering', text: 'CITE', color: 'amber', title: 'Citations in this note', run: btn => openNumberingMenu(btn) }, // owner, 2026-12-24: a CITE capsule, not #
   'sep',
   { key: 'help', iconName: 'help', color: 'sky', title: 'Shortcuts', run: () => openShortcutsHelp() },
 ];
@@ -137,7 +138,7 @@ export function getFloatingToolbar() {
   dockEl.innerHTML = DOCK_ITEMS.map(it => (typeof it === 'string'
     ? `<span class="note-dock-sep${it === 'sep-soon' ? ' sep-soon' : ''}" aria-hidden="true"></span>`
     : `<button type="button" class="note-dock-btn ${it.color}${it.run ? '' : ' is-soon'}" data-key="${it.key}"
-         title="${it.title}${it.run ? '' : ' (comes in a later step)'}" aria-label="${it.title}">${icon(it.iconName, 16)}</button>`)).join('');
+         title="${it.title}${it.run ? '' : ' (comes in a later step)'}" aria-label="${it.title}">${it.text ? it.text : icon(it.iconName, 16)}</button>`)).join('');
   dockEl.addEventListener('mousedown', e => e.preventDefault()); // the dock never takes the cursor out of the text
 
   dockEl.addEventListener('click', (e) => {
