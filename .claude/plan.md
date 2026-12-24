@@ -33,7 +33,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 ### 4. Note tools
 - [x] Outline in the side panel (from the headings, foldable) + the note's logo — done 2026-12-24
 - [x] Select several blocks; copy / paste blocks between notes — 2026-12-24
-- [~] Export a note as HTML / PDF — HTML done 2026-12-24 (one note: card ⋯; a group: ⤓ beside its name; read-only file with links + graph); PDF next
+- [x] Export a note as HTML / PDF — HTML done 2026-12-24 (one note: card ⋯; a group: ⤓ beside its name; read-only file with links + graph); PDF copied from the old app 2026-12-24 (owner will ask for changes to its dialog one by one)
 
 ### 5. Blocks still to build
 - [x] Columns (done 2026-12-24: one row; blocks stay normal while editing; side by side when reading if there is room)

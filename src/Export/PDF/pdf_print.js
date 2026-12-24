@@ -1,0 +1,213 @@
+// pdf_print.js — one note → A4 pages with a LaTeX article look → the browser's "Save as PDF".
+// Copied from the old app's I_PDF_Export/03_PDF_Print_Layout.js and fitted to the new note page:
+//   the note is opened and drawn in reading mode, and that drawing is copied into a hidden #tix-print-root, so
+//   numbering, equations, citations, the References list, TikZ / SVG pictures, images and callouts match the
+//   screen. A print stylesheet then shows only that copy: black on white, the chosen font, 10 / 11 / 12 pt,
+//   article-like margins, page numbers, a \maketitle-style title, and "keep blocks whole" — equations, tables,
+//   pictures, code and callouts never split unless the block is Breakable (block_breakable.js); headings never
+//   end a page; at least 3 lines of a paragraph at a page edge. Text stays real text in the PDF.
+// printNotePdf(noteId, opts) · PDF_MARGINS · PDF_BREAK_MODES
+
+import { NotesState } from '../../Notes_Data/notes_state.js';
+import { ensurePdfFont, PDF_MONO_FAMILY } from './pdf_fonts.js';
+import { pdfBreakValue } from '../../../Notes/Blocks/Block_Frame/block_breakable.js';
+import { openNoteId } from '../../../Notes/Note_Page/note_page.js';
+import { isReadingMode, setReadingMode } from '../../../Notes/Note_Page/reading_mode.js';
+import { imageUrl } from '../../../Notes/Image_Store/image_store.js';
+
+export const PDF_MARGINS = {
+  latex: { label: 'LaTeX article', top: 35, bottom: 38, side: 41 }, // ≈ article class, a4paper, 11pt
+  narrow: { label: 'Narrow (2 cm)', top: 20, bottom: 22, side: 20 },
+  minimal: { label: 'Minimal (5 mm)', top: 5, bottom: 9, side: 5 },
+  // No margin at all: content reaches the paper edge; there is no room for page numbers
+  none: { label: 'None (0 mm)', top: 0, bottom: 0, side: 0, noPageNumbers: true },
+};
+export const PDF_BREAK_MODES = {
+  blocks: "Each block's setting",
+  all: 'Break all blocks',
+  none: 'Keep all blocks whole',
+};
+const PDF_A4_WIDTH_MM = 210;
+
+function pdfToday() {
+  return new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+function pdfEscape(t) {
+  return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function pdfPrintCss(font, { sizePt, margins }) {
+  const m = PDF_MARGINS[margins] || PDF_MARGINS.latex;
+  const fam = `'${font.family}', 'Latin Modern Roman', 'Times New Roman', serif`;
+  const r = '#tix-print-root';
+  return `
+    @page { size: A4; margin: ${m.top}mm ${m.side}mm ${m.bottom}mm ${m.side}mm;
+      @bottom-center { content: ${m.noPageNumbers ? "''" : 'counter(page)'}; font-family: ${fam}; font-size: ${m.bottom < 12 ? Math.min(sizePt, 9) : sizePt}pt; color: #000; }
+      /* Empty margin boxes: Chrome / Edge / Brave leave out their own header / footer text (date, title, URL,
+         page x/y) where the page already uses that margin. "Headers and footers" can stay on. */
+      @top-left { content: ''; } @top-center { content: ''; } @top-right { content: ''; }
+      @bottom-left { content: ''; } @bottom-right { content: ''; } }
+    @media screen { ${r} { position: fixed; left: -20000px; top: 0; width: ${PDF_A4_WIDTH_MM - 2 * m.side}mm; } }
+    @media print {
+      :root { color-scheme: light !important; }
+      html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; height: auto !important; }
+      body > *:not(${r}) { display: none !important; }
+      ${r} { position: static !important; width: auto !important; }
+    }
+    ${r} { --text: #000; --text-secondary: #222; --text-dim: #444; --card: #fff; --surface: #fff; --bg: #fff; --bg-secondary: #fff;
+      --border: #9a9a9a; --border-light: #c8c8c8; --accent: #000; --accent-soft: transparent; --font-note: ${fam};
+      color: #000; background: #fff; font-family: ${fam}; font-size: ${sizePt}pt; line-height: 1.3;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    ${r} .note-page-space { padding: 0 !important; margin: 0 !important; max-width: none !important; width: 100% !important; }
+    ${r} .blk-list { gap: 0 !important; padding: 0 !important; margin: 0 !important; }
+    /* the chosen font everywhere except maths (KaTeX's own fonts), code and drawings */
+    ${r} *:not(.katex):not(.katex *):not(svg):not(svg *):not(code):not(code *):not(pre):not(pre *) { font-family: inherit; color: #000; }
+    ${r} .blk-list, ${r} .blk-text, ${r} .blk-line { font-size: 1em !important; line-height: 1.3 !important; }
+    ${r} .katex { font-size: ${font.mathScale}em !important; }
+    ${r} code, ${r} pre, ${r} code *, ${r} pre * { font-family: '${PDF_MONO_FAMILY}', 'Courier New', monospace !important; }
+    /* paragraphs: justified and hyphenated like LaTeX */
+    ${r} .blk-line { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+    ${r} [data-pdf-type="text"] + [data-pdf-type="text"] { margin-top: 0.55em !important; }
+    ${r} .fmt-marker { color: #000 !important; }
+    /* the LaTeX look: no cards, no colours, no rounded boxes */
+    ${r} *:not(svg):not(svg *) { border-radius: 0 !important; box-shadow: none !important; }
+    ${r} [data-pdf-type] { border-color: transparent !important; background: transparent !important; padding-left: 0 !important; padding-right: 0 !important; margin: 0.35em 0 !important; }
+    ${r} [data-pdf-type="equation"] *:not(svg *):not(.katex *) { border-color: transparent !important; background: transparent !important; }
+    ${r} [data-pdf-type="code"] .blk-code-view, ${r} [data-pdf-type="code"] .blk-code-view *, ${r} [data-pdf-type="code"] .blk-code-head { background: #f5f5f5 !important; color: #000 !important; border-color: #d0d0d0 !important; }
+    ${r} [data-pdf-type="code"] pre { font-size: 0.86em !important; line-height: 1.35 !important; white-space: pre-wrap !important; overflow: visible !important; }
+    ${r} [data-pdf-type="code"] .blk-code-nums { display: none !important; }
+    ${r} th { text-transform: none !important; letter-spacing: 0 !important; font-weight: 700 !important; background: transparent !important; }
+    ${r} table, ${r} thead, ${r} tbody, ${r} tr { background: transparent !important; color: #000 !important; }
+    ${r} .blk-text .blk-line + .blk-line { margin-top: 0.15em; }
+    ${r} td, ${r} th { border-color: #777 !important; color: #000 !important; background: transparent !important; }
+    ${r} .tix-callout { background: transparent !important; border-color: #000 !important; color: #000 !important; }
+    ${r} .tix-callout * { color: #000 !important; }
+    ${r} button, ${r} .blk-actions, ${r} .blk-pick, ${r} .blk-gap, ${r} .blk-add, ${r} .blk-code-copy, ${r} [contenteditable="false"].blk-actions,
+      ${r} .note-refs-edit, ${r} .tx-pdf-chip, ${r} .blk-resize, ${r} .img-handle { display: none !important; }
+    ${r} .blk-heading { font-family: ${fam} !important; font-weight: 700 !important; color: #000 !important; letter-spacing: 0 !important; line-height: 1.25 !important; }
+    ${r} .blk-hwrap { margin: 1.1em 0 0.45em !important; }
+    ${r} .blk-hwrap .h1 { font-size: 1.31em !important; }
+    ${r} .blk-hwrap .h2 { font-size: 1.09em !important; }
+    ${r} .blk-hwrap .h3, ${r} .blk-hwrap .h4, ${r} .blk-hwrap .h5, ${r} .blk-hwrap .h6 { font-size: 1em !important; }
+    ${r} a, ${r} .fmt-link, ${r} .tx-cite { color: #000 !important; text-decoration: none !important; }
+    ${r} .note-refs { border-top: 0 !important; margin-top: 1.6em !important; }
+    ${r} .note-refs-head { font-family: ${fam} !important; font-size: 1.09em !important; }
+    ${r} .note-refs li { font-size: 0.95em !important; break-inside: avoid; page-break-inside: avoid; }
+    /* Page breaks: data-pdf-break="no" keeps a block whole; "yes" lets it continue on the next page, but only
+       between its rows — the pieces below are never cut. */
+    ${r} [data-pdf-break="no"] { break-inside: avoid; page-break-inside: avoid; }
+    ${r} .katex-display, ${r} img, ${r} svg, ${r} tr, ${r} .blk-line, ${r} .tix-callout-head, ${r} .tix-pdf-title { break-inside: avoid; page-break-inside: avoid; }
+    ${r} .tix-callout-head { break-after: avoid; page-break-after: avoid; }
+    ${r} thead { display: table-header-group; } /* the header row repeats on the next page */
+    /* a scrolling box is never split by the browser: open them up */
+    ${r} .overflow-x-auto, ${r} .overflow-auto, ${r} .notes-table-scroll-container { overflow: visible !important; }
+    ${r} [data-pdf-break="yes"], ${r} [data-pdf-break="yes"] figure, ${r} [data-pdf-break="yes"] .tix-callout,
+      ${r} [data-pdf-break="yes"] table { break-inside: auto !important; page-break-inside: auto !important; }
+    ${r} [data-pdf-break="yes"] .tix-callout { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    ${r} [data-pdf-type="heading"], ${r} .blk-hwrap { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
+    ${r} .blk-line, ${r} p, ${r} li { orphans: 3; widows: 3; }
+    ${r} img { max-width: 100% !important; }
+    ${r} .tix-pdf-title { text-align: center; margin: 0 0 2.2em; }
+    ${r} .tix-pdf-title .t { font-size: 1.57em; line-height: 1.25; margin-bottom: 0.9em; }
+    ${r} .tix-pdf-title .a, ${r} .tix-pdf-title .d { font-size: 1.09em; margin-top: 0.45em; }
+  `;
+}
+
+function pdfWait(ms) {
+  return new Promise(res => setTimeout(res, ms));
+}
+
+// Open the note on its page and wait until it is drawn
+async function pdfOpenNote(noteId) {
+  if (openNoteId() !== noteId) {
+    location.hash = `#Notes?id=${encodeURIComponent(noteId)}`;
+    for (let i = 0; i < 50 && openNoteId() !== noteId; i++) await pdfWait(100);
+    if (openNoteId() !== noteId) throw new Error('The note could not be opened.');
+  }
+  await pdfWait(150);
+}
+
+// Removes the print copy and its stylesheet
+export function cleanupNotePdf() {
+  const root = document.getElementById('tix-print-root');
+  if (root) root.remove();
+  const style = document.getElementById('tix-pdf-print-style');
+  if (style) style.remove();
+}
+
+// Builds the print copy of one note (nothing is printed yet).
+// opts: { font, sizePt: 10|11|12, margins: 'latex'|'narrow'|'minimal'|'none', title, date, breaks: 'blocks'|'all'|'none' }
+export async function prepareNotePdf(noteId, opts = {}) {
+  const note = (NotesState.notes || []).find(n => n.id === noteId);
+  if (!note) throw new Error('Note not found.');
+  const options = { font: 'lmodern', sizePt: 11, margins: 'latex', title: true, date: true, breaks: 'blocks', ...opts };
+  if (!PDF_BREAK_MODES[options.breaks]) options.breaks = 'blocks';
+  cleanupNotePdf();
+  const font = await ensurePdfFont(options.font);
+  await pdfOpenNote(noteId);
+
+  // the note as it reads (reading mode), then back to how it was
+  const wasReading = isReadingMode();
+  if (!wasReading) { setReadingMode(true); await pdfWait(400); }
+  const space = document.querySelector('.note-page .note-page-space');
+  if (!space) { if (!wasReading) setReadingMode(false); throw new Error('The note is not on screen.'); }
+  const copy = space.cloneNode(true);
+  // pictures drawn on a canvas are not copied by cloneNode: copy them across
+  const canvasFrom = [...space.querySelectorAll('canvas')];
+  [...copy.querySelectorAll('canvas')].forEach((c, i) => {
+    try { const img = document.createElement('img'); img.src = canvasFrom[i].toDataURL('image/png'); img.style.width = `${canvasFrom[i].clientWidth}px`; c.replaceWith(img); } catch (_) { c.remove(); }
+  });
+  if (!wasReading) setReadingMode(false);
+
+  const style = document.createElement('style');
+  style.id = 'tix-pdf-print-style';
+  style.textContent = pdfPrintCss(font, options);
+  document.head.appendChild(style);
+
+  const root = document.createElement('div');
+  root.id = 'tix-print-root';
+  root.setAttribute('lang', 'en'); // hyphenation dictionary
+  if (options.title) {
+    const author = note.meta && note.meta.author && note.meta.author !== 'User' ? note.meta.author : '';
+    root.insertAdjacentHTML('beforeend', `<header class="tix-pdf-title"><div class="t">${pdfEscape(note.title || 'Untitled')}</div>${author ? `<div class="a">${pdfEscape(author)}</div>` : ''}${options.date ? `<div class="d">${pdfEscape(pdfToday())}</div>` : ''}</header>`);
+  }
+  root.appendChild(copy);
+  copy.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+  // every block gets its type (for the LaTeX look) and its page-break setting
+  const byId = new Map((note.blocks || []).map(b => [b.id, b]));
+  copy.querySelectorAll('[data-block-id]').forEach((el) => {
+    const b = byId.get(el.getAttribute('data-block-id')) || { type: 'text' };
+    el.setAttribute('data-pdf-type', b.type || 'text');
+    el.setAttribute('data-pdf-break', pdfBreakValue(b, options.breaks));
+    // a 3D view (a live frame) → its saved picture
+    el.querySelectorAll('iframe').forEach((f) => {
+      const src = b.snapshot ? imageUrl(b.snapshot) : '';
+      if (src) { const img = document.createElement('img'); img.src = src; img.style.width = '100%'; f.replaceWith(img); } else f.remove();
+    });
+  });
+  copy.querySelectorAll('iframe').forEach(f => f.remove());
+  document.body.appendChild(root);
+
+  // every picture must be loaded before printing
+  const imgs = [...root.querySelectorAll('img')];
+  imgs.forEach((img) => { img.loading = 'eager'; });
+  await Promise.all(imgs.map(img => (img.complete ? Promise.resolve() : new Promise((res) => { img.onload = res; img.onerror = res; }))));
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  return cleanupNotePdf;
+}
+
+// Prepares the note and opens the print window ("Save as PDF"); the PDF's file name is the note's title
+export async function printNotePdf(noteId, opts = {}) {
+  const note = (NotesState.notes || []).find(n => n.id === noteId);
+  await prepareNotePdf(noteId, opts);
+  const oldTitle = document.title;
+  document.title = String((note && note.title) || 'Note').replace(/[\\/:*?"<>|]+/g, '').trim() || 'Note';
+  const finish = () => {
+    window.removeEventListener('afterprint', finish);
+    document.title = oldTitle;
+    cleanupNotePdf();
+  };
+  window.addEventListener('afterprint', finish);
+  window.print();
+}

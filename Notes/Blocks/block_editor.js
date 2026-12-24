@@ -366,6 +366,15 @@ const edContext = {
     edRefsTimer = setTimeout(() => { if (edHolder && edNote) drawReferences(edHolder, edNote); }, 500);
   },
 
+  // A small change to one block's settings (e.g. its PDF "Breakable" switch): one undo step, saved
+  updateBlock(block, apply) {
+    edBefore();
+    edEnsureInNote(block);
+    apply();
+    edStable = JSON.stringify(edNote.blocks);
+    edCommit();
+  },
+
   newBlockAfter(block) {
     edBefore();
     edEnsureInNote(block);

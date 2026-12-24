@@ -266,3 +266,8 @@ TeXidian/
 | `Notes/Blocks/Block_Ops/block_clone.js` | copies of blocks for a note: fresh ids, members, tag / label renames |
 | `src/Export/html_export.js` | Export as HTML: one note or a group → a read-only one-file HTML |
 | `src/Export/read_only.js` | an exported HTML opens read-only (reading mode locked, editing controls hidden) |
+| `src/Export/PDF/pdf_dialog.js` | the Export as PDF dialog (fonts, size, margins, page breaks, title) — copied from the old app |
+| `src/Export/PDF/pdf_print.js` | one note → hidden print copy + LaTeX-look print CSS → the browser's Save as PDF |
+| `src/Export/PDF/pdf_fonts.js` | the five PDF fonts + mono; loads pdf_font_data.js only when needed |
+| `src/Export/PDF/pdf_font_data.js` | the embedded fonts (WOFF2, base64, 830 KB; licences in Font_Licenses.md) |
+| `Notes/Blocks/Block_Frame/block_breakable.js` | the "Breakable" switch (may this block continue on the next PDF page?) |

@@ -8,6 +8,7 @@
 // Shown only while a note is open (note_page.js adds and removes it).
 // Phones: when the on-screen keyboard opens, the dock moves up so it stays above the keyboard.
 
+import { openPdfExportDialog } from '../../src/Export/PDF/pdf_dialog.js';
 import { icon } from '../../src/Common/icons.js';
 import { showToast } from '../../src/Common/toast.js';
 import { toggleSidePanel, onSidePanelChange, isSidePanelOpen } from '../Side_Panel/side_panel.js';
@@ -102,7 +103,7 @@ const DOCK_ITEMS = [
   { key: 'size', iconName: 'textSize', color: 'sky', title: 'Text size' },
   'sep-soon',
   { key: 'library', iconName: 'book', color: 'sky', title: 'Library', run: () => openLibraryWindow() },
-  { key: 'pdf', iconName: 'file', color: 'sky', title: 'Export as PDF' },
+  { key: 'pdf', iconName: 'file', color: 'sky', title: 'Export as PDF', run: () => { const id = openNoteId(); if (id) openPdfExportDialog(id); } },
   'sep-soon',
   { key: 'numbering', text: 'CITE', color: 'amber', title: 'Citations in this note', run: btn => openNumberingMenu(btn) }, // owner, 2026-12-24: a CITE capsule, not #
   'sep',

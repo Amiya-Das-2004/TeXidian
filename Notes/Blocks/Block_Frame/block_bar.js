@@ -18,6 +18,7 @@ import { BULLET_MARKS, NUMBER_STYLES, numberLabel } from '../../Writing_Engine/i
 import { NUMBER_STYLES_LIST } from '../../Writing_Engine/numbering.js';
 import { openHalfColourPicker, mirrorColour, colourForTheme } from '../../../src/Common/half_colour_picker.js';
 import { getTheme } from '../../../src/Theme/theme.js';
+import { makeBreakableToggle } from './block_breakable.js';
 
 export const BLOCK_BAR_CSS = `
   .blk-actions { position: fixed; z-index: 64; display: none; box-sizing: border-box; }
@@ -213,6 +214,8 @@ export function makeBlockBar(block, ctx, number = 0, { inside = false, extra = n
   const actions = `<span class="blk-bar-acts">${BAR_ACTIONS.map(([act, ic, title, cls]) => btn('data-act', act, title, cls, icon(ic, 13))).join('')}</span>`;
   bar.innerHTML = `<div class="blk-bar-row">${number ? `<span class="blk-bar-num" title="Block ${number}">${number}</span>` : ''}${own}<span class="blk-bar-fill"></span>${actions}</div>`;
   if (extra) bar.querySelector('.blk-bar-fill').before(extra);
+  const brk = ctx.updateBlock ? makeBreakableToggle(block, flip => ctx.updateBlock(block, flip)) : null; // PDF page breaks (Block_Frame/block_breakable.js)
+  if (brk) bar.querySelector('.blk-bar-acts').before(brk);
   if (isText) { // the colour button: a new random colour each time the block starts being edited
     bar._colour = barRandomColour();
     bar._onActivate = () => { bar._colour = barRandomColour(); barShowColour(bar); };
