@@ -1,7 +1,7 @@
 // tikz_guide.js — TikZ examples for the "?" box's TikZ tab (owner, 2026-12-24): each one says what it shows,
 // a Copy button (copies its code; the code itself isn't shown — owner, 2026-12-24), and its picture — a ready-made file, Guide_Pictures/<tikzKey(code)>.svg, so
 // the Help box never runs the engine (owner). After changing an example, make its picture again:
-// tools/make_tikz_guide_pictures.js. A missing picture (or the one-file build, which has no files) shows
+// Tools/make_tikz_guide_pictures.js. A missing picture (or the one-file build, which has no files) shows
 // a short note instead.
 
 import { tikzKey } from './tikz_engine.js';

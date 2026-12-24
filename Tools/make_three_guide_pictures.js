@@ -2,7 +2,7 @@
 // and saves each picture as Notes/Blocks/Three_D/Guide_Pictures/<key>.webp (key = threeCodeKey(code)), so the
 // Help box only shows files (owner, 2026-12-24). Run it after changing an example:
 //   python3 -m http.server 8765 --bind 127.0.0.1      (in the repo, in another terminal)
-//   node tools/make_three_guide_pictures.js           (needs Playwright; unused old pictures are removed)
+//   node Tools/make_three_guide_pictures.js           (needs Playwright; unused old pictures are removed)
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');

@@ -1,6 +1,6 @@
 // three_guide.js — 3D examples for the "?" box's 3D tab (owner, 2026-12-24; like the TikZ tab): what each
 // shows, a Copy button (copies its code; the code itself isn't shown — owner, 2026-12-24) and a ready-made picture: Guide_Pictures/<threeCodeKey(code)>.webp (no code
-// runs in the Help box). After changing an example, make its picture again: tools/make_three_guide_pictures.js.
+// runs in the Help box). After changing an example, make its picture again: Tools/make_three_guide_pictures.js.
 
 import { threeCodeKey } from './three_block.js';
 

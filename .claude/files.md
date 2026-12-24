@@ -26,7 +26,7 @@ TeXidian/
 │   ├── bookmarks_panel.js   ← NEW: the right side panel; 3–5 cards per row by panel width
 │   ├── bookmark_context_menu.js ← NEW: card menu (right-click / press and hold); uses src/Common/popup_menu.js
 │   └── bookmarks_storage.js ← NEW: load/save the linked Bookmarks file; HTML data; linkBookmarksFile(name); reads old combined files
-├── tools/
+├── Tools/
 │   └── make_katex_source.py ← run by hand to store a new KaTeX version (makes Notes/Writing_Engine/Math/katex_source.js)
 ├── Notes/                ← the note editor (built step by step, see plan.md Phase 4)
 │   ├── Note_Page/
@@ -79,7 +79,7 @@ TeXidian/
 │   │       ├── math_engine.js  ← renderMath(tex, {display}) / renderMathResult() → {html, error} — the one door; light|dark colours; links; renderMathKeep() + rememberGoodMath(): mistakes never red (last good drawing faded, or row by row, else amber)
 │   │       ├── math_preview.js ← the maths preview strip: while the cursor is in $…$ (text/heading), shows the drawn maths just above the block; mistakes → last good drawing faded + amber badge
 │   │       ├── katex_loader.js ← getKatex(): runs the stored KaTeX + mhchem, adds its CSS (fonts inside)
-│   │       ├── katex_source.js ← GENERATED (tools/make_katex_source.py): KaTeX 0.19.1 JS, mhchem JS, CSS with woff2 fonts
+│   │       ├── katex_source.js ← GENERATED (Tools/make_katex_source.py): KaTeX 0.19.1 JS, mhchem JS, CSS with woff2 fonts
 │   │       ├── math_macros.js  ← getMathMacros(): built-ins + notes file globalMacros.equation + add-ons
 │   │       └── math_addons.js  ← default add-ons (\cancelto: macro + CSS + arrow layout JS); later from Customization.json
 │   ├── Floating_Toolbar/
@@ -230,14 +230,14 @@ TeXidian/
 | `.github/workflows/install-tikz-engine.yml` | GitHub action: copies mp-tikz-wasm's release into TikZ_Engine/ on main |
 | `.nojekyll` | GitHub Pages serves every file as it is (the engine's files) |
 | `Notes/Blocks/TikZ/Guide_Pictures/*.svg` | the Help box's TikZ example pictures, named by tikzKey(code) |
-| `tools/make_tikz_guide_pictures.js` | redraws those pictures with the engine (needs the local server + Playwright) |
+| `Tools/make_tikz_guide_pictures.js` | redraws those pictures with the engine (needs the local server + Playwright) |
 | `Notes/Blocks/Three_D/three_block.js` | the 3D view block: saved picture, live run, size handles, code editor, strip |
 | `Notes/Blocks/Three_D/three_frame.js` | runs the code in a sandboxed iframe with our three.js (import map); quick scene or web page; snapshot / reset |
 | `Notes/Blocks/Three_D/three_templates.js` | your 3D templates (Customization.json "threeTemplates") |
 | `Notes/Blocks/Three_D/three_guide.js` | the "?" box's 3D tab (examples + ready pictures) |
 | `Notes/Blocks/Three_D/lib/` | our copy of three.js r188 (+ a few addons), MIT |
 | `Notes/Blocks/Three_D/Guide_Pictures/*.webp` | the 3D tab's example pictures |
-| `tools/make_three_guide_pictures.js` | remakes those pictures |
+| `Tools/make_three_guide_pictures.js` | remakes those pictures |
 | `Notes/Blocks/SVG/svg_block.js` | the SVG block: editable SVG code, live picture, Format, size, caption, strip |
 | `Notes/Blocks/SVG/svg_templates.js` | your SVG templates (Customization.json "svgTemplates") |
 | `Notes/Writing_Engine/code_format.js` | Format code for JavaScript / HTML (the 3D block): indents by brackets and tags |

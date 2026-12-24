@@ -2,7 +2,7 @@
 // and saves each as Notes/Blocks/TikZ/Guide_Pictures/<key>.svg (key = tikzKey(code)), so the Help box
 // only shows files and never runs the engine (owner, 2026-12-24). Run it after changing an example:
 //   python3 -m http.server 8765 --bind 127.0.0.1      (in the repo, in another terminal)
-//   node tools/make_tikz_guide_pictures.js            (needs Playwright; old pictures no longer used are removed)
+//   node Tools/make_tikz_guide_pictures.js            (needs Playwright; old pictures no longer used are removed)
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
