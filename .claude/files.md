@@ -251,3 +251,8 @@ TeXidian/
 | `Library/cite_card.js` | a click on a citation shows a card about the paper(s) |
 | `Library/reference_format.js` | a note's reference list as data: IEEE-like (numbered) / APA-like (author styles) text |
 | `Library/references_section.js` | draws the References list after a note's last block; per-note settings; Go to reference |
+| `Library/pdfjs/` | our copy of PDF.js 6.5.438 (Apache-2.0) |
+| `Library/paper_name.js` | the PDF naming scheme and tolerant file-name matching (old app) |
+| `Library/pdf_files.js` | the document folder's PDFs: list, find for a paper, read, path of a chosen file |
+| `Library/pdf_open.js` | open a paper's PDF (folder → DOI → link), Link / Unlink PDF, Find PDFs |
+| `Library/pdf_reader.js` | TeXidian's PDF reader in the dock panel (lazy pages, text layer, zoom, page jump) |

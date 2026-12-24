@@ -42,7 +42,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [ ] (TeXidianAPI + the skill get these block types when they are built)
 
 ### 6. Research and connections
-- [~] BibTeX library and `\cite{}` (Library.json; the document folder is where PDFs are looked for) — library step 1 done 2026-12-24 (Library/: store, BibTeX parser, Library window, buttons); steps 2 (citations) and 3 (references) done 2026-12-24; next: paper PDFs
+- [~] BibTeX library and `\cite{}` (Library.json; the document folder is where PDFs are looked for) — library step 1 done 2026-12-24 (Library/: store, BibTeX parser, Library window, buttons); steps 2, 3 and 4a done 2026-12-24; next: 4b (Drive PDFs)
 - [x] References list at the end of a note — 2026-12-24
 - [ ] Paper PDFs (find in the document folder, computer first then Drive; open beside the note)
   ↳ Full plan: "Library plan" section below (proposed 2026-12-24, waiting for the owner's OK)
@@ -259,7 +259,7 @@ Step 3 ✔ (2026-12-24) — References at the end of a note
 - Settings in the same # popup: heading ("References"), show DOI / link, text size.
 - Each reference: Open PDF / DOI; shows in reading mode (and later in the PDF export).
 
-Step 4 — Paper PDFs and the reader
+Step 4 — Paper PDFs and the reader (4a ✔ 2026-12-24: computer folder + reader; 4b next: Google Drive + the kept copy)
 - Where: the document folder already connected (computer and / or Google Drive, sub-folders too).
 - Matching: the old naming scheme "(Shekhar_&_Pillai_et_al)_Title_Words.pdf" (tolerant), or link a PDF by hand.
   Saved in the paper: pdf = { local path, driveId, name } (Library.json).

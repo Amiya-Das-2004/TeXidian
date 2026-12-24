@@ -8,7 +8,7 @@
 // next save); a message says to connect a Library file.
 // Old notes files kept the library inside them (NotesState.bibliography / citationStyle): those papers are
 // shown too, and the next change writes them all into Library.json (the notes file is not changed).
-// getPaperGroups() · setPaperGroup(idOrKey, group) · renamePaperGroup(old, new) ·
+// getPaperGroups() · setPaperGroup(idOrKey, group) · renamePaperGroup(old, new) · setPaperPdf(idOrKey, pdf) · setPaperPdfs(map) ·
 // getLibraryEntries() · findLibraryEntry(key) · getCitationStyle() · setCitationStyle(s) · saveLibraryEntry(e)
 // → { ok, error } · deleteLibraryEntry(idOrKey) · readBibtexForLibrary(raw) · addParsedToLibrary(list)
 // · getLibraryData() · onLibraryChange(fn) · startLibrary() · citeLabel(entry, style, num) · citeAuthors(entry)
@@ -116,6 +116,25 @@ export function renamePaperGroup(from, to) {
   const list = getLibraryEntries().map(e => (String(e.group || '').trim() === a ? { ...e, group: b } : e));
   const groups = getPaperGroups(list).map(g => (g === a ? b : g)).filter(Boolean);
   libWrite(list, getCitationStyle(), [...new Set(groups)]);
+}
+
+// Remember where a paper's PDF is (pdf = { local, name } — only the place, never the PDF) or forget it (null)
+export function setPaperPdf(idOrKey, pdf) {
+  const t = String(idOrKey || '').toLowerCase();
+  const list = getLibraryEntries().map((e) => {
+    if (String(e.id || '').toLowerCase() !== t && String(e.key || '').toLowerCase() !== t) return e;
+    const next = { ...e };
+    if (pdf) next.pdf = { ...pdf }; else delete next.pdf;
+    return next;
+  });
+  libWrite(list, getCitationStyle());
+}
+
+// Many at once (Find PDFs): Map id/key → pdf
+export function setPaperPdfs(found) {
+  if (!found.size) return;
+  const list = getLibraryEntries().map(e => (found.has(e.id || e.key) ? { ...e, pdf: { ...found.get(e.id || e.key) } } : e));
+  libWrite(list, getCitationStyle());
 }
 
 export function setCitationStyle(style) {

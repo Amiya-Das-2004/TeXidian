@@ -7,8 +7,9 @@
 //   · + Add: a Group box (your groups are offered as you type; any new name makes a new group) and the
 //     BibTeX box (empty — paste one or many entries) → Read → a preview (same key as one you have is
 //     marked: skip or replace) → Add.
-//   · Each card: key, title, authors, year · journal · volume · pages, DOI / link; ⋯ → Copy cite
-//     ($\cite{key}$), Edit BibTeX, Move to group, Delete.
+//   · Each card: key, title, authors, year · journal · volume · pages, DOI / link, a red PDF button when its PDF is
+//     linked; ⋯ → Copy cite ($\cite{key}$), Edit BibTeX, Move to group, Open PDF / Link (Change) PDF… / Unlink, Delete.
+//   · ⋯ in the top bar → Find PDFs (looks through your document folder and links the papers' PDFs; library step 4).
 //   · How citations look ([1] / (Einstein, 1935)) and their numbers belong to each note, not to the library.
 //   · Opens only with Library.json linked (need_library.js asks to connect it first); the one-file HTML keeps
 //     its library inside itself, so it opens there as it is.
@@ -19,6 +20,7 @@ import { showToast } from '../src/Common/toast.js';
 import { openPopupMenu } from '../src/Common/popup_menu.js';
 import { withLibraryFile } from './need_library.js';
 import { BibEntryDoi, BibEntryLink, parseBibtex, libraryEntryFromParsed } from './bibtex_parser.js';
+import { openPaperPdf, paperHasPdf, linkPaperPdf, unlinkPaperPdf, findPdfsForLibrary } from './pdf_open.js';
 import {
   getLibraryEntries, saveLibraryEntry, deleteLibraryEntry, readBibtexForLibrary, addParsedToLibrary,
   onLibraryChange, getPaperGroups, setPaperGroup, renamePaperGroup,
@@ -84,6 +86,10 @@ const LIB_CSS = `
   .lib-card-top code { font: 700 11.5px var(--font-code); color: var(--accent); background: var(--accent-soft); padding: 1px 7px; border-radius: 6px;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .lib-card-top .lib-type { font: 600 10.5px var(--font-ui); color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+  .lib-pdf { margin-left: auto; height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid color-mix(in srgb, #ef4444 45%, var(--border));
+    background: color-mix(in srgb, #ef4444 10%, transparent); color: #ef4444; font: 700 10.5px var(--font-ui); cursor: pointer; letter-spacing: 0.04em; }
+  .lib-pdf:hover { background: color-mix(in srgb, #ef4444 20%, transparent); }
+  .lib-pdf + .lib-more { margin-left: 2px; }
   .lib-more { margin-left: auto; width: 26px; height: 26px; border-radius: 7px; border: 1px solid transparent; background: none; color: var(--text-dim); cursor: pointer;
     font: 700 15px/1 var(--font-ui); flex-shrink: 0; }
   .lib-more:hover { border-color: var(--border); color: var(--text); background: var(--surface); }
@@ -93,7 +99,7 @@ const LIB_CSS = `
   .lib-links a { color: var(--accent); text-decoration: none; }
   .lib-links a:hover { text-decoration: underline; }
   .lib-none { padding: 26px; text-align: center; font: italic 13px var(--font-ui); color: var(--text-dim); border: 1px dashed var(--border); border-radius: 12px; }
-  @media (max-width: 560px) { .lib-groupbtn { max-width: 38%; padding: 0 9px; } .lib-btn.lib-addbtn { padding: 0 10px; } }
+  @media (max-width: 560px) { .lib-top { flex-wrap: wrap; } .lib-search { order: 9; flex-basis: 100%; } .lib-groupbtn { max-width: none; flex: 1 1 auto; padding: 0 9px; } .lib-btn.lib-addbtn { padding: 0 10px; } }
 `;
 
 function libEscape(text) {
@@ -152,6 +158,7 @@ function libOpen() {
         <button type="button" class="lib-groupbtn" data-lib="groups" title="Show one group"><span></span>▾</button>
         <input type="search" class="lib-search" placeholder="Search papers…" title="Search by key, title, author, year, journal or group" spellcheck="false" aria-label="Search the library">
         <button type="button" class="lib-btn is-primary lib-addbtn" data-lib="add">+ Add</button>
+        <button type="button" class="lib-btn lib-tools" data-lib="tools" title="More: find PDFs" aria-label="More">⋯</button>
       </div>
       <div class="lib-paste">
         <div class="lib-paste-head"><span class="lib-paste-title"></span>
@@ -164,7 +171,7 @@ function libOpen() {
     </div>`,
     buttons: [{ label: 'Close', primary: true, onClick: () => { if (stop) stop(); } }],
     onDismiss: () => { if (stop) stop(); },
-    onOpen: (box) => {
+    onOpen: (box, closeBox) => {
       const search = box.querySelector('.lib-search');
       const paste = box.querySelector('.lib-paste');
       const raw = box.querySelector('.lib-raw');
@@ -173,13 +180,14 @@ function libOpen() {
       let editing = null; // the paper whose BibTeX is being edited
       let read = [];      // papers read from the paste
 
+      const openPdf = (entry) => { if (stop) stop(); closeBox(); openPaperPdf(entry); }; // the reader shows beside the note, not under this window
       const card = (e) => {
         const doi = BibEntryDoi(e);
         const link = BibEntryLink(e);
         const meta = [e.year, libShow(e.journal), e.volume ? `vol. ${e.volume}` : '', e.pages ? `pp. ${String(e.pages).replace(/-+/g, '–')}` : ''].filter(Boolean).join(' · ');
         const who = libAuthors(e.author || e.editor);
         return `<div class="lib-card" data-id="${libEscape(e.id || e.key)}">
-          <div class="lib-card-top"><code title="${libEscape(e.key)}">${libEscape(e.key)}</code><span class="lib-type">${libEscape(e.type || '')}</span>
+          <div class="lib-card-top"><code title="${libEscape(e.key)}">${libEscape(e.key)}</code><span class="lib-type">${libEscape(e.type || '')}</span>${paperHasPdf(e) ? `<button type="button" class="lib-pdf" data-lib="pdf" title="Open the PDF: ${libEscape(e.pdf.name || '')}">PDF</button>` : ''}
             <button type="button" class="lib-more" data-lib="more" title="More" aria-label="More for ${libEscape(e.key)}">⋯</button></div>
           ${e.title ? `<div class="lib-title">${libEscape(libShow(e.title))}</div>` : ''}
           ${who ? `<div class="lib-meta">${libEscape(who)}</div>` : ''}
@@ -235,6 +243,11 @@ function libOpen() {
             { key: 'cite', glyph: '⧉', label: 'Copy cite', hint: '$\\cite{…}$' },
             { key: 'edit', glyph: '✎', label: 'Edit BibTeX' },
             { key: 'move', glyph: '▤', label: 'Move to group…', hint: entry.group ? entry.group : 'Uncategorized' },
+            'sep',
+            ...(paperHasPdf(entry) ? [{ key: 'pdf', glyph: '▤', label: 'Open PDF', hint: entry.pdf.name }] : []),
+            { key: 'link', glyph: '⇲', label: paperHasPdf(entry) ? 'Change PDF…' : 'Link PDF…', hint: 'from your document folder' },
+            ...(paperHasPdf(entry) ? [{ key: 'unlink', glyph: '⊘', label: 'Unlink PDF' }] : []),
+            'sep',
             { key: 'delete', glyph: '✕', label: 'Delete' },
           ],
           onPick: async (key) => {
@@ -244,7 +257,10 @@ function libOpen() {
             else if (key === 'move') {
               libAskGroup({ title: `Move “${entry.key}”`, label: 'Group (empty = Uncategorized)', value: entry.group || '', okLabel: 'Move',
                 onOk: (g) => { setPaperGroup(entry.id || entry.key, g); showToast(`Moved to “${g || 'Uncategorized'}”`); } });
-            } else if (key === 'delete') {
+            } else if (key === 'pdf') openPdf(entry);
+            else if (key === 'link') { try { await linkPaperPdf(entry); } catch (err) { showToast(String(err.message || err), 'error'); } }
+            else if (key === 'unlink') unlinkPaperPdf(entry);
+            else if (key === 'delete') {
               if (confirm(`Delete “${entry.key}” from the library?`)) { deleteLibraryEntry(entry.id || entry.key); showToast(`“${entry.key}” deleted`); }
             }
           },
@@ -280,6 +296,18 @@ function libOpen() {
           libAskGroup({ title: 'Rename the group', label: 'New name (empty = its papers become Uncategorized)', value: old, okLabel: 'Rename',
             onOk: (g) => { if (libGroupShown === old) libGroupShown = g || LIB_ALL; renamePaperGroup(old, g); } });
         } else if (act === 'more' && entry) cardMenu(b, entry);
+        else if (act === 'pdf' && entry) openPdf(entry);
+        else if (act === 'tools') {
+          const r = b.getBoundingClientRect();
+          openPopupMenu({
+            x: r.right - 260, y: r.bottom + 4,
+            items: [{ key: 'find', glyph: '⌕', label: 'Find PDFs', hint: 'in your document folder' }],
+            onPick: async () => {
+              const res = await findPdfsForLibrary();
+              if (res) showToast(`${res.files} PDF${res.files === 1 ? '' : 's'} in the folder — ${res.found} newly linked${res.without ? `, ${res.without} paper${res.without === 1 ? '' : 's'} still without one` : ''}`, 'ok', 5000);
+            },
+          });
+        }
         else if (act === 'read') {
           if (editing) { // save the edited BibTeX of one paper (its group stays)
             const p = parseBibtex(raw.value)[0];

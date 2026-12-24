@@ -7,6 +7,8 @@
 // drawReferences(holder, note) · noteReferenceSettings(note) · goToReference(key)
 
 import { buildReferenceList, referenceMarkupToHtml } from './reference_format.js';
+import { findLibraryEntry } from './library_store.js';
+import { openPaperPdf } from './pdf_open.js';
 
 export const REFERENCES_CSS = `
   .note-refs { margin: 2.2em 0 1em; padding-top: 1em; border-top: 1px solid var(--border); font-family: var(--font-note); color: var(--text); }
@@ -55,12 +57,21 @@ export function drawReferences(holder, note) {
     holder.appendChild(sec);
   } else if (sec !== holder.lastElementChild) holder.appendChild(sec);
   sec.innerHTML = `<h2 class="note-refs-head">${refsHtmlEscape(set.heading)}</h2><ol>${list.map((x) => {
-    const links = set.links && (x.doi || x.url) ? `<span class="note-refs-links">${x.doi ? `<a href="https://doi.org/${refsHtmlEscape(encodeURI(x.doi))}" target="_blank" rel="noopener">DOI</a>` : ''}${x.url ? `<a href="${refsHtmlEscape(x.url)}" target="_blank" rel="noopener">Link</a>` : ''}</span>` : '';
+    const pdf = x.entry && x.entry.pdf && x.entry.pdf.local ? `<a href="#" data-ref-pdf="${refsHtmlEscape(x.entry.key)}" title="Open the PDF beside the note">PDF</a>` : '';
+    const links = set.links && (x.doi || x.url || pdf) ? `<span class="note-refs-links">${pdf}${x.doi ? `<a href="https://doi.org/${refsHtmlEscape(encodeURI(x.doi))}" target="_blank" rel="noopener">DOI</a>` : ''}${x.url ? `<a href="${refsHtmlEscape(x.url)}" target="_blank" rel="noopener">Link</a>` : ''}</span>` : '';
     const n = x.number ? `[${x.number}]` : (x.entry ? '' : '[?]');
     return `<li data-ref-key="${refsHtmlEscape(String(x.key).toLowerCase())}">${n ? `<span class="note-refs-n">${n}</span>` : ''}<span class="note-refs-text">${x.entry
       ? referenceMarkupToHtml(x.text) : `<span class="note-refs-miss">${refsHtmlEscape(x.key)} — not in your library</span>`}${links}</span></li>`;
   }).join('')}</ol>`;
 }
+
+// A click on "PDF" in the list opens it beside the note
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('[data-ref-pdf]');
+  if (!a) return;
+  e.preventDefault();
+  openPaperPdf(findLibraryEntry(a.dataset.refPdf));
+});
 
 // Scroll to a paper's line in the list and light it up briefly → true when it is there
 export function goToReference(key) {

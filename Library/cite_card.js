@@ -9,6 +9,7 @@ import { BibEntryDoi, BibEntryLink } from './bibtex_parser.js';
 import { showToast } from '../src/Common/toast.js';
 import { setCiteClickHandler } from '../Notes/Writing_Engine/Math/math_engine.js';
 import { goToReference } from './references_section.js';
+import { openPaperPdf, paperHasPdf } from './pdf_open.js';
 
 const CITE_CARD_CSS = `
   .cite-card { position: fixed; z-index: 240; width: min(380px, calc(100vw - 16px)); max-height: 60vh; overflow-y: auto; padding: 10px; border-radius: 12px;
@@ -78,13 +79,15 @@ export function openCiteCard(keys, anchor) {
     const link = BibEntryLink(e);
     const meta = [e.year, citeCardShow(e.journal), e.volume ? `vol. ${e.volume}` : '', e.pages ? `pp. ${String(e.pages).replace(/-+/g, '–')}` : ''].filter(Boolean).join(' · ');
     const inList = document.querySelector(`.note-page .note-refs li[data-ref-key="${CSS.escape(String(e.key).toLowerCase())}"]`);
-    return `<div class="cite-card-one"><div class="cite-card-top"><code>${citeCardEscape(e.key)}</code>${inList ? `<button type="button" data-goref="${citeCardEscape(e.key)}" title="Scroll to it in the References list">Go to reference</button>` : ''}<button type="button" data-copy="${citeCardEscape(e.key)}" title="Copy the key"${inList ? ' style="margin-left:4px"' : ''}>Copy key</button></div>
+    return `<div class="cite-card-one"><div class="cite-card-top"><code>${citeCardEscape(e.key)}</code>${inList ? `<button type="button" data-goref="${citeCardEscape(e.key)}" title="Scroll to it in the References list">Go to reference</button>` : ''}<button type="button" data-copy="${citeCardEscape(e.key)}" title="Copy the key"${inList ? ' style="margin-left:4px"' : ''}>Copy key</button>${paperHasPdf(e) ? `<button type="button" data-openpdf="${citeCardEscape(e.key)}" style="margin-left:4px" title="Open the PDF beside the note">Open PDF</button>` : ''}</div>
       ${e.title ? `<div class="cite-card-title">${citeCardEscape(citeCardShow(e.title))}</div>` : ''}
       ${e.author || e.editor ? `<div class="cite-card-meta">${citeCardEscape(citeCardAuthors(e.author || e.editor))}</div>` : ''}
       ${meta ? `<div class="cite-card-meta">${citeCardEscape(meta)}</div>` : ''}
       ${doi || link ? `<div class="cite-card-links">${doi ? `<a href="https://doi.org/${citeCardEscape(encodeURI(doi))}" target="_blank" rel="noopener">DOI</a>` : ''}${link ? `<a href="${citeCardEscape(link)}" target="_blank" rel="noopener">Link</a>` : ''}</div>` : ''}</div>`;
   }).join('');
   el.addEventListener('click', async (e) => {
+    const op = e.target.closest('[data-openpdf]');
+    if (op) { closeCiteCard(); openPaperPdf(findLibraryEntry(op.dataset.openpdf)); return; }
     const go = e.target.closest('[data-goref]');
     if (go) { closeCiteCard(); goToReference(go.dataset.goref); return; }
     const b = e.target.closest('[data-copy]');
