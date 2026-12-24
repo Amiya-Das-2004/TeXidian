@@ -7,6 +7,10 @@
 //   in the text: \begin{itemize|enumerate} \item → "- " / "1. " lines; \( x \) → $x$
 //   ``` code ``` (```python … ```) → a code block, its language from the fence;
 //   Markdown tables (| a | b | then | --- |) and \begin{table|tabular}…\end{…} → a table block
+//   Obsidian (owner, 2026-12-24): "> [!note] Title" callouts (every line starts with ">"; [!type]- / + fold) and
+//   plain "> " quotes → a callout block with the blocks inside it ({ type: 'callout', env, title, collapsible,
+//   collapsed, children: [pieces] }); ~~~ fences too; the "---" properties block at the top and "---" lines
+//   are left out; blank lines between blocks don't become empty text blocks.
 // If nothing special is found, one text piece comes back (a normal paste).
 
 const PASTE_ENV_MAP = {
@@ -47,8 +51,36 @@ function pasteTidyText(text) {
   return out.join('\n').replace(/\\\(\s*([\s\S]*?)\s*\\\)/g, (_, x) => `$${x}$`);
 }
 
+// Obsidian callout kinds → TeXidian's callout types
+const PASTE_CALLOUT_KINDS = {
+  note: 'Note', abstract: 'Note', summary: 'Note', tldr: 'Note', todo: 'Note', info: 'Info', tip: 'Tip', hint: 'Tip',
+  important: 'Important', success: 'Tip', check: 'Tip', done: 'Tip', question: 'Remark', help: 'Remark', faq: 'Remark',
+  warning: 'Warning', caution: 'Warning', attention: 'Warning', failure: 'Warning', fail: 'Warning', missing: 'Warning',
+  danger: 'Warning', error: 'Warning', bug: 'Warning', example: 'Example', quote: 'Note', cite: 'Note',
+  theorem: 'Theorem', lemma: 'Lemma', corollary: 'Corollary', proposition: 'Proposition', definition: 'Definition',
+  remark: 'Remark', proof: 'Proof',
+};
+
+// "> …" lines (one level taken off) → a callout piece
+function pasteCallout(quoted) {
+  const inner = quoted.map(l => l.replace(/^\s*>\s?/, ''));
+  const m = /^\[!([\w-]+)\]([+-]?)\s*(.*)$/.exec((inner[0] || '').trim());
+  const kind = m ? m[1].toLowerCase() : 'quote';
+  const env = PASTE_CALLOUT_KINDS[kind] || 'Note';
+  let title = m ? m[3].trim() : '';
+  if (m && !title && !PASTE_CALLOUT_KINDS[kind]) title = m[1]; // an unknown kind: its name as the title
+  const body = (m ? inner.slice(1) : inner).join('\n');
+  const children = body.trim() ? splitPastedText(body).filter(p => p.type !== 'text' || p.content.trim()) : [];
+  return { type: 'callout', env, title, collapsible: Boolean(m && m[2]), collapsed: Boolean(m && m[2] === '-'), children };
+}
+
 export function splitPastedText(raw) {
-  const lines = String(raw).replace(/\r\n?/g, '\n').split('\n');
+  let lines = String(raw).replace(/\r\n?/g, '\n').split('\n');
+  // Obsidian's properties block at the very top ("---" … "---"): left out
+  if (lines[0] && lines[0].trim() === '---') {
+    const close = lines.findIndex((l, k) => k > 0 && l.trim() === '---');
+    if (close > 0 && lines.slice(1, close).every(l => !l.trim() || /^[\w -]+:|^\s+-|^\s/.test(l))) lines = lines.slice(close + 1);
+  }
   const pieces = [];
   let text = [];
   const flushText = () => {
@@ -62,10 +94,11 @@ export function splitPastedText(raw) {
     const t = line.trim();
     let m;
 
-    // ``` code ``` → a code block (kept exactly as pasted; the fence names the language)
-    if (t.startsWith('```')) {
+    // ``` code ``` (or ~~~) → a code block (kept exactly as pasted; the fence names the language)
+    if (t.startsWith('```') || t.startsWith('~~~')) {
+      const fence = t.slice(0, 3);
       let j = i + 1;
-      while (j < lines.length && !lines[j].trim().startsWith('```')) j++;
+      while (j < lines.length && !lines[j].trim().startsWith(fence)) j++;
       flushText();
       pieces.push({ type: 'code', language: t.slice(3).trim().split(/\s+/)[0] || 'plain', code: lines.slice(i + 1, j).join('\n') });
       i = j;
@@ -90,6 +123,17 @@ export function splitPastedText(raw) {
       i = j;
       continue;
     }
+    // Obsidian callouts and quotes: the "> " lines that follow one another
+    if (/^>/.test(t)) {
+      let j = i;
+      while (j < lines.length && /^\s*>/.test(lines[j])) j++;
+      flushText();
+      pieces.push(pasteCallout(lines.slice(i, j)));
+      i = j - 1;
+      continue;
+    }
+    // a "---" / "***" line (a divider in Markdown): left out when it stands alone
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(t) && !(text.length && text[text.length - 1].trim())) continue;
     // headings
     if ((m = /^(#{1,6})\s+(.*)$/.exec(t))) { flushText(); pieces.push({ type: 'heading', level: m[1].length, title: m[2].trim() }); continue; }
     if ((m = /^\\(section|subsection|subsubsection|paragraph|subparagraph)\*?\{(.*)\}\s*$/.exec(t))) {
@@ -150,5 +194,10 @@ export function splitPastedText(raw) {
     text.push(line);
   }
   flushText();
+  if (pieces.some(p => p.type !== 'text')) { // blocks were found: no empty text blocks between them, no blank edges
+    const kept = pieces.map(p => (p.type === 'text' ? { ...p, content: p.content.replace(/^\s*\n|\n\s*$/g, '') } : p))
+      .filter(p => p.type !== 'text' || p.content.trim());
+    return kept.length ? kept : [{ type: 'text', content: '' }];
+  }
   return pieces.length ? pieces : [{ type: 'text', content: '' }];
 }

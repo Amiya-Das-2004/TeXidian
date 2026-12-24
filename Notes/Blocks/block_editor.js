@@ -515,11 +515,22 @@ const edContext = {
     const raw = String(block.content || '');
     const before = raw.slice(0, start);
     const after = raw.slice(end);
-    const made = pieces.map((p) => (p.type === 'heading' ? { id: makeBlockId(), type: 'heading', level: `h${p.level}`, title: p.title }
+    const one = p => (p.type === 'heading' ? { id: makeBlockId(), type: 'heading', level: `h${p.level}`, title: p.title }
       : p.type === 'equation' ? { id: makeBlockId(), type: 'equation', tex: p.tex }
       : p.type === 'code' ? { id: makeBlockId(), type: 'code', title: 'Code', language: p.language, code: p.code }
       : p.type === 'table' ? { id: makeBlockId(), type: 'table', content: p.content, hasBorder: false }
-        : { id: makeBlockId(), type: 'text', content: p.content }));
+        : { id: makeBlockId(), type: 'text', content: p.content });
+    // an Obsidian callout (paste_split.js) → a callout block + the blocks inside it (a callout inside a callout:
+    // its title as a bold line, then its blocks)
+    const flat = kids => kids.flatMap(k => (k.type === 'callout' ? [...(k.title ? [{ type: 'text', content: `**${k.title}**` }] : []), ...flat(k.children || [])] : [k]));
+    const made = pieces.flatMap((p) => {
+      if (p.type !== 'callout') return [one(p)];
+      const inside = flat(p.children || []).map(one).filter(calloutCanHold);
+      const box = { id: makeBlockId(), type: 'block', env: p.env || 'Note', title: p.title || '', members: inside.map(x => x.id), rows: inside.map(x => [x.id]) };
+      if (p.collapsible) box.collapsible = true;
+      if (p.collapsed) box.collapsed = true;
+      return [box, ...inside];
+    });
     const out = [];
     if (made[0].type === 'text') made[0].content = before + made[0].content;
     else if (before.trim()) out.push(edNewText(before.replace(/\n$/, '')));
@@ -527,7 +538,7 @@ const edContext = {
     const last = made[made.length - 1];
     let focus = last;
     let where = 'end';
-    if (last.type === 'text') { where = last.content.length; last.content += after; }
+    if (last.type === 'text' && pieces[pieces.length - 1].type !== 'callout') { where = last.content.length; last.content += after; }
     else { focus = edNewText(after.replace(/^\n/, '')); where = 'start'; out.push(focus); }
     block.content = out[0].type === 'text' ? out[0].content : block.content;
     if (out[0].type === 'text') out[0] = Object.assign(block, { content: out[0].content }); // keep the block's id
