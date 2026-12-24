@@ -245,3 +245,4 @@ TeXidian/
 | `Library/library_store.js` | the library in memory: Library.json read / write, old notes' papers, citation style, citeLabel |
 | `Library/bibtex_parser.js` | reads BibTeX (the old app's parser; each entry keeps its own text) |
 | `Library/library_window.js` | the Library window: search, style, add BibTeX with preview, edit, delete, copy cite |
+| `Library/need_library.js` | "Library file needed": the Library opens only with Library.json linked (not in the one-file HTML) |

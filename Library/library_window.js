@@ -1,6 +1,6 @@
 // library_window.js — the Library window (owner, 2026-12-24; from the old app's OpenLibraryModal, redesigned).
 // Opened by the Library button (note cards bar) and the floating toolbar's book button.
-//   · Top bar: Group ▾ (All groups / each of your groups / No group) · a long search bar (key, title, author,
+//   · Top bar: Group ▾ (All groups / each of your groups / Uncategorized) · a long search bar (key, title, author,
 //     year, journal) · + Add.
 //   · Papers as cards (like the note cards), in sections by group (your own group names — none are made
 //     up for you); a section folds with a click on its title; ✎ on a section renames the group.
@@ -10,17 +10,17 @@
 //   · Each card: key, title, authors, year · journal · volume · pages, DOI / link; ⋯ → Copy cite
 //     ($\cite{key}$), Edit BibTeX, Move to group, Delete.
 //   · How citations look ([1] / (Einstein, 1935)) and their numbers belong to each note, not to the library.
-//   · Not linked to a Library file yet: a line says so, with a button to choose / create Library.json.
+//   · Opens only with Library.json linked (need_library.js asks to connect it first); the one-file HTML keeps
+//     its library inside itself, so it opens there as it is.
 // openLibraryWindow()
 
 import { openDialog } from '../src/Common/dialog.js';
 import { showToast } from '../src/Common/toast.js';
 import { openPopupMenu } from '../src/Common/popup_menu.js';
-import { getConnection, onConnectionChange } from '../src/Notes_Data/folder_storage.js';
-import { connectChooseFile } from '../src/Header/connect_button.js';
+import { withLibraryFile } from './need_library.js';
 import { BibEntryDoi, BibEntryLink, parseBibtex, libraryEntryFromParsed } from './bibtex_parser.js';
 import {
-  getLibraryEntries, saveLibraryEntry, deleteLibraryEntry, readBibtexForLibrary, addParsedToLibrary, libraryFileLinked,
+  getLibraryEntries, saveLibraryEntry, deleteLibraryEntry, readBibtexForLibrary, addParsedToLibrary,
   onLibraryChange, getPaperGroups, setPaperGroup, renamePaperGroup,
 } from './library_store.js';
 
@@ -46,9 +46,6 @@ const LIB_CSS = `
   .lib-btn.is-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .lib-btn.is-primary:hover { filter: brightness(1.08); color: #fff; }
   .lib-btn.is-small { height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; }
-  .lib-file { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 12px var(--font-ui); color: var(--text-secondary); }
-  .lib-file b { color: var(--text); }
-  .lib-file.is-warn { padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, #f59e0b 14%, transparent); color: var(--text); }
   .lib-paste { display: none; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
   .lib-paste.is-on { display: flex; }
   .lib-paste-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 700 13px var(--font-ui); color: var(--text); }
@@ -142,6 +139,10 @@ function libAskGroup({ title, label, value = '', okLabel, onOk }) {
 }
 
 export function openLibraryWindow() {
+  withLibraryFile(() => libOpen());
+}
+
+function libOpen() {
   libStyle();
   let stop = null;
   openDialog({
@@ -152,7 +153,6 @@ export function openLibraryWindow() {
         <input type="search" class="lib-search" placeholder="Search papers…" title="Search by key, title, author, year, journal or group" spellcheck="false" aria-label="Search the library">
         <button type="button" class="lib-btn is-primary lib-addbtn" data-lib="add">+ Add</button>
       </div>
-      <div class="lib-file"></div>
       <div class="lib-paste">
         <div class="lib-paste-head"><span class="lib-paste-title"></span>
           <button type="button" class="lib-btn is-small is-primary" data-lib="read">Read</button><button type="button" class="lib-btn is-small" data-lib="cancel">Cancel</button></div>
@@ -173,18 +173,6 @@ export function openLibraryWindow() {
       let editing = null; // the paper whose BibTeX is being edited
       let read = [];      // papers read from the paste
 
-      const drawFile = () => {
-        const el = box.querySelector('.lib-file');
-        const c = getConnection();
-        if (libraryFileLinked()) {
-          el.className = 'lib-file';
-          el.innerHTML = `Saved in <b>${libEscape(c.links.library)}</b>${c.folderName ? ` (${libEscape(c.folderName)})` : ''}`;
-        } else {
-          el.className = 'lib-file is-warn';
-          el.innerHTML = `Not saved to a file yet — ${c.folder ? 'choose or create <b>Library.json</b>' : 'connect your TeXidian folder'} to keep your library.
-            <button type="button" class="lib-btn is-small" data-lib="connect">${c.folder ? 'Choose or create Library.json' : 'Connect a folder'}</button>`;
-        }
-      };
       const card = (e) => {
         const doi = BibEntryDoi(e);
         const link = BibEntryLink(e);
@@ -203,7 +191,7 @@ export function openLibraryWindow() {
         const all = getLibraryEntries();
         const groups = getPaperGroups(all);
         if (libGroupShown !== LIB_ALL && libGroupShown !== LIB_NONE && !groups.includes(libGroupShown)) libGroupShown = LIB_ALL;
-        box.querySelector('.lib-groupbtn span').textContent = libGroupShown === LIB_ALL ? 'All groups' : libGroupShown === LIB_NONE ? 'No group' : libGroupShown;
+        box.querySelector('.lib-groupbtn span').textContent = libGroupShown === LIB_ALL ? 'All groups' : libGroupShown === LIB_NONE ? 'Uncategorized' : libGroupShown;
         box.querySelector('#lib-groups-list').innerHTML = groups.map(g => `<option value="${libEscape(g)}"></option>`).join('');
         const q = search.value.trim().toLowerCase();
         const hits = q ? all.filter(e => [e.key, e.title, e.author, e.editor, e.year, e.journal, e.group].some(v => String(v || '').toLowerCase().includes(q))) : all;
@@ -215,7 +203,7 @@ export function openLibraryWindow() {
         if (!all.length) { listEl.innerHTML = '<div class="lib-none">Your library is empty — press “+ Add” and paste BibTeX entries.</div>'; return; }
         if (!sections.length || !sections.some(([, l]) => l.length)) { listEl.innerHTML = `<div class="lib-none">${q ? 'No paper matches your search.' : 'No papers in this group.'}</div>`; return; }
         listEl.innerHTML = sections.map(([id, list]) => `<div class="lib-sec${libFolded.has(id) ? ' is-folded' : ''}" data-sec="${libEscape(id)}">
-          <div class="lib-sec-title" data-lib="fold"><span>${libEscape(id === LIB_NONE ? 'No group' : id)}</span><span class="lib-pill">${list.length}</span>
+          <div class="lib-sec-title" data-lib="fold"><span>${libEscape(id === LIB_NONE ? 'Uncategorized' : id)}</span><span class="lib-pill">${list.length}</span>
             ${id === LIB_NONE ? '' : '<button type="button" class="lib-rename" data-lib="rename" title="Rename this group">✎</button>'}<span class="lib-chev">▾</span></div>
           <div class="lib-grid">${list.map(card).join('')}</div></div>`).join('');
       };
@@ -246,7 +234,7 @@ export function openLibraryWindow() {
           items: [
             { key: 'cite', glyph: '⧉', label: 'Copy cite', hint: '$\\cite{…}$' },
             { key: 'edit', glyph: '✎', label: 'Edit BibTeX' },
-            { key: 'move', glyph: '▤', label: 'Move to group…', hint: entry.group ? entry.group : 'no group' },
+            { key: 'move', glyph: '▤', label: 'Move to group…', hint: entry.group ? entry.group : 'Uncategorized' },
             { key: 'delete', glyph: '✕', label: 'Delete' },
           ],
           onPick: async (key) => {
@@ -254,8 +242,8 @@ export function openLibraryWindow() {
               try { await navigator.clipboard.writeText(`$\\cite{${entry.key}}$`); showToast('Copied — paste it into a note'); } catch (_) { showToast('Could not copy', 'error'); }
             } else if (key === 'edit') openPaste(entry);
             else if (key === 'move') {
-              libAskGroup({ title: `Move “${entry.key}”`, label: 'Group (empty = no group)', value: entry.group || '', okLabel: 'Move',
-                onOk: (g) => { setPaperGroup(entry.id || entry.key, g); showToast(g ? `Moved to “${g}”` : 'No group now'); } });
+              libAskGroup({ title: `Move “${entry.key}”`, label: 'Group (empty = Uncategorized)', value: entry.group || '', okLabel: 'Move',
+                onOk: (g) => { setPaperGroup(entry.id || entry.key, g); showToast(`Moved to “${g || 'Uncategorized'}”`); } });
             } else if (key === 'delete') {
               if (confirm(`Delete “${entry.key}” from the library?`)) { deleteLibraryEntry(entry.id || entry.key); showToast(`“${entry.key}” deleted`); }
             }
@@ -271,7 +259,6 @@ export function openLibraryWindow() {
         const entry = cardEl ? getLibraryEntries().find(x => (x.id || x.key) === cardEl.dataset.id) : null;
         if (act === 'add') openPaste(null);
         else if (act === 'cancel') closePaste();
-        else if (act === 'connect') await connectChooseFile('library');
         else if (act === 'groups') {
           const r = b.getBoundingClientRect();
           const groups = getPaperGroups();
@@ -279,7 +266,7 @@ export function openLibraryWindow() {
             title: 'Show', x: r.left, y: r.bottom + 4,
             items: [{ key: LIB_ALL, glyph: '▦', label: 'All groups', hint: libGroupShown === LIB_ALL ? 'now' : '' },
               ...groups.map(g => ({ key: g, glyph: '▤', label: g, hint: libGroupShown === g ? 'now' : '' })),
-              { key: LIB_NONE, glyph: '○', label: 'No group', hint: libGroupShown === LIB_NONE ? 'now' : '' }],
+              { key: LIB_NONE, glyph: '○', label: 'Uncategorized', hint: libGroupShown === LIB_NONE ? 'now' : '' }],
             onPick: (key) => { libGroupShown = key; drawList(); },
           });
         } else if (act === 'fold') {
@@ -290,7 +277,7 @@ export function openLibraryWindow() {
         } else if (act === 'rename') {
           e.stopPropagation();
           const old = b.closest('.lib-sec').dataset.sec;
-          libAskGroup({ title: 'Rename the group', label: 'New name (empty = its papers get no group)', value: old, okLabel: 'Rename',
+          libAskGroup({ title: 'Rename the group', label: 'New name (empty = its papers become Uncategorized)', value: old, okLabel: 'Rename',
             onOk: (g) => { if (libGroupShown === old) libGroupShown = g || LIB_ALL; renamePaperGroup(old, g); } });
         } else if (act === 'more' && entry) cardMenu(b, entry);
         else if (act === 'read') {
@@ -313,10 +300,8 @@ export function openLibraryWindow() {
       search.addEventListener('input', drawList);
       groupIn.addEventListener('input', () => { if (read.length) drawPreview(); });
       raw.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); box.querySelector('[data-lib="read"]').click(); } });
-      const stopLib = onLibraryChange(() => { drawFile(); drawList(); });
-      const stopConn = onConnectionChange(() => { if (box.isConnected) drawFile(); });
-      stop = () => { stopLib(); stopConn(); };
-      drawFile();
+      const stopLib = onLibraryChange(() => drawList());
+      stop = () => stopLib();
       drawList();
       search.focus();
     },
