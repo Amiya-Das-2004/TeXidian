@@ -172,6 +172,9 @@ export async function prepareNotePdf(noteId, opts = {}) {
   }
   root.appendChild(copy);
   copy.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+  copy.querySelectorAll('.is-folded-away').forEach(el => el.classList.remove('is-folded-away')); // folded headings: print everything
+  copy.querySelectorAll('.blk-fold').forEach(el => el.remove());
+  copy.querySelectorAll('.blk-hwrap.is-folded').forEach(el => el.classList.remove('is-folded'));
   // every block gets its type (for the LaTeX look) and its page-break setting
   const byId = new Map((note.blocks || []).map(b => [b.id, b]));
   copy.querySelectorAll('[data-block-id]').forEach((el) => {

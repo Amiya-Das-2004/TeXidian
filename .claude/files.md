@@ -272,3 +272,4 @@ TeXidian/
 | `src/Export/PDF/pdf_font_data.js` | the embedded fonts (WOFF2, base64, 830 KB; licences in Font_Licenses.md) |
 | `Notes/Blocks/Block_Frame/block_breakable.js` | the "Breakable" switch (may this block continue on the next PDF page?) |
 | `Notes/Macros/macros_window.js` | the ∑ Macros window: maths \\newcommand + TikZ lines for all notes (Notes.json globalMacros) |
+| `Notes/Note_Page/heading_fold.js` | fold a heading in the note (▾ hides what is under it), remembered per note in the browser |

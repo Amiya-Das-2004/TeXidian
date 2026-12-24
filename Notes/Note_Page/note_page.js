@@ -8,6 +8,7 @@
 // The floating toolbar sits at the bottom (/Notes/Floating_Toolbar/); its side panel button
 // opens the side panel on the left (/Notes/Side_Panel/).
 
+import './heading_fold.js'; // ▾ beside a heading folds what is under it (owner, 2026-12-24)
 import { onNotesChange, getNote } from '../../src/Notes_Data/notes_state.js';
 import { onThemeChange } from '../../src/Theme/theme.js';
 import { icon } from '../../src/Common/icons.js';
