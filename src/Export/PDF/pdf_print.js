@@ -81,7 +81,7 @@ function pdfPrintCss(font, { sizePt, margins }) {
     ${r} td, ${r} th { border-color: #777 !important; color: #000 !important; background: transparent !important; }
     ${r} .tix-callout { background: transparent !important; border-color: #000 !important; color: #000 !important; }
     ${r} .tix-callout * { color: #000 !important; }
-    ${r} button, ${r} .blk-actions, ${r} .blk-pick, ${r} .blk-gap, ${r} .blk-add, ${r} .blk-code-copy, ${r} [contenteditable="false"].blk-actions,
+    ${r} button, ${r} .blk-actions, ${r} .blk-selbox, ${r} .blk-gap, ${r} .blk-add, ${r} .blk-code-copy, ${r} [contenteditable="false"].blk-actions,
       ${r} .note-refs-edit, ${r} .tx-pdf-chip, ${r} .blk-resize, ${r} .img-handle { display: none !important; }
     ${r} .blk-heading { font-family: ${fam} !important; font-weight: 700 !important; color: #000 !important; letter-spacing: 0 !important; line-height: 1.25 !important; }
     ${r} .blk-hwrap { margin: 1.1em 0 0.45em !important; }

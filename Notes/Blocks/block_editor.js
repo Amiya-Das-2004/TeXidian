@@ -545,6 +545,7 @@ const edContext = {
       const add = [fresh];
       if (fresh.type !== 'text' && !(edNote.blocks[at] && edNote.blocks[at].type === 'text')) add.push(edNewText());
       edNote.blocks.splice(at, 0, ...add);
+      if (fresh.withText) edFocusInside.add(fresh); // a new callout: the cursor goes into its text line
       edRestructure(fresh, 'start');
     }, onClose: (picked) => { if (!picked) edDraw(); } });
     gapEl.replaceWith(picker);

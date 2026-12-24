@@ -72,3 +72,5 @@ The note page is its own layer (fixed, z-index 50), so anything that must sit ju
 
 - 2026-12-24 — TikZ engine install: `find -name '*.map' -delete` also deleted TeX's font maps (fonts/map/*.map) and the root .gitignore (*.png) dropped tcolorbox's textures, so the engine could not start. Delete only *.js.map / *.mjs.map; TikZ_Engine/** is excepted in .gitignore. Always test the real engine after installing.
 - 2026-12-24 — The one-file build's name check reads lines that start with `const …` inside template strings (e.g. example code) as app code, so two files' examples clash. Keep example code as an array of lines (three_block.js starters).
+
+- 2026-12-24 — A new feature's CSS class (`blk-pick`) clashed with an existing one in another file and broke the add-block menu. Before naming a class, grep the whole repo for it; test the existing features that sit near the new one (here the + Add block menu).

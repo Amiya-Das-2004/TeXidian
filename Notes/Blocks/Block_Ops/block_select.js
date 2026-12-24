@@ -20,12 +20,12 @@ import { showToast } from '../../../src/Common/toast.js';
 
 const SEL_CSS = `
   body.blk-picking .note-page .blk-item { position: relative; }
-  .blk-pick { position: absolute; left: -26px; top: 8px; z-index: 5; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border);
+  .blk-selbox { position: absolute; left: -26px; top: 8px; z-index: 5; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border);
     background: var(--surface); cursor: pointer; box-sizing: border-box; padding: 0; }
-  .blk-pick:hover { border-color: var(--accent); }
-  .blk-item.is-picked > .blk-pick { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--surface); }
+  .blk-selbox:hover { border-color: var(--accent); }
+  .blk-item.is-picked > .blk-selbox { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--surface); }
   .blk-item.is-picked { background: color-mix(in srgb, var(--accent) 9%, transparent); border-radius: 10px; }
-  @media (max-width: 700px) { .blk-pick { left: -4px; top: -6px; } }
+  @media (max-width: 700px) { .blk-selbox { left: -4px; top: -6px; } }
   .blk-selbar { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--header-height, 64px) + 10px); z-index: 120; display: flex; align-items: center;
     gap: 4px; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 16px); padding: 6px 8px; border-radius: 14px; border: 1px solid var(--border);
     background: var(--card); box-shadow: 0 10px 28px rgba(0,0,0,0.3); font-family: var(--font-ui); }
@@ -73,7 +73,7 @@ function selDraw() {
   selStyle();
   const picking = selIds.size > 0 && Boolean(selEditing());
   document.body.classList.toggle('blk-picking', picking);
-  document.querySelectorAll('.note-page .blk-pick').forEach(n => n.remove());
+  document.querySelectorAll('.note-page .blk-selbox').forEach(n => n.remove());
   document.querySelectorAll('.note-page .blk-item.is-picked').forEach(n => n.classList.remove('is-picked'));
   if (!picking) { if (selBar) { selBar.remove(); selBar = null; } return; }
   document.querySelectorAll('.note-page .blk-item').forEach((item) => {
@@ -82,7 +82,7 @@ function selDraw() {
     const id = el.getAttribute('data-block-id');
     const box = document.createElement('button');
     box.type = 'button';
-    box.className = 'blk-pick';
+    box.className = 'blk-selbox';
     box.dataset.pick = id;
     box.title = 'Select this block';
     box.setAttribute('aria-label', 'Select this block');
@@ -111,7 +111,7 @@ export function clearBlockSelection() {
 
 function selToggle(id, range = false) {
   const o = selEditing();
-  if (!o) return;
+  if (!o || !id) return;
   if (range && selAnchor) {
     const order = o.note.blocks.map(b => b.id);
     const a = order.indexOf(selAnchor);
@@ -229,7 +229,7 @@ function selTyping() {
 // ---------- once for the whole page ----------
 document.addEventListener('pointerdown', (e) => {
   if (!selEditing()) return;
-  const pick = e.target.closest && e.target.closest('.blk-pick');
+  const pick = e.target.closest && e.target.closest('.blk-selbox');
   if (pick) { e.preventDefault(); e.stopPropagation(); selToggle(pick.dataset.pick, e.shiftKey); return; }
   const num = e.target.closest && e.target.closest('.note-page .blk-bar-num');
   if (num) {
