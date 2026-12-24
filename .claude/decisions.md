@@ -148,3 +148,4 @@ A separate browser window always shows its address bar, so "Pop out" is a docked
 - 2026-12-24 — 3D: three.js r188 copied into the app (not a CDN); code runs in a sandboxed iframe so pasted code can't reach notes; Quick JS (old app's) and whole-web-page code both work; pictures saved like images.
 - 2026-12-24 — Pasted SVGs: the owner chooses each time (Editable SVG block or plain picture). SVG blocks are shown as <img> so scripts inside an SVG never run.
 - 2026-12-24 — SVG / 3D colour picker shows every colour (not the theme's half like text colours): those pictures are drawn on white paper / their own background in both themes.
+- 2026-12-24 — Library.json is written at once on each change (like Customization.json), not on the Save button; old notes files' papers are read and moved into Library.json (the notes file is left as it is).

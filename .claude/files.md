@@ -242,3 +242,6 @@ TeXidian/
 | `Notes/Blocks/SVG/svg_templates.js` | your SVG templates (Customization.json "svgTemplates") |
 | `Notes/Writing_Engine/code_format.js` | Format code for JavaScript / HTML (the 3D block): indents by brackets and tags |
 | `Notes/Blocks/SVG/svg_guide.js` | the "?" box's SVG tab: 10 examples, pictures drawn from their code, Copy |
+| `Library/library_store.js` | the library in memory: Library.json read / write, old notes' papers, citation style, citeLabel |
+| `Library/bibtex_parser.js` | reads BibTeX (the old app's parser; each entry keeps its own text) |
+| `Library/library_window.js` | the Library window: search, style, add BibTeX with preview, edit, delete, copy cite |

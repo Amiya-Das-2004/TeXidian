@@ -13,6 +13,7 @@ import { showToast } from '../../src/Common/toast.js';
 import { toggleSidePanel, onSidePanelChange, isSidePanelOpen } from '../Side_Panel/side_panel.js';
 import { isReadingMode, setReadingMode, onReadingModeChange } from '../Note_Page/reading_mode.js';
 import { openShortcutsHelp } from './shortcuts_help.js';
+import { openLibraryWindow } from '../../Library/library_window.js';
 
 const DOCK_CSS = `
   .note-dock {
@@ -61,7 +62,7 @@ const DOCK_ITEMS = [
   { key: 'font', iconName: 'type', color: 'sky', title: 'Font' },
   { key: 'size', iconName: 'textSize', color: 'sky', title: 'Text size' },
   'sep-soon',
-  { key: 'library', iconName: 'book', color: 'sky', title: 'Library' },
+  { key: 'library', iconName: 'book', color: 'sky', title: 'Library', run: () => openLibraryWindow() },
   { key: 'pdf', iconName: 'file', color: 'sky', title: 'Export as PDF' },
   'sep-soon',
   { key: 'numbering', iconName: 'hash', color: 'amber', title: 'Numbering' },

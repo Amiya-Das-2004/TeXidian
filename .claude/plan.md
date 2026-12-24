@@ -27,7 +27,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [ ] Font and text size
 - [ ] Customization window (gear): code highlighter colours, callout styles, fonts, toolbar, changeable shortcut keys
 - [ ] Callout styles page (old 04_Callout_Styles_Page.js: colours, symbols, numbered, own types)
-- [ ] Library button (with the BibTeX library)
+- [x] Library button (with the BibTeX library) — 2026-12-24
 - [ ] Later maybe: Temml for more maths font styles (behind Math/math_engine.js)
 
 ### 4. Note tools
@@ -42,7 +42,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [ ] (TeXidianAPI + the skill get these block types when they are built)
 
 ### 6. Research and connections
-- [ ] BibTeX library and `\cite{}` (Library.json; the document folder is where PDFs are looked for)
+- [~] BibTeX library and `\cite{}` (Library.json; the document folder is where PDFs are looked for) — library step 1 done 2026-12-24 (Library/: store, BibTeX parser, Library window, buttons); next: \cite{} in text
 - [ ] References list at the end of a note
 - [ ] Paper PDFs (find in the document folder, computer first then Drive; open beside the note)
 - [ ] Graph view of the [[links]] (check what is left of the shared-tags → links change)
@@ -84,7 +84,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Phase 3 — Note cards
 - [x] Note cards, new-note/edit box, select + delete, knowledge graph (old code wired in)
-- [ ] Library button (needs the BibTeX library step)
+- [x] Library button — 2026-12-24
 - [x] New-note and new-bookmark boxes open empty (no grey hints, nothing pre-filled)
 - [x] Drag note cards to rearrange within a folder (mouse, like bookmarks)
 - [x] Folder list like the bookmark group list: tiles, search, columns, drag folders to rearrange
