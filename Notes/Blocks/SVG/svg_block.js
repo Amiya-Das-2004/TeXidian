@@ -5,6 +5,8 @@
 // + Add block → SVG, or "Edit SVG code" on an SVG image block.
 //   · Shown as a picture (<img>): scripts inside an SVG never run. On white paper in both themes.
 //   · Code with a mistake: the error shows under it, and the last good picture stays.
+//   · Right-click in the code: Format code (each tag on its line), + Starter SVG, Select all / Cut / Copy / Paste.
+//     The code is coloured as SVG (tags, attributes, values). New SVG blocks start empty.
 //   · Size like an image: the handle on the right edge (snaps to 5 %), − / + ; the number → "Auto" (its own size).
 // Strip: Fig No. (counted with images, TikZ, 3D), style ▾, Tag ($\fig{tag}$), [+ | Template | save]
 // (your SVG templates, Customization.json "svgTemplates").
@@ -19,8 +21,10 @@ import { openDockPanel } from '../Block_Frame/dock_panel.js';
 import { openPopupMenu } from '../../../src/Common/popup_menu.js';
 import { FIGURE_STYLES_LIST } from '../../Writing_Engine/numbering.js';
 import { formatInline } from '../../Writing_Engine/inline_format.js';
+import { attachLatexMenu } from '../../Writing_Engine/latex_menu.js';
 
-export const SVG_DEFAULT_CODE = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140" viewBox="0 0 240 140">
+// The starter (right-click in the code → + Starter SVG): new SVG blocks start empty (owner, 2026-12-24)
+export const SVG_STARTER = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140" viewBox="0 0 240 140">
   <rect x="10" y="10" width="220" height="120" rx="16" fill="#e0e7ff" stroke="#4f46e5" stroke-width="3"/>
   <circle cx="70" cy="70" r="32" fill="#f59e0b"/>
   <text x="120" y="78" font-family="sans-serif" font-size="22" fill="#1e1b4b">Hello</text>
@@ -150,7 +154,7 @@ export function renderSvgBlock(block, ctx) {
     return label ? `<span class="blk-svg-num">Fig. ${svgEscape(label)}${c ? ':' : ''}</span>${c ? ' ' : ''}${text}` : text;
   };
   const drawView = () => {
-    const pic = good.trim() ? svgPictureHtml(good, svgWidth(block), editable) : (editable ? '<div class="blk-svg-empty">Empty SVG — write its code, or pick a template (+)</div>' : '');
+    const pic = good.trim() ? svgPictureHtml(good, svgWidth(block), editable) : (editable ? '<div class="blk-svg-empty">Empty SVG — paste or write its code below (right-click in the code: a starter SVG, Format …), or pick a template (+)</div>' : '');
     const cap = caption();
     view.innerHTML = pic + (cap ? `<div class="blk-svg-cap">${cap}</div>` : '');
     const tag = String(block.tag || '').trim();
@@ -171,7 +175,7 @@ export function renderSvgBlock(block, ctx) {
     refreshEditFocus();
   };
   const editor = createCodeEditor({
-    value: code(), label: 'SVG', highlight: t => highlightCode(t, 'javascript'), wrap: true,
+    value: code(), label: 'SVG', highlight: t => highlightCode(t, 'xml'), wrap: true,
     onInput: (text) => {
       block.code = text;
       ctx.changed(block);
@@ -187,6 +191,8 @@ export function renderSvgBlock(block, ctx) {
   const ta = editor.textarea;
   ta.dataset.focusTarget = '1';
   ta.setAttribute('aria-label', 'SVG code');
+  // right-click (owner, 2026-12-24, like TikZ): Format code · + Starter SVG · Select all · Cut · Copy · Paste
+  attachLatexMenu(ta, { format: svgFormat, starters: [{ label: 'Starter SVG (a frame, a shape, a text)', code: SVG_STARTER }] });
   el.appendChild(editor.el);
   const capIn = document.createElement('input');
   capIn.type = 'text';
@@ -225,14 +231,6 @@ export function renderSvgBlock(block, ctx) {
     drawView();
   };
   showSize();
-  editor.tools.append(tbtn('Format', 'Tidy the code: each tag on its own line', () => {
-    const next = svgFormat(editor.getValue());
-    editor.setValue(next);
-    block.code = next;
-    ctx.changed(block);
-    check();
-    ta.focus();
-  }));
   editor.tools.append(tbtn('−', 'Narrower', () => setWidth(nowPct() - 5)), sizeN, tbtn('+', 'Wider', () => setWidth(nowPct() + 5)));
   let pop = null;
   const popBtn = tbtn('Pop out', 'Write in a panel: floating, or attached on the left / right / bottom (the block shows only the picture)', () => {

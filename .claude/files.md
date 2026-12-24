@@ -240,3 +240,4 @@ TeXidian/
 | `tools/make_three_guide_pictures.js` | remakes those pictures |
 | `Notes/Blocks/SVG/svg_block.js` | the SVG block: editable SVG code, live picture, Format, size, caption, strip |
 | `Notes/Blocks/SVG/svg_templates.js` | your SVG templates (Customization.json "svgTemplates") |
+| `Notes/Writing_Engine/code_format.js` | Format code for JavaScript / HTML (the 3D block): indents by brackets and tags |

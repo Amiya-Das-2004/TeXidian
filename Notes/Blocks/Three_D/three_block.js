@@ -9,6 +9,8 @@
 //   · Editing: the view runs live; after a pause in typing it runs again; each good run saves its picture
 //     by itself (like TikZ). "Save view" keeps the picture as you turned it (and that camera). An error
 //     shows under it (the last good picture is kept).
+//   · Right-click in the code: Format code (indents), + the quick / web-page starters, Select all / Cut /
+//     Copy / Paste. New 3D blocks start empty.
 //   · Size like an image: drag the handle on the right edge (width, % of the note, snaps to 5) and on the
 //     bottom edge (height, px); or − / + in the code bar.
 // Strip: Fig No. (counted with images and TikZ), style ▾, Tag ($\fig{tag}$), [+ | Template | save] (your
@@ -26,18 +28,56 @@ import { openPopupMenu } from '../../../src/Common/popup_menu.js';
 import { FIGURE_STYLES_LIST } from '../../Writing_Engine/numbering.js';
 import { formatInline } from '../../Writing_Engine/inline_format.js';
 import { putImage, imageUrl, imageData } from '../../Image_Store/image_store.js';
+import { attachLatexMenu } from '../../Writing_Engine/latex_menu.js';
+import { formatCodeIndent } from '../../Writing_Engine/code_format.js';
 
-export const THREE_DEFAULT_CODE = `// A cube you can turn with the mouse.
-// Ready to use: THREE, scene, camera, controls, lights, ui, onFrame
-// (or write a whole web page: start with <script type="module">)
-
-const shape = new THREE.BoxGeometry(2, 2, 2);                          // width, height, depth
-const look  = new THREE.MeshStandardMaterial({ color: 'steelblue' });  // surface colour
-const cube  = new THREE.Mesh(shape, look);                             // shape + look = object
-scene.add(cube);
-
-scene.add(new THREE.AxesHelper(2));   // x red, y green, z blue
-`;
+// The starters (right-click in the code): new 3D blocks start empty (owner, 2026-12-24)
+export const THREE_STARTER_QUICK = [ // (an array of lines: the one-file build reads lines starting with `const …` as app code)
+  "// A cube you can turn with the mouse.",
+  "// Ready to use: THREE, scene, camera, controls, lights, ui, onFrame",
+  "// (or write a whole web page: start with <script type=\"module\">)",
+  "",
+  "const shape = new THREE.BoxGeometry(2, 2, 2);                          // width, height, depth",
+  "const look  = new THREE.MeshStandardMaterial({ color: 'steelblue' });  // surface colour",
+  "const cube  = new THREE.Mesh(shape, look);                             // shape + look = object",
+  "scene.add(cube);",
+  "",
+  "scene.add(new THREE.AxesHelper(2));   // x red, y green, z blue",
+].join('\n') + '\n';
+export const THREE_STARTER_PAGE = [ // (an array of lines: the one-file build reads lines starting with `const …` as app code)
+  "<script type=\"module\">",
+  "import * as THREE from 'three';",
+  "import { OrbitControls } from 'three/addons/controls/OrbitControls.js';",
+  "",
+  "const renderer = new THREE.WebGLRenderer({ antialias: true });",
+  "renderer.setSize(innerWidth, innerHeight);",
+  "document.body.appendChild(renderer.domElement);",
+  "",
+  "const scene = new THREE.Scene();",
+  "scene.background = new THREE.Color('#f8fafc');",
+  "const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 1000);",
+  "camera.position.set(4, 3, 6);",
+  "const controls = new OrbitControls(camera, renderer.domElement);",
+  "scene.add(new THREE.AmbientLight(0xffffff, 0.6));",
+  "const sun = new THREE.DirectionalLight(0xffffff, 1.3);",
+  "sun.position.set(5, 8, 6);",
+  "scene.add(sun);",
+  "",
+  "// your objects",
+  "const cube = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial({ color: 'steelblue' }));",
+  "scene.add(cube);",
+  "",
+  "addEventListener('resize', () => {",
+  "  renderer.setSize(innerWidth, innerHeight);",
+  "  camera.aspect = innerWidth / innerHeight;",
+  "  camera.updateProjectionMatrix();",
+  "});",
+  "renderer.setAnimationLoop(() => {",
+  "  controls.update();",
+  "  renderer.render(scene, camera);",
+  "});",
+  "</script>",
+].join('\n');
 const THREE_H_DEFAULT = 400;
 const THREE_H_MIN = 120;
 const THREE_H_MAX = 1200;
@@ -144,7 +184,7 @@ export function renderThreeBlock(block, ctx) {
     if (!(live && live.running())) {
       const src = block.snapshot ? imageUrl(block.snapshot) : '';
       stage.insertAdjacentHTML('beforeend', src ? `<img class="blk-3d-pic" src="${threeEscape(src)}" alt="3D view" draggable="false">`
-        : `<div class="blk-3d-none">${code().trim() ? '3D view — press ▶ Run' : (editable ? 'Empty 3D view — write its code below, or pick a template (+)' : '')}</div>`);
+        : `<div class="blk-3d-none">${code().trim() ? '3D view — press ▶ Run' : (editable ? 'Empty 3D view — write its code below (right-click in the code: starters, Format …), or pick a template (+)' : '')}</div>`);
     }
     drawButtons();
     stage.appendChild(btns);
@@ -242,6 +282,11 @@ export function renderThreeBlock(block, ctx) {
   const ta = editor.textarea;
   ta.dataset.focusTarget = '1';
   ta.setAttribute('aria-label', '3D view code (JavaScript or HTML)');
+  // right-click (owner, 2026-12-24, like TikZ): Format code · the two starters · Select all · Cut · Copy · Paste
+  attachLatexMenu(ta, { format: formatCodeIndent, starters: [
+    { label: 'Starter: quick code (scene ready)', code: THREE_STARTER_QUICK },
+    { label: 'Starter: whole web page', code: THREE_STARTER_PAGE },
+  ] });
   el.appendChild(editor.el);
   const capIn = document.createElement('input');
   capIn.type = 'text';

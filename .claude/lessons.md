@@ -71,3 +71,4 @@ The note page is its own layer (fixed, z-index 50), so anything that must sit ju
 - 2026-12-23 — "The one-file build works" must mean: the built TeXidian.html OPENS from file:// and shows the app — not only that buildStandaloneHtml() returned text. The build's checks (name clashes, export stripping) had gaps that only showed when the file was opened.
 
 - 2026-12-24 — TikZ engine install: `find -name '*.map' -delete` also deleted TeX's font maps (fonts/map/*.map) and the root .gitignore (*.png) dropped tcolorbox's textures, so the engine could not start. Delete only *.js.map / *.mjs.map; TikZ_Engine/** is excepted in .gitignore. Always test the real engine after installing.
+- 2026-12-24 — The one-file build's name check reads lines that start with `const …` inside template strings (e.g. example code) as app code, so two files' examples clash. Keep example code as an array of lines (three_block.js starters).

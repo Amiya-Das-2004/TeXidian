@@ -10,7 +10,9 @@
 // Changes go in through the browser's own typing (Ctrl+Z undoes them) and count as typing in the block.
 // TikZ code (owner, 2026-12-24): Format code (only re-indents: { } and \begin / \end, nothing else moves —
 //   TikZ's & and \\ mean other things) · Empty tikzpicture · Select all · Cut · Copy · Paste.
-// attachLatexMenu(textarea, { kind: 'equation' | 'table' | 'tikz' })
+// SVG and 3D code (owner, 2026-12-24): Format code (their own formatter) · the starter structures
+//   (+ Starter …, put in at the cursor) · Select all · Cut · Copy · Paste — pass { format(code), starters: [{ label, code }] }.
+// attachLatexMenu(textarea, { kind: 'equation' | 'table' | 'tikz', format, starters })
 
 import { openPopupMenu } from '../../src/Common/popup_menu.js';
 import { showToast } from '../../src/Common/toast.js';
@@ -161,12 +163,21 @@ async function latexClipboard(ta, key) {
   }
 }
 
-export function attachLatexMenu(ta, { kind = 'equation' } = {}) {
+export function attachLatexMenu(ta, { kind = 'equation', format = null, starters = [] } = {}) {
   // right-click (a long press on a phone): the menu; Shift + right-click: the browser's own menu
   let lastHold = 0; // when a long press opened the menu (the phone's own right-click may follow)
   const open = (x, y) => {
     let items;
-    if (kind === 'tikz') {
+    if (format) {
+      items = [
+        { key: 'cformat', glyph: '⇥', label: 'Format code', hint: 'indent' },
+        ...starters.map((st, i) => ({ key: `starter${i}`, glyph: '+', label: st.label })),
+        { key: 'all', glyph: '▢', label: 'Select all' },
+        { key: 'cut', glyph: '✂', label: 'Cut' },
+        { key: 'copy', glyph: '⧉', label: 'Copy' },
+        { key: 'paste', glyph: '⎘', label: 'Paste' },
+      ];
+    } else if (kind === 'tikz') {
       items = [
         { key: 'tformat', glyph: '⇥', label: 'Format code', hint: 'indent' },
         { key: 'tikzpic', glyph: '+', label: 'Empty tikzpicture' },
@@ -201,6 +212,8 @@ export function attachLatexMenu(ta, { kind = 'equation' } = {}) {
         const b = ta.selectionEnd;
         const sel = ta.value.slice(a, b);
         if (key === 'format') { latexReplace(ta, 0, ta.value.length, formatLatexCode(ta.value), 0); return; }
+        if (key === 'cformat') { latexReplace(ta, 0, ta.value.length, format(ta.value), 0); return; }
+        if (key.startsWith('starter')) { const st = starters[Number(key.slice(7))]; if (st) latexInsertBlock(ta, st.code); return; }
         if (key === 'tformat') { latexReplace(ta, 0, ta.value.length, formatTikzCode(ta.value), 0); return; }
         if (key === 'tikzpic') { latexInsertBlock(ta, '\\begin{tikzpicture}\n  \n\\end{tikzpicture}'); return; }
         if (key === 'md') { latexInsertBlock(ta, EMPTY_MARKDOWN_TABLE); return; }
