@@ -35,6 +35,10 @@ const POPUP_CSS = `
   .tx-menu-item.is-danger, .tx-menu-item.is-danger svg { color: #ef4444; }
   .tx-menu-item.is-disabled { opacity: 0.45; cursor: default; }
   .tx-menu-item.is-disabled:hover { background: none; }
+  .tx-menu-input { display: flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: 12.5px; color: var(--text); }
+  .tx-menu-input input { flex: 1; min-width: 0; height: 26px; box-sizing: border-box; padding: 0 8px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font: 12.5px var(--font-ui); outline: none; }
+  .tx-menu-input input:focus { border-color: var(--accent); }
   .tx-menu-hint { margin-left: auto; padding-left: 12px; font-size: 10.5px; color: var(--text-dim); white-space: nowrap; }
   .tx-menu-sep { height: 1px; margin: 4px 6px; background: var(--border); }
 `;
@@ -75,6 +79,7 @@ export function openPopupMenu({ title = '', items = [], x = 0, y = 0, onPick, ke
   menu.innerHTML = (title ? `<div class="tx-menu-head">${popupEscape(title)}</div>` : '') + items.map(it => it === 'sep'
     ? '<div class="tx-menu-sep"></div>'
     : (it && it.head) ? `<div class="tx-menu-head">${popupEscape(it.head)}</div>`
+    : (it && it.input) ? `<label class="tx-menu-input"><span>${popupEscape(it.label)}</span><input type="text" data-input="${popupEscape(it.key)}" value="${popupEscape(it.value || '')}" placeholder="${popupEscape(it.placeholder || '')}" spellcheck="false" autocomplete="off"></label>`
     : `<button type="button" role="menuitem" class="tx-menu-item${it.danger ? ' is-danger' : ''}${it.disabled ? ' is-disabled' : ''}"
          data-key="${popupEscape(it.key)}"${it.disabled ? ' aria-disabled="true"' : ''}>${it.svg ? `<span class="tx-menu-glyph"${it.glyphStyle ? ` style="${popupEscape(it.glyphStyle)}"` : ''}>${it.svg}</span>` : it.glyph != null ? `<span class="tx-menu-glyph"${it.glyphStyle ? ` style="${popupEscape(it.glyphStyle)}"` : ''}>${popupEscape(it.glyph)}</span>` : icon(it.iconName, 15)}<span>${popupEscape(it.label)}</span>${it.hint ? `<span class="tx-menu-hint">${popupEscape(it.hint)}</span>` : ''}</button>`).join('');
 
@@ -85,6 +90,15 @@ export function openPopupMenu({ title = '', items = [], x = 0, y = 0, onPick, ke
     onPick(btn.getAttribute('data-key'));
   });
 
+  // text boxes in the menu ({ input: true, key, label, value, placeholder, onInput(value) }): typed into in place;
+  // Enter closes the menu (owner, 2026-12-24: the References list's title)
+  items.filter(it => it && it.input).forEach((it) => {
+    const box = menu.querySelector(`[data-input="${CSS.escape(String(it.key))}"]`);
+    if (!box) return;
+    box.addEventListener('input', () => { if (typeof it.onInput === 'function') it.onInput(box.value); });
+    box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); closePopupMenu(); } });
+  });
+
   document.body.appendChild(menu);
   menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8))}px`;
   menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8))}px`;
@@ -92,7 +106,7 @@ export function openPopupMenu({ title = '', items = [], x = 0, y = 0, onPick, ke
     document.addEventListener('pointerdown', popupOutside, true);
     document.addEventListener('keydown', popupEsc, true);
   }, 0);
-  if (keepFocus) { menu.addEventListener('mousedown', e => e.preventDefault()); return; }
+  if (keepFocus) { menu.addEventListener('mousedown', (e) => { if (!e.target.closest('input')) e.preventDefault(); }); return; }
   const first = menu.querySelector('.tx-menu-item:not(.is-disabled)');
   if (first) first.focus({ preventScroll: true });
 }

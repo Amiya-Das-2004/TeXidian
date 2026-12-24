@@ -23,6 +23,7 @@ import { redrawOpenNote } from '../Blocks/block_editor.js';
 
 // # Numbering (owner, 2026-12-24): for now the open note's citation style ($\cite{key}$ → [1] or (Einstein, 1935));
 // more numbering settings come with the toolbar settings step
+let titleTimer = null;
 function openNumberingMenu(btn) {
   const note = (NotesState.notes || []).find(n => n.id === openNoteId());
   if (!note) return;
@@ -33,17 +34,19 @@ function openNumberingMenu(btn) {
   openPopupMenu({
     title: 'Citations in this note', x: r.left, y: r.top - 8,
     items: [...NOTE_CITATION_STYLES.map(([k, label, eg]) => ({ key: k, glyph: k === now ? '●' : '○', label, hint: eg })), 'sep',
-      { key: 'refs', glyph: refs.hidden ? '☐' : '☑', label: 'References list at the end', hint: refs.hidden ? 'hidden' : 'shown' },
+      { key: 'refs', glyph: refs.hidden ? '☐' : '☑', label: 'References list at the end' },
       { key: 'links', glyph: refs.links ? '☑' : '☐', label: 'DOI and links in the list' },
-      { key: 'heading', glyph: 'T', label: 'Heading of the list…', hint: refs.heading }],
+      { input: true, key: 'heading', label: 'Title', value: refs.heading, placeholder: 'References',
+        onInput: (v) => { // the list's title, typed in place (owner, 2026-12-24)
+          setRefs({ heading: v.trim() || 'References' });
+          SaveNotesState();
+          clearTimeout(titleTimer);
+          titleTimer = setTimeout(redrawOpenNote, 250);
+        } }],
     onPick: (key) => {
       if (key === 'refs') setRefs({ hidden: !refs.hidden });
       else if (key === 'links') setRefs({ links: !refs.links });
-      else if (key === 'heading') {
-        const name = prompt('Heading of the References list', refs.heading);
-        if (name === null) return;
-        setRefs({ heading: name.trim() || 'References' });
-      } else note.citationStyle = key;
+      else note.citationStyle = key;
       SaveNotesState();
       redrawOpenNote();
     },
