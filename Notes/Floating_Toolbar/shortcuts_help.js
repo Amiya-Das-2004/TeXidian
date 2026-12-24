@@ -6,14 +6,15 @@
 import { openDialog } from '../../src/Common/dialog.js';
 import { FORMAT_KEYS } from '../Writing_Engine/format_keys.js';
 import { tableGuideHtml, TABLE_GUIDE, TABLE_GUIDE_CSS } from '../Blocks/Table/table_guide.js';
+import { svgGuideHtml, SVG_GUIDE, SVG_GUIDE_CSS } from '../Blocks/SVG/svg_guide.js';
 import { threeGuideHtml, THREE_GUIDE, THREE_GUIDE_CSS } from '../Blocks/Three_D/three_guide.js';
 import { tikzGuideHtml, TIKZ_GUIDE, TIKZ_GUIDE_CSS } from '../Blocks/TikZ/tikz_guide.js';
 import { renderTableHtml } from '../Blocks/Table/table_block.js';
 import { showToast } from '../../src/Common/toast.js';
 
-const HELP_CSS = TABLE_GUIDE_CSS + TIKZ_GUIDE_CSS + THREE_GUIDE_CSS + `
+const HELP_CSS = TABLE_GUIDE_CSS + TIKZ_GUIDE_CSS + THREE_GUIDE_CSS + SVG_GUIDE_CSS + `
   .tx-dialog:has(.help-tabs) { max-width: 820px; }
-  .help-tabs { display: flex; gap: 6px; margin: -4px 0 10px; }
+  .help-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
   .help-tabs button { height: 28px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
     color: var(--text-secondary); font: 600 12px var(--font-ui); cursor: pointer; }
   .help-tabs button.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -72,7 +73,7 @@ export function openShortcutsHelp() {
   }
   openDialog({
     title: 'Help',
-    body: `<div class="help-tabs" role="tablist"><button type="button" class="is-on" data-help-tab="keys">Shortcuts</button><button type="button" data-help-tab="tables">Tables</button><button type="button" data-help-tab="tikz">TikZ</button><button type="button" data-help-tab="three">3D</button></div>
+    body: `<div class="help-tabs" role="tablist"><button type="button" class="is-on" data-help-tab="keys">Shortcuts</button><button type="button" data-help-tab="tables">Tables</button><button type="button" data-help-tab="tikz">TikZ</button><button type="button" data-help-tab="three">3D</button><button type="button" data-help-tab="svg">SVG</button></div>
       <div class="help-pane" data-help-pane="keys">
       <div class="help-head">Type in a text block</div>
       ${helpRows(HELP_TYPING)}
@@ -88,13 +89,21 @@ export function openShortcutsHelp() {
       ${tikzGuideHtml()}</div>
       <div class="help-pane" data-help-pane="three" hidden>
       <p class="tx-note" style="margin-top:0">Examples for a 3D view block (+ Add block → 3D view), made with three.js. Quick code gets a ready scene: THREE, scene, camera, controls, lights, ui, onFrame. Code that starts with “&lt;” is a whole web page (import * as THREE from 'three'). The code runs in a closed box: it can't reach your notes. Copy puts an example's code on the clipboard; paste it into a 3D block.</p>
-      ${threeGuideHtml()}</div>`,
+      ${threeGuideHtml()}</div>
+      <div class="help-pane" data-help-pane="svg" hidden>
+      <p class="tx-note" style="margin-top:0">Examples for an SVG block (+ Add block → SVG, or paste an SVG and choose “Editable SVG”). The picture follows the code as you type. Copy puts an example's code on the clipboard; paste it into an SVG block (right-click in the code for Format code and a starter).</p>
+      ${svgGuideHtml()}</div>`,
     onOpen: (box) => {
       box.addEventListener('click', async (e) => {
         const tab = e.target.closest('[data-help-tab]');
         if (tab) {
           box.querySelectorAll('[data-help-tab]').forEach(b => b.classList.toggle('is-on', b === tab));
           box.querySelectorAll('[data-help-pane]').forEach((p) => { p.hidden = p.dataset.helpPane !== tab.dataset.helpTab; });
+          return;
+        }
+        const scopy = e.target.closest('[data-svg-copy]');
+        if (scopy) {
+          try { await navigator.clipboard.writeText(SVG_GUIDE[Number(scopy.dataset.svgCopy)][2]); showToast('SVG code copied'); } catch (_) { showToast('Could not copy', 'error'); }
           return;
         }
         const t3copy = e.target.closest('[data-three-copy]');
