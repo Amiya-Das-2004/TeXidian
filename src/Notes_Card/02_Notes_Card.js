@@ -1,5 +1,6 @@
 // Old file from the Notes branch (A_Notes_Card_View/02_Notes_Card.js). TeXidian change:
 // only these import lines point to TeXidian's files (see notes_bridge.js).
+import { exportNotesAsHtml } from '../Export/html_export.js';
 import { SaveNotesState } from '../Notes_Data/notes_state.js';
 import { escapeHtml, toggleTaskInRawText, getNoteRawDescription, formatNoteProperties } from './02_Utils.js';
 import { GetCurrentView, GetActiveGroup, GetSearchQuery, FilterNotesByQuery, OpenNoteActionsMenu } from './notes_bridge.js';
@@ -88,6 +89,12 @@ export function GetNotesCardsContainerStyles() {
         outline-color: #10b981;
       }
 
+      .notes-group-export {
+        width: 24px; height: 22px; padding: 0; border-radius: 6px; border: 1px solid transparent; background: none; cursor: pointer;
+        color: var(--text-dim, #6b7088); display: inline-flex; align-items: center; justify-content: center; opacity: 0.55;
+      }
+      .notes-group-section-title:hover .notes-group-export { opacity: 1; }
+      .notes-group-export:hover { border-color: var(--border, #2a2e40); color: var(--text, #e8eaf2); background: var(--surface, #181b27); }
       .notes-group-section-title .count-pill {
         font-size: 0.62rem;
         font-weight: 700;
@@ -777,6 +784,7 @@ export function RenderNotesGrid(container, state) {
     titleEl.innerHTML = `
       <span class="notes-group-title-label">${Icon('folder', { size: 13 })} ${escapeHtml(groupName)}</span>
       <span class="count-pill">${groupNotes.length}</span>
+      <button type="button" class="notes-group-export" title="Export this group as one read-only HTML file (notes, links, graph)" aria-label="Export the group ${escapeHtml(groupName)} as HTML">${Icon('download', { size: 13 })}</button>
       <svg class="notes-group-collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="6 9 12 15 18 9"></polyline>
       </svg>
@@ -788,6 +796,10 @@ export function RenderNotesGrid(container, state) {
       toggleGroupCollapsed(groupName, nowCollapsed);
     };
 
+    titleEl.querySelector('.notes-group-export').addEventListener('click', (e) => { // owner, 2026-12-24
+      e.stopPropagation();
+      exportNotesAsHtml(groupNotes, groupName);
+    });
     titleEl.addEventListener('click', handleToggle);
     titleEl.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {

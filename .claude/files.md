@@ -264,3 +264,5 @@ TeXidian/
 | `Notes/Blocks/Block_Ops/block_select.js` | select several blocks: marks, the bar (Copy / Cut / Duplicate / Move / Delete), keys, paste |
 | `Notes/Blocks/Block_Ops/block_clipboard.js` | TeXidian's block clipboard (blocks + pictures, across notes and tabs) and their text |
 | `Notes/Blocks/Block_Ops/block_clone.js` | copies of blocks for a note: fresh ids, members, tag / label renames |
+| `src/Export/html_export.js` | Export as HTML: one note or a group → a read-only one-file HTML |
+| `src/Export/read_only.js` | an exported HTML opens read-only (reading mode locked, editing controls hidden) |

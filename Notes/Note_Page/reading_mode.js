@@ -16,9 +16,16 @@ export function onReadingModeChange(fn) {
   return () => readingListeners.delete(fn);
 }
 
+let readingLocked = false; // an exported read-only HTML (src/Export/read_only.js): always reading
+export function lockReadingMode() {
+  readingLocked = true;
+  setReadingMode(true);
+}
+
 export function setReadingMode(on) {
+  if (readingLocked) on = true;
   document.body.classList.toggle('note-reading', Boolean(on));
-  try { localStorage.setItem(READING_KEY, on ? '1' : '0'); } catch (_) {}
+  if (!readingLocked) { try { localStorage.setItem(READING_KEY, on ? '1' : '0'); } catch (_) {} }
   readingListeners.forEach((fn) => { try { fn(Boolean(on)); } catch (e) { console.error(e); } });
 }
 

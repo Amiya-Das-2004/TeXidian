@@ -156,3 +156,4 @@ A separate browser window always shows its address bar, so "Pop out" is a docked
 - 2026-12-24 — Linking a PDF looks only inside the document folder (and its sub-folders): TeXidian's own list, not the browser's / Google's file windows, which can reach outside it.
 - 2026-12-24 — PDF highlights / links live in Library.json (by the paper's key), never in the PDF; a link in a note is a plain Markdown link with a pdf:key#id address.
 - 2026-12-24 — Unsaved-work copy: IndexedDB, one per notes file; restoring never writes the file (it comes back as unsaved changes).
+- 2026-12-24 — HTML export = the one-file build with only the chosen notes, opening read-only (links, graph, citations work; links to other notes become plain text).

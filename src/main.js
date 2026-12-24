@@ -12,6 +12,7 @@ import { startBrowserBackup } from './Notes_Data/browser_backup.js';
 import { loadEmbeddedNotes } from './Standalone/embedded_data.js';
 import { startCustomization } from './Customization/customization_store.js';
 import { startLibrary } from '../Library/library_store.js';
+import { startReadOnly, isReadOnlyExport } from './Export/read_only.js';
 import { createHeader } from './Header/header.js';
 import { createNavbar } from './Navbar/navbar.js';
 import { createNotesArea } from './Notes_Card/notes_cards.js';
@@ -23,9 +24,10 @@ function startApp() {
   applyTheme();         // colours, fonts, light/dark
   showLoadingScreen();  // feather pen page while the app starts
   loadEmbeddedNotes();  // a saved TeXidian.html: open the notes stored inside it
+  startReadOnly();      // an exported HTML (Export as HTML): read only (src/Export/read_only.js)
   startCustomization(); // Customization.json (or what the HTML holds): code colours, later styles …
   startLibrary();       // Library.json (or what the HTML holds): the BibTeX library (Library/)
-  startBrowserBackup(); // keep a safety copy of unsaved work
+  if (!isReadOnlyExport()) startBrowserBackup(); // keep a safety copy of unsaved work (not in a read-only export)
 
   const root = document.getElementById('root');
   if (!root) return; // no box to draw in: nothing to do

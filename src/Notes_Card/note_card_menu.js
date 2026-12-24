@@ -1,11 +1,12 @@
 // note_card_menu.js — the menu on a note card.
 // Opens from the card's "⋯" button, by right-click (laptop) or press and hold (phone / tablet).
 // Choices, in the owner's order:
-//   Export as HTML · Export as PDF   (dimmed until the note editor exists: they need it to draw the note)
+//   Export as HTML (src/Export/html_export.js: a read-only file with this note) · Export as PDF (dimmed: next step)
 //   Copy note                        (the whole note to the clipboard; "+" box → Paste makes it again)
 //   Duplicate                        (a copy right after it, "… (copy)")
 // Moving to another folder is done with the card's Edit button.
 
+import { exportNotesAsHtml } from '../Export/html_export.js';
 import { showToast } from '../Common/toast.js';
 import { openPopupMenu, attachCardMenu } from '../Common/popup_menu.js';
 import { getNote } from '../Notes_Data/notes_state.js';
@@ -45,13 +46,14 @@ export function openNoteMenu(note, x, y) {
     title: note.title || 'Untitled Note',
     x, y,
     items: [
-      { key: 'html', iconName: 'code', label: 'Export as HTML', disabled: true, hint: 'with the editor' },
+      { key: 'html', iconName: 'code', label: 'Export as HTML', hint: 'read-only file' },
       { key: 'pdf', iconName: 'file', label: 'Export as PDF', disabled: true, hint: 'with the editor' },
       'sep',
       { key: 'copy', iconName: 'copy', label: 'Copy note' },
       { key: 'duplicate', iconName: 'layers', label: 'Duplicate' },
     ],
     onPick: (key) => {
+      if (key === 'html') exportNotesAsHtml([note], note.title || 'Untitled Note');
       if (key === 'copy') noteMenuCopy(note);
       if (key === 'duplicate') noteMenuDuplicate(note);
     },
