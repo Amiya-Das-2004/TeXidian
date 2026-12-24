@@ -20,7 +20,8 @@ import { showToast } from '../src/Common/toast.js';
 import { openPopupMenu } from '../src/Common/popup_menu.js';
 import { withLibraryFile } from './need_library.js';
 import { BibEntryDoi, BibEntryLink, parseBibtex, libraryEntryFromParsed } from './bibtex_parser.js';
-import { openPaperPdf, paperHasPdf, linkPaperPdf, unlinkPaperPdf, findPdfsForLibrary } from './pdf_open.js';
+import { openPaperPdf, paperHasPdf, paperPdfWhere, linkPaperPdf, linkDrivePaperPdf, unlinkPaperPdf, findPdfsForLibrary } from './pdf_open.js';
+import { pdfCacheUsage, pdfCacheClear } from './pdf_cache.js';
 import {
   getLibraryEntries, saveLibraryEntry, deleteLibraryEntry, readBibtexForLibrary, addParsedToLibrary,
   onLibraryChange, getPaperGroups, setPaperGroup, renamePaperGroup,
@@ -187,7 +188,7 @@ function libOpen() {
         const meta = [e.year, libShow(e.journal), e.volume ? `vol. ${e.volume}` : '', e.pages ? `pp. ${String(e.pages).replace(/-+/g, '–')}` : ''].filter(Boolean).join(' · ');
         const who = libAuthors(e.author || e.editor);
         return `<div class="lib-card" data-id="${libEscape(e.id || e.key)}">
-          <div class="lib-card-top"><code title="${libEscape(e.key)}">${libEscape(e.key)}</code><span class="lib-type">${libEscape(e.type || '')}</span>${paperHasPdf(e) ? `<button type="button" class="lib-pdf" data-lib="pdf" title="Open the PDF: ${libEscape(e.pdf.name || '')}">PDF</button>` : ''}
+          <div class="lib-card-top"><code title="${libEscape(e.key)}">${libEscape(e.key)}</code><span class="lib-type">${libEscape(e.type || '')}</span>${paperHasPdf(e) ? `<button type="button" class="lib-pdf" data-lib="pdf" title="Open the PDF (${libEscape(paperPdfWhere(e))}): ${libEscape(e.pdf.name || (e.pdf.drive && e.pdf.drive.name) || '')}">PDF</button>` : ''}
             <button type="button" class="lib-more" data-lib="more" title="More" aria-label="More for ${libEscape(e.key)}">⋯</button></div>
           ${e.title ? `<div class="lib-title">${libEscape(libShow(e.title))}</div>` : ''}
           ${who ? `<div class="lib-meta">${libEscape(who)}</div>` : ''}
@@ -244,8 +245,9 @@ function libOpen() {
             { key: 'edit', glyph: '✎', label: 'Edit BibTeX' },
             { key: 'move', glyph: '▤', label: 'Move to group…', hint: entry.group ? entry.group : 'Uncategorized' },
             'sep',
-            ...(paperHasPdf(entry) ? [{ key: 'pdf', glyph: '▤', label: 'Open PDF', hint: entry.pdf.name }] : []),
-            { key: 'link', glyph: '⇲', label: paperHasPdf(entry) ? 'Change PDF…' : 'Link PDF…', hint: 'from your document folder' },
+            ...(paperHasPdf(entry) ? [{ key: 'pdf', glyph: '▤', label: 'Open PDF', hint: paperPdfWhere(entry) }] : []),
+            { key: 'link', glyph: '⇲', label: entry.pdf && entry.pdf.local ? 'Change PDF on this computer…' : 'Link PDF on this computer…', hint: 'document folder' },
+            { key: 'linkdrive', glyph: '⇲', label: entry.pdf && entry.pdf.drive ? 'Change PDF from Google Drive…' : 'Link PDF from Google Drive…' },
             ...(paperHasPdf(entry) ? [{ key: 'unlink', glyph: '⊘', label: 'Unlink PDF' }] : []),
             'sep',
             { key: 'delete', glyph: '✕', label: 'Delete' },
@@ -259,6 +261,7 @@ function libOpen() {
                 onOk: (g) => { setPaperGroup(entry.id || entry.key, g); showToast(`Moved to “${g || 'Uncategorized'}”`); } });
             } else if (key === 'pdf') openPdf(entry);
             else if (key === 'link') { try { await linkPaperPdf(entry); } catch (err) { showToast(String(err.message || err), 'error'); } }
+            else if (key === 'linkdrive') linkDrivePaperPdf(entry);
             else if (key === 'unlink') unlinkPaperPdf(entry);
             else if (key === 'delete') {
               if (confirm(`Delete “${entry.key}” from the library?`)) { deleteLibraryEntry(entry.id || entry.key); showToast(`“${entry.key}” deleted`); }
@@ -299,12 +302,19 @@ function libOpen() {
         else if (act === 'pdf' && entry) openPdf(entry);
         else if (act === 'tools') {
           const r = b.getBoundingClientRect();
+          const usage = await pdfCacheUsage();
           openPopupMenu({
             x: r.right - 260, y: r.bottom + 4,
-            items: [{ key: 'find', glyph: '⌕', label: 'Find PDFs', hint: 'in your document folder' }],
-            onPick: async () => {
+            items: [{ key: 'find', glyph: '⌕', label: 'Find PDFs', hint: 'in your document folder' },
+              { key: 'clear', glyph: '⊘', label: 'Clear stored PDFs', hint: usage.count ? `${usage.count} · ${(usage.bytes / 1048576).toFixed(1)} MB` : 'none' }],
+            onPick: async (key) => {
+              if (key === 'clear') {
+                if (usage.count && confirm('Remove the Google Drive PDFs kept in this browser? (They download again when opened; Drive is not touched.)')) { await pdfCacheClear(); showToast('Stored PDFs removed'); }
+                return;
+              }
+              showToast('Looking for PDFs…', 'ok', 1500);
               const res = await findPdfsForLibrary();
-              if (res) showToast(`${res.files} PDF${res.files === 1 ? '' : 's'} in the folder — ${res.found} newly linked${res.without ? `, ${res.without} paper${res.without === 1 ? '' : 's'} still without one` : ''}`, 'ok', 5000);
+              if (res) showToast(`${res.files} PDF${res.files === 1 ? '' : 's'} seen — ${res.found} newly linked${res.without ? `, ${res.without} paper${res.without === 1 ? '' : 's'} still without one` : ''}${res.driveNote ? `. ${res.driveNote}` : ''}`, 'ok', res.driveNote ? 9000 : 5000);
             },
           });
         }

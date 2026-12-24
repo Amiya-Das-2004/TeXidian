@@ -256,3 +256,5 @@ TeXidian/
 | `Library/pdf_files.js` | the document folder's PDFs: list, find for a paper, read, path of a chosen file |
 | `Library/pdf_open.js` | open a paper's PDF (folder → DOI → link), Link / Unlink PDF, Find PDFs |
 | `Library/pdf_reader.js` | TeXidian's PDF reader in the dock panel (lazy pages, text layer, zoom, page jump) |
+| `Library/pdf_drive.js` | paper PDFs in the Drive document folder: list, pick, read (kept copy first), refresh |
+| `Library/pdf_cache.js` | Drive PDFs kept in this browser (IndexedDB, 800 MB limit, Clear stored PDFs) |
