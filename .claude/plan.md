@@ -276,6 +276,6 @@ Step 4 ✔ (2026-12-24) — Paper PDFs and the reader (4a computer folder + read
 
 Step 5 — Extras (one at a time)
 - ✔ (2026-12-24) In the reader: highlights, "copy a link to this spot" (paste into a note → opens the PDF there).
-- Snip a picture from a PDF into the note.
+- ✔ (2026-12-24) Snip a picture from a PDF into the note.
 - Export .bib (whole library / only what a note cites). Add a paper from its DOI (internet needed).
 - TeXidianAPI + skill: library, citations and PDF calls.

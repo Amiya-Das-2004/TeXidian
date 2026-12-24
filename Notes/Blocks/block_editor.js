@@ -649,6 +649,32 @@ export function setBlockEditorEditable(editable) {
   edDraw();
 }
 
+// The block last clicked or typed in (per note) — where a picture snipped from a PDF goes
+let edLastBlockId = '';
+document.addEventListener('focusin', (e) => {
+  const el = e.target.closest && e.target.closest('.note-page [data-block-id]');
+  if (el && edNote) edLastBlockId = el.getAttribute('data-block-id');
+});
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest && e.target.closest('.note-page [data-block-id]');
+  if (el && edNote) edLastBlockId = el.getAttribute('data-block-id');
+});
+
+// Put a new block into the open note: after the block last clicked there (else at the end); undo takes it
+// back. → the block, or null when no note is open in editing. (Library step 5: a snip from a PDF.)
+export function insertIntoOpenNote(fields) {
+  if (!edNote || !edHolder) return null;
+  edBefore();
+  const after = edNote.blocks.find(b => b && b.id === edLastBlockId);
+  const block = { id: makeBlockId(), ...fields };
+  // after a callout's / Columns' last block when the one clicked holds others
+  let at = after ? edNote.blocks.indexOf(after) + 1 : edNote.blocks.length;
+  while (at < edNote.blocks.length && after && (calloutHolders(edNote.blocks).get(edNote.blocks[at].id) === after || columnsHolders(edNote.blocks).get(edNote.blocks[at].id) === after)) at++;
+  edNote.blocks.splice(at, 0, block);
+  edRestructure(block, 'start');
+  return block;
+}
+
 // Draw the open note again (e.g. its citation style changed from the floating toolbar)
 export function redrawOpenNote() {
   if (!edHolder || !edNote) return;

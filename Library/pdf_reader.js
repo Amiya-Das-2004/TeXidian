@@ -10,6 +10,9 @@
 //     it into a note: [“quote” — Sigmund 2001, p. 3](pdf:key#id) — clicking it opens the PDF at that spot) and
 //     four colours (a lasting highlight; the link is copied too). Click a highlight → Copy link / colour / Remove.
 //     ▾ next to Copy link chooses how links read. Marks live in Library.json (pdf_marks.js), never in the PDF.
+//   · ✂ Snip (owner, 2026-12-24; the old app's snip): drag a box over a page → Insert into note (a picture block
+//     after the block you last clicked in the open note; its caption is a link back to that spot) or Copy (the
+//     picture; paste it anywhere). The picture is drawn sharp (3× the page's size), not the screen's copy.
 // openPdfReader({ file (a File / Blob), title, key (the paper's key: marks), target (a mark: scroll there and light it) })
 //   → closes any reader already open
 
@@ -17,6 +20,8 @@ import { openDockPanel } from '../Notes/Blocks/Block_Frame/dock_panel.js';
 import { showToast } from '../src/Common/toast.js';
 import { openPopupMenu } from '../src/Common/popup_menu.js';
 import { onLibraryChange } from './library_store.js';
+import { insertIntoOpenNote } from '../Notes/Blocks/block_editor.js';
+import { putImage } from '../Notes/Image_Store/image_store.js';
 import { pdfMarksFor, addPdfMark, setPdfMarkColor, removePdfMark, pdfLinkText, pdfLinkStyle, setPdfLinkStyle, PDF_MARK_COLORS, PDF_LINK_STYLES } from './pdf_marks.js';
 
 const PDFR_DIR = 'Library/pdfjs/';
@@ -47,6 +52,10 @@ const PDFR_CSS = `
     font: 600 11.5px var(--font-ui); cursor: pointer; padding: 0 9px; }
   .pdfr-selbar button.pdfr-dot { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); }
   .pdfr-selbar button:hover { border-color: var(--accent); }
+  .pdfr.is-snip .pdfr-page { cursor: crosshair; }
+  .pdfr.is-snip .textLayer { pointer-events: none; }
+  .pdfr-bar button.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pdfr-snipbox { position: absolute; z-index: 3; border: 2px dashed #0ea5e9; background: rgba(14, 165, 233, 0.12); pointer-events: none; }
   .pdfr-msg { padding: 30px 16px; text-align: center; font: 13px var(--font-ui); color: var(--text-secondary); }
   /* PDF.js's text layer (from its pdf_viewer.css): invisible text over the picture, to select and copy */
   .pdfr .textLayer { position: absolute; text-align: initial; inset: 0; overflow: clip; opacity: 1; line-height: 1; letter-spacing: normal;
@@ -97,6 +106,7 @@ export async function openPdfReader({ file, title = 'PDF', key = '', target = nu
   root.innerHTML = `<div class="pdfr-bar"><button type="button" data-pr="out" title="Smaller">−</button><button type="button" data-pr="fit" title="Fit the width">100%</button>
       <button type="button" data-pr="in" title="Bigger">+</button><span class="pdfr-gap"></span>
       <input class="pdfr-pageno" value="1" aria-label="Page"><span class="pdfr-count">/ …</span><span class="pdfr-gap"></span>
+      <button type="button" data-pr="snip" title="Snip: drag a box over a page → insert it into the note, or copy it">✂ Snip</button>
       <button type="button" data-pr="tab" title="Open in a new tab (the browser's own viewer)">New tab</button><button type="button" data-pr="save" title="Download">Download</button></div>
     <div class="pdfr-scroll"><div class="pdfr-msg">Opening ${pdfrEscape(title)}…</div></div>`;
   const scroll = root.querySelector('.pdfr-scroll');
@@ -238,12 +248,12 @@ export async function openPdfReader({ file, title = 'PDF', key = '', target = nu
     bar.style.top = `${r.top - bar.offsetHeight - 8 > 8 ? r.top - bar.offsetHeight - 8 : r.bottom + 8}px`;
     pdfrSelbar = bar;
   };
-  scroll.addEventListener('pointerup', () => setTimeout(selectionBar, 0));
+  scroll.addEventListener('pointerup', () => { if (!snipOn) setTimeout(selectionBar, 0); });
   scroll.addEventListener('scroll', pdfrSelbarClose, { passive: true });
   // a click on a highlight (no text selected) → Copy link / colour / Remove
   scroll.addEventListener('click', (e) => {
     const sel = window.getSelection();
-    if (!key || (sel && !sel.isCollapsed)) return;
+    if (snipOn || !key || (sel && !sel.isCollapsed)) return;
     const pageEl = e.target.closest('.pdfr-page');
     if (!pageEl) return;
     const n = Number(pageEl.dataset.n);
@@ -263,6 +273,91 @@ export async function openPdfReader({ file, title = 'PDF', key = '', target = nu
         else setPdfMarkColor(hit.id, k);
       },
     });
+  });
+
+  // ---------- snip: a box over a page → a picture ----------
+  let snipOn = false;
+  const snipButton = () => root.querySelector('[data-pr="snip"]');
+  const setSnip = (on) => { snipOn = on; root.classList.toggle('is-snip', on); snipButton().classList.toggle('is-on', on); if (!on) root.querySelectorAll('.pdfr-snipbox').forEach(n => n.remove()); };
+  const snipPicture = async (n, box) => { // the box (parts of the page) drawn sharp → a canvas
+    const page = await doc.getPage(n);
+    const vp = page.getViewport({ scale: 3 });
+    const full = document.createElement('canvas');
+    full.width = Math.floor(vp.width);
+    full.height = Math.floor(vp.height);
+    await page.render({ canvas: full, canvasContext: full.getContext('2d'), viewport: vp }).promise;
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(box.w * full.width));
+    out.height = Math.max(1, Math.round(box.h * full.height));
+    out.getContext('2d').drawImage(full, box.x * full.width, box.y * full.height, out.width, out.height, 0, 0, out.width, out.height);
+    return out;
+  };
+  const snipBar = (n, box, boxEl) => {
+    pdfrSelbarClose();
+    const noteOpen = Boolean(document.querySelector('.note-page:not([hidden]) [data-block-id]'));
+    const bar = document.createElement('div');
+    bar.className = 'pdfr-selbar';
+    bar.innerHTML = `${noteOpen ? '<button type="button" data-sn="insert" title="Put it into the open note (after the block you last clicked)">Insert into note</button>' : ''}
+      <button type="button" data-sn="copy" title="Copy the picture">Copy</button><button type="button" data-sn="cancel" title="Cancel">✕</button>`;
+    bar.addEventListener('mousedown', e => e.preventDefault());
+    bar.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-sn]');
+      if (!b) return;
+      const what = b.dataset.sn;
+      pdfrSelbarClose();
+      boxEl.remove();
+      if (what === 'cancel') return;
+      try {
+        const canvas = await snipPicture(n, box);
+        if (what === 'copy') {
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          showToast('Picture copied — paste it into a note');
+        } else {
+          const mark = key ? addPdfMark({ key, rects: [{ p: n, ...box }], text: '', color: null }) : null;
+          const made = insertIntoOpenNote({ type: 'image', url: putImage(canvas.toDataURL('image/png')), caption: mark ? pdfLinkText(mark, 'cite') : '', width: 100, hasBorder: false });
+          showToast(made ? 'Picture put into the note — its caption links back here' : 'Open a note first', made ? 'ok' : 'error');
+        }
+      } catch (err) {
+        showToast(`Could not snip: ${String((err && err.message) || err)}`, 'error');
+      }
+      setSnip(false);
+    });
+    document.body.appendChild(bar);
+    const r = boxEl.getBoundingClientRect();
+    bar.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - bar.offsetWidth - 8))}px`;
+    bar.style.top = `${r.bottom + 8 + bar.offsetHeight < window.innerHeight ? r.bottom + 8 : Math.max(8, r.top - bar.offsetHeight - 8)}px`;
+    pdfrSelbar = bar;
+  };
+  scroll.addEventListener('pointerdown', (e) => {
+    if (!snipOn || e.button !== 0) return;
+    const pageEl = e.target.closest('.pdfr-page');
+    if (!pageEl) return;
+    e.preventDefault();
+    root.querySelectorAll('.pdfr-snipbox').forEach(x => x.remove());
+    const b = pageEl.getBoundingClientRect();
+    const x0 = e.clientX - b.left;
+    const y0 = e.clientY - b.top;
+    const boxEl = document.createElement('div');
+    boxEl.className = 'pdfr-snipbox';
+    pageEl.appendChild(boxEl);
+    pageEl.setPointerCapture(e.pointerId);
+    let rect = { x: x0, y: y0, w: 0, h: 0 };
+    const move = (ev) => {
+      const x1 = Math.max(0, Math.min(b.width, ev.clientX - b.left));
+      const y1 = Math.max(0, Math.min(b.height, ev.clientY - b.top));
+      rect = { x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) };
+      Object.assign(boxEl.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px` });
+    };
+    const up = () => {
+      pageEl.removeEventListener('pointermove', move);
+      pageEl.removeEventListener('pointerup', up);
+      if (rect.w < 8 || rect.h < 8) { boxEl.remove(); return; }
+      const box = { x: +(rect.x / b.width).toFixed(4), y: +(rect.y / b.height).toFixed(4), w: +(rect.w / b.width).toFixed(4), h: +(rect.h / b.height).toFixed(4) };
+      snipBar(Number(pageEl.dataset.n), box, boxEl);
+    };
+    pageEl.addEventListener('pointermove', move);
+    pageEl.addEventListener('pointerup', up);
   });
 
   try {
@@ -325,7 +420,8 @@ export async function openPdfReader({ file, title = 'PDF', key = '', target = nu
     const b = e.target.closest('[data-pr]');
     if (!b) return;
     const act = b.dataset.pr;
-    if (act === 'in') setScale(scale * 1.2);
+    if (act === 'snip') setSnip(!snipOn);
+    else if (act === 'in') setScale(scale * 1.2);
     else if (act === 'out') setScale(scale / 1.2);
     else if (act === 'fit') { fitScale = Math.max(0.3, (scroll.clientWidth - 28) / ((pages[0] && pages[0].view.width) || 600)); setScale(fitScale); }
     else if (act === 'tab') { const w = window.open(fileUrl, '_blank', 'noopener'); if (!w) showToast('The browser blocked the new tab', 'error'); }
