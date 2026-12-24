@@ -42,7 +42,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [ ] (TeXidianAPI + the skill get these block types when they are built)
 
 ### 6. Research and connections
-- [~] BibTeX library and `\cite{}` (Library.json; the document folder is where PDFs are looked for) — library step 1 done 2026-12-24 (Library/: store, BibTeX parser, Library window, buttons); next: \cite{} in text
+- [~] BibTeX library and `\cite{}` (Library.json; the document folder is where PDFs are looked for) — library step 1 done 2026-12-24 (Library/: store, BibTeX parser, Library window, buttons); step 2 (citations) done 2026-12-24; next: references list
 - [ ] References list at the end of a note
 - [ ] Paper PDFs (find in the document folder, computer first then Drive; open beside the note)
   ↳ Full plan: "Library plan" section below (proposed 2026-12-24, waiting for the owner's OK)
@@ -245,7 +245,7 @@ Later engines: BibTeX parser with the Library (Phase 6); [[wiki link]] parser (P
 
 Step 1 ✔ Library window (Library/): papers in Library.json, your own groups, cards, Add / Edit / Move / Delete.
 
-Step 2 — Citations in notes
+Step 2 ✔ (2026-12-24) — Citations in notes
 - Write `\cite{key}` (or `\cite{a,b}`) in text, callouts, tables, captions (also inside $…$ as before).
 - Typing `\cite{` opens a small list of your papers (search by key, title, author); Enter puts the key in.
 - Shown as [1] / [1, 3] or (Einstein et al., 1935); an unknown key shows [?] in red.

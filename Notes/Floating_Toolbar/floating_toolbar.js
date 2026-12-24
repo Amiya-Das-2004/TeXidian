@@ -14,6 +14,29 @@ import { toggleSidePanel, onSidePanelChange, isSidePanelOpen } from '../Side_Pan
 import { isReadingMode, setReadingMode, onReadingModeChange } from '../Note_Page/reading_mode.js';
 import { openShortcutsHelp } from './shortcuts_help.js';
 import { openLibraryWindow } from '../../Library/library_window.js';
+import { openPopupMenu } from '../../src/Common/popup_menu.js';
+import { NOTE_CITATION_STYLES, noteCitationStyle } from '../../Library/cite_render.js';
+import { NotesState, SaveNotesState } from '../../src/Notes_Data/notes_state.js';
+import { openNoteId } from '../Note_Page/note_page.js';
+import { redrawOpenNote } from '../Blocks/block_editor.js';
+
+// # Numbering (owner, 2026-12-24): for now the open note's citation style ($\cite{key}$ → [1] or (Einstein, 1935));
+// more numbering settings come with the toolbar settings step
+function openNumberingMenu(btn) {
+  const note = (NotesState.notes || []).find(n => n.id === openNoteId());
+  if (!note) return;
+  const now = noteCitationStyle(note);
+  const r = btn.getBoundingClientRect();
+  openPopupMenu({
+    title: 'Citations in this note', x: r.left, y: r.top - 8,
+    items: NOTE_CITATION_STYLES.map(([k, label, eg]) => ({ key: k, glyph: k === now ? '●' : '○', label, hint: eg })),
+    onPick: (key) => {
+      note.citationStyle = key;
+      SaveNotesState();
+      redrawOpenNote();
+    },
+  });
+}
 
 const DOCK_CSS = `
   .note-dock {
@@ -65,7 +88,7 @@ const DOCK_ITEMS = [
   { key: 'library', iconName: 'book', color: 'sky', title: 'Library', run: () => openLibraryWindow() },
   { key: 'pdf', iconName: 'file', color: 'sky', title: 'Export as PDF' },
   'sep-soon',
-  { key: 'numbering', iconName: 'hash', color: 'amber', title: 'Numbering' },
+  { key: 'numbering', iconName: 'hash', color: 'amber', title: 'Numbering', run: btn => openNumberingMenu(btn) },
   'sep',
   { key: 'help', iconName: 'help', color: 'sky', title: 'Shortcuts', run: () => openShortcutsHelp() },
 ];
@@ -107,7 +130,7 @@ export function getFloatingToolbar() {
     if (!btn) return;
     e.stopPropagation(); // e.g. don't let the side panel's "click outside" close it right away
     const item = DOCK_ITEMS.find(it => typeof it !== 'string' && it.key === btn.dataset.key);
-    if (item && item.run) item.run();
+    if (item && item.run) item.run(btn);
     else if (item) showToast(`${item.title}: comes in a later step`);
   });
   // keep it above the on-screen keyboard (the visible part of the page shrinks when it opens)

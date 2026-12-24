@@ -25,7 +25,9 @@ const MATH_CSS = `
   .math-row-bad { outline: 1px dashed rgba(245, 158, 11, 0.6); outline-offset: 2px; border-radius: 4px; }
   .math-inline-warn { color: #f59e0b; font: 700 0.75em var(--font-ui); vertical-align: super; margin-left: 1px; cursor: help; }
   [data-theme="light"] .math-inline-warn { color: #b45309; }
-  .tx-math-cite, .tx-math-ref, .note-fig-citation { color: #38bdf8; }
+  .tx-math-cite, .tx-math-ref, .note-fig-citation, .tx-cite { color: #38bdf8; }
+  .tx-cite { cursor: pointer; }
+  .tx-cite.is-missing { color: #ef4444; }
   .note-fig-citation { cursor: pointer; }
   .note-fig-citation.is-missing { color: var(--text-dim); }
   .katex a { color: var(--accent); }
@@ -78,10 +80,32 @@ function mathFigRefs(tex) {
   });
 }
 
+// $\cite{key}$ / $\cite{a,b}$ → "[1]", "[1–3]", "(Einstein et al., 1935)" — the open note's citations
+// (Library/cite_render.js, set by the block editor: setActiveCitations); a click opens a small card about the
+// paper(s) (setCiteClickHandler; reading mode: a click, editing: Ctrl+click). Library step 2 (owner, 2026-12-24).
+let mathCiteLabel = null; // (keys) → { text, missing }
+let mathCiteClick = null; // (keys, element) → opens the card
+export function setActiveCitations(fn) {
+  mathCiteLabel = typeof fn === 'function' ? fn : null;
+}
+export function setCiteClickHandler(fn) {
+  mathCiteClick = typeof fn === 'function' ? fn : null;
+}
+function mathCiteRefs(tex) {
+  return String(tex).replace(/\\cite\{([^{}]*)\}/g, (m, raw) => {
+    const keys = raw.split(',').map(k => k.trim()).filter(Boolean);
+    if (!keys.length) return m;
+    const res = mathCiteLabel ? mathCiteLabel(keys) : { text: `[${keys.join(', ')}]`, missing: false };
+    const shown = res.text.replace(/[\\{}$%#_&^~]/g, c => (c === '\\' ? '' : c === '~' ? ' ' : c === '^' ? '' : `\\${c}`));
+    const data = keys.map(k => k.replace(/[^A-Za-z0-9_:.\-]/g, '')).join('+');
+    return `\\htmlData{cite-keys=${data}}{\\htmlClass{tx-cite${res.missing ? ' is-missing' : ''}}{\\text{${shown}}}}`;
+  });
+}
+
 // Light|dark colour pairs → the one for the current theme
 function mathPrepare(tex) {
   const dark = getTheme() === 'dark';
-  return mathFigRefs(tex).replace(/(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)\|(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)(?=\})/g, (_, light, darkC) => (dark ? darkC : light));
+  return mathCiteRefs(mathFigRefs(tex)).replace(/(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)\|(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)(?=\})/g, (_, light, darkC) => (dark ? darkC : light));
 }
 
 const mathTrust = (ctx) => ctx.command === '\\htmlClass' || ctx.command === '\\htmlData'
@@ -201,6 +225,14 @@ export function renderMathKeep(tex, { display = false, lastGoodTex = '' } = {}) 
 
 // A click on "[Fig. 3]": scroll to that figure and mark it briefly (reading mode: a click; editing: Ctrl+click)
 function mathFigClick(e) {
+  const cite = e.target.closest && e.target.closest('[data-cite-keys]');
+  if (cite && mathCiteClick) {
+    if (cite.closest('[contenteditable="true"]') && !(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    mathCiteClick(cite.getAttribute('data-cite-keys').split('+').filter(Boolean), cite);
+    return;
+  }
   const ref = e.target.closest && e.target.closest('[data-fig-target], [data-eq-target], [data-tab-target]');
   if (!ref) return;
   const editing = Boolean(ref.closest('[contenteditable="true"]'));

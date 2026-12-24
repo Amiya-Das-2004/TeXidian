@@ -28,6 +28,7 @@ import { showToast } from '../../../src/Common/toast.js';
 import { splitPastedText } from '../../Writing_Engine/paste_split.js';
 import { imageFilesIn } from '../../Image_Store/image_input.js';
 import { maybeShowWikiAutocomplete, handleWikiAutocompleteKeydown } from '../../../Interconnected_Notes/link_autocomplete.js';
+import { maybeShowCiteAutocomplete, handleCiteAutocompleteKeydown } from '../../../Library/cite_autocomplete.js';
 import { formatLine, formatCodeLine, lineShape, inlineSpanAt, numberLabel, inlineTokens } from '../../Writing_Engine/inline_format.js';
 import { formatForKey, toggleFormat, toggleLineFormat, FORMAT_TOOLS } from '../../Writing_Engine/format_keys.js';
 
@@ -248,6 +249,9 @@ export function renderTextBlock(block, ctx) {
     ctx.changed(block);
   };
 
+  // \cite{ suggestions (Library/cite_autocomplete.js) read and change the raw text through this
+  el._citeRaw = { get: () => String(block.content || ''), sel: () => getSelectionOffsets(el), apply };
+
   // the toolbar's B I U S and pop-up formatting buttons call this (name: bold, code, bullet …)
   el._format = (name, style) => {
     sync(true);
@@ -299,6 +303,7 @@ export function renderTextBlock(block, ctx) {
     if (e.isComposing) return;
     if (e.shiftKey && /^(Arrow|Home|End|Page)/.test(e.key)) { textShiftSelecting = true; return; } // choosing: shown when Shift is let go
     if (handleWikiAutocompleteKeydown(e, el)) return; // the [[ link suggestions are open: arrows / Enter / Esc are theirs
+    if (handleCiteAutocompleteKeydown(e, el)) return; // the \cite{ paper suggestions are open (Library step 2)
     sync(true); // a key right after a click: make the cursor's line raw first, so nothing typed is lost
     const sel = getSelectionOffsets(el);
     const raw = String(block.content || '');
@@ -403,7 +408,7 @@ export function renderTextBlock(block, ctx) {
     }
   });
 
-  el.addEventListener('input', () => setTimeout(() => maybeShowWikiAutocomplete(el), 0)); // (after the line is drawn again) typing "[[" suggests notes (then "^" blocks)
+  el.addEventListener('input', () => setTimeout(() => { maybeShowWikiAutocomplete(el); maybeShowCiteAutocomplete(el); }, 0)); // (after the line is drawn again) typing "[[" suggests notes (then "^" blocks)
   // Ctrl+click on a drawn [[link]] while editing opens it (the line must not turn raw first)
   el.addEventListener('mousedown', (e) => { if ((e.ctrlKey || e.metaKey) && e.target.closest('.notes-wikilink')) e.preventDefault(); });
   el.addEventListener('input', (e) => {
