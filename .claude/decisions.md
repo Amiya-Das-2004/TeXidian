@@ -155,3 +155,4 @@ A separate browser window always shows its address bar, so "Pop out" is a docked
 - 2026-12-24 — Drive PDFs: downloaded once and kept in the browser's own storage (IndexedDB, up to 800 MB, least recently opened removed first), never in Library.json; the computer folder is tried first.
 - 2026-12-24 — Linking a PDF looks only inside the document folder (and its sub-folders): TeXidian's own list, not the browser's / Google's file windows, which can reach outside it.
 - 2026-12-24 — PDF highlights / links live in Library.json (by the paper's key), never in the PDF; a link in a note is a plain Markdown link with a pdf:key#id address.
+- 2026-12-24 — Unsaved-work copy: IndexedDB, one per notes file; restoring never writes the file (it comes back as unsaved changes).

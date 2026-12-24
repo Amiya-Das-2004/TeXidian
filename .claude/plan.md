@@ -15,7 +15,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ### 2. Small fixes and checks
 - [ ] Check on real phones / tablets: dragging (note cards, folder tiles), the bottom toolbar above the keyboard (bookmark group reordering: owner tested OK)
-- [ ] "Restore your unsaved work?" box after a crash (uses the browser safety copy)
+- [x] "Restore your unsaved work?" box — 2026-12-24 (lasting copy per notes file, survives closing the tab)
 - [ ] Library and Customization changes counted on the Save button (with those steps)
 - [x] Maths everywhere: note card descriptions + properties and callout titles now draw $maths$ / **bold** (captions of images, grid cells and tables already did) — 2026-12-24
 - [x] Note cards: new (+), rename (edit box), delete (trash / select several), search (title, folder, tags, description, block text), folders (ALL ▾ list), tags — all already working (old line was out of date)

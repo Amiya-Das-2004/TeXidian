@@ -85,6 +85,17 @@ export function loadNotes(parsed) {
   return true;
 }
 
+// Put a safety copy back (browser_backup.js): its notes replace the open ones, but the opened file stays the
+// "saved" version — so the copy counts as unsaved changes until Save writes it.
+export function restoreNotesCopy(data) {
+  const file = normalizeNotesFile(data);
+  if (!file) return false;
+  Object.keys(NotesState).forEach(k => delete NotesState[k]);
+  Object.assign(NotesState, file);
+  stateNotify('change');
+  return true;
+}
+
 // ---------- reading ----------
 
 export function getNote(id) {
