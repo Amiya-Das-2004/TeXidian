@@ -35,6 +35,14 @@ export const HEADING_CSS = `
   .blk-hwrap > .blk-heading { flex: 1; min-width: 0; margin: 0; }
   .blk-hwrap > .blk-hnum { flex: none; margin: 0; padding-right: 0.3em; white-space: pre; user-select: none; }
   .blk-heading:focus .blk-hmark { display: inline; }
+  /* space above a heading: most above H1, a little less for each level after it (owner, 2026-12-24) */
+  .blk-hwrap.is-h1 { margin-top: 2.1em; } .blk-hwrap.is-h2 { margin-top: 1.7em; } .blk-hwrap.is-h3 { margin-top: 1.4em; }
+  .blk-hwrap.is-h4 { margin-top: 1.15em; } .blk-hwrap.is-h5, .blk-hwrap.is-h6 { margin-top: 0.95em; }
+  .blk-hwrap:first-child { margin-top: 0.2em; }
+  .blk-item:has(> .blk-hwrap.is-h1) { margin-top: 0.9em; } .blk-item:has(> .blk-hwrap.is-h2) { margin-top: 0.65em; }
+  .blk-item:has(> .blk-hwrap.is-h3) { margin-top: 0.45em; } .blk-item:has(> .blk-hwrap.is-h4) { margin-top: 0.3em; }
+  .blk-item:has(> .blk-hwrap.is-h5), .blk-item:has(> .blk-hwrap.is-h6) { margin-top: 0.2em; }
+  .blk-list > .blk-item:first-child:has(> .blk-hwrap), .blk-list > .blk-gap:first-child + .blk-item:has(> .blk-hwrap) { margin-top: 0; }
 `;
 
 // 'h1' … 'h6' from whatever is stored (anything unknown → h1)
@@ -187,7 +195,7 @@ export function renderHeadingBlock(block, ctx) {
 // The heading with its number in front ("1.2. "; not part of the title, not typed)
 function headingWrap(el, block, ctx) {
   const wrap = document.createElement('div');
-  wrap.className = 'blk-hwrap';
+  wrap.className = `blk-hwrap is-${headingLevel(block.level)}`;
   wrap.contentEditable = 'false';
   const number = ctx && typeof ctx.headingNumber === 'function' ? ctx.headingNumber(block) : '';
   if (number) {

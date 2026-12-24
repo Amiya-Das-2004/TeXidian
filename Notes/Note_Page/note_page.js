@@ -39,6 +39,12 @@ const PAGE_CSS = `
     max-width: 860px; margin: 0 auto;
     padding: 36px clamp(16px, 4vw, 48px) 140px;
   }
+  /* the note is a sheet of its own shade, so it stands apart from the screen around it (owner, 2026-12-24) */
+  .note-page { --note-paper: color-mix(in srgb, var(--surface) 78%, var(--bg)); }
+  [data-theme="light"] .note-page { --note-paper: #ffffff; }
+  .note-page-inner { background: var(--note-paper); border: 1px solid var(--border); border-radius: 16px; margin: 18px auto 24px;
+    box-shadow: 0 6px 24px -14px rgba(0, 0, 0, 0.35); min-height: calc(100% - 42px); box-sizing: border-box; }
+  @media (max-width: 600px) { .note-page-inner { margin: 6px 4px 12px; border-radius: 12px; } }
   .note-page-title {
     margin: 0; font-size: clamp(24px, 4vw, 34px); font-weight: 800; line-height: 1.2;
     letter-spacing: -0.02em; overflow-wrap: anywhere;
