@@ -52,6 +52,12 @@ const DOCKP_CSS = `
   body.dockp-left .note-page { left: calc(var(--dockp-left, 0px) + var(--dockp-w, 420px)) !important; }
   body.dockp-right .note-page { right: var(--dockp-w, 420px); }
   body.dockp-bottom .note-page { bottom: var(--dockp-h, 40vh); }
+  /* the notes home page (green bar + cards) makes room too (owner, 2026-12-24: a PDF docked there covered the bar) */
+  body.dockp-right .navbar-wrapper { right: var(--dockp-w, 420px); }
+  body.dockp-right .notes-area { margin-right: var(--dockp-w, 420px); }
+  body.dockp-left .navbar-wrapper { left: calc(var(--dockp-left, 0px) + var(--dockp-w, 420px)); }
+  body.dockp-left .notes-area { margin-left: calc(var(--dockp-left, 0px) + var(--dockp-w, 420px)); }
+  body.dockp-bottom .notes-area { padding-bottom: var(--dockp-h, 40vh); }
 `;
 
 let dockPanel = null;

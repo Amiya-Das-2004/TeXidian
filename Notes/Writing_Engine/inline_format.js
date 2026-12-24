@@ -36,7 +36,8 @@ export const FORMAT_CSS = `
   [data-theme="light"] .fmt-mark { background: rgba(250, 204, 21, 0.45); }
   .fmt-code { font-family: var(--font-code); font-size: 0.86em; padding: 1px 5px; border-radius: 5px;
     background: var(--bg-secondary); border: 1px solid var(--border); }
-  .fmt-link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .fmt-link { color: var(--accent); text-decoration: none; cursor: pointer; } /* owner, 2026-12-24: a link is just coloured, no line under it */
+  .fmt-link:hover { filter: brightness(1.15); }
   .fmt-wiki { color: #a78bfa; text-decoration: none; } /* a link: just coloured, no line under it (owner) */
   [data-theme="light"] .fmt-wiki { color: #7c3aed; }
   a.fmt-wiki { cursor: pointer; }
@@ -160,10 +161,13 @@ export function formatInline(s, base = 0, opt = null) {
         : `<span class="fmt-wiki is-missing"${src(m[0])} title="No note “${fmtAttr(wikiTitle)}” yet">${shown}</span>`;
       i += m[0].length; runStart = base + i; continue;
     }
-    // [text](url)
+    // [text](url) — [long text|shown words](url) shows only the words after the last "|" (owner, 2026-12-24; like [[Note|name]])
     if ((m = /^\[([^\]\n]+)\]\(([^)\s]+)\)/.exec(rest))) {
       if (asCode(i, m[0].length)) { i += m[0].length; runStart = base + i; continue; }
-      flush(at); out += `<a class="fmt-link"${src(m[0])} href="${fmtEscape(m[2])}" target="_blank" rel="noopener">${formatInline(m[1], at + 1)}</a>`;
+      const bar = m[1].lastIndexOf('|');
+      const shownText = bar === -1 ? m[1] : m[1].slice(bar + 1);
+      const shownAt = bar === -1 ? at + 1 : at + 1 + bar + 1;
+      flush(at); out += `<a class="fmt-link"${src(m[0])} href="${fmtEscape(m[2])}" target="_blank" rel="noopener"${bar === -1 ? '' : ` title="${fmtAttr(m[1].slice(0, bar))}"`}>${formatInline(shownText, shownAt)}</a>`;
       i += m[0].length; runStart = base + i; continue;
     }
     // bare links
