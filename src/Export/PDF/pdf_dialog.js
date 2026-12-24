@@ -1,11 +1,12 @@
 // pdf_dialog.js — the "Export as PDF" dialog for ONE note, copied from the old app's I_PDF_Export/04_PDF_Export_Dialog.js:
-// the five Overleaf looks (a live sample in that font and its LaTeX line), text size 10 / 11 / 12 pt, margins
-// (LaTeX article / narrow / minimal / none), page breaks, title block and date. The last choices are remembered
+// the five Overleaf looks (each name written in its own font; owner 2026-12-24: no sample line, no LaTeX line, no
+// subtitle, no notes at the bottom), text size 10 / 11 / 12 pt, margins
+// (LaTeX article / narrow / minimal), page breaks, title block and date. The last choices are remembered
 // in this browser. Opened from the note card's ⋯ menu and the floating toolbar's PDF button.
 // openPdfExportDialog(noteId)
 
 import { NotesState } from '../../Notes_Data/notes_state.js';
-import { PDF_FONTS, ensurePdfFont, pdfFontsAvailable } from './pdf_fonts.js';
+import { PDF_FONTS, ensurePdfFont } from './pdf_fonts.js';
 import { PDF_MARGINS, PDF_BREAK_MODES, printNotePdf } from './pdf_print.js';
 
 function pdxEscape(t) {
@@ -31,8 +32,8 @@ function pdxStyle() {
       border: 1px solid var(--border, #2a2e40); }
     .pdx-font:hover { border-color: var(--accent, #8b6dff); }
     .pdx-font.is-on { border-color: var(--accent, #8b6dff); background: var(--accent-soft, rgba(139,109,255,0.1)); }
-    .pdx-font input { grid-row: span 3; accent-color: var(--accent, #8b6dff); }
-    .pdx-font .n { font-weight: 700; } .pdx-font .n small { font-weight: 400; color: var(--text-dim, #6b7088); margin-left: 6px; }
+    .pdx-font input { grid-row: span 1; accent-color: var(--accent, #8b6dff); }
+    .pdx-font .n { font-weight: 700; font-size: 15px; } .pdx-font .n small { font-weight: 400; font-size: 13px; color: var(--text-dim, #6b7088); margin-left: 8px; }
     .pdx-font .s { font-size: 16px; line-height: 1.3; }
     .pdx-font code { font-size: 11px; color: var(--text-secondary, #a0a4b8); }
     .pdx-row { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -75,15 +76,12 @@ export function openPdfExportDialog(noteId) {
   overlay.innerHTML = `
     <div class="pdx-dialog" role="dialog" aria-modal="true" aria-label="Export as PDF">
       <h3>Export as PDF</h3>
-      <p class="pdx-sub">${pdxEscape(note.title || 'Untitled')} — A4, this note only</p>
       <div class="pdx-label">Font (Overleaf look)</div>
       <div class="pdx-fonts">
         ${PDF_FONTS.map(f => `
           <label class="pdx-font${f.key === opts.font ? ' is-on' : ''}" data-font="${f.key}">
             <input type="radio" name="pdx-font" value="${f.key}" ${f.key === opts.font ? 'checked' : ''} />
-            <span class="n">${pdxEscape(f.label)}<small>${pdxEscape(f.feel)}</small></span>
-            <span class="s" style="font-family: '${f.family}', serif">Malus’s law: the transmitted light falls off with angle.</span>
-            <code>${pdxEscape(f.latex)}</code>
+            <span class="n" style="font-family: '${f.family}', serif">${pdxEscape(f.label)}<small>${pdxEscape(f.feel)}</small></span>
           </label>`).join('')}
       </div>
       <div class="pdx-label">Text size</div>
@@ -94,7 +92,6 @@ export function openPdfExportDialog(noteId) {
       <div class="pdx-row" data-group="margins">
         ${Object.keys(PDF_MARGINS).map(k => `<button type="button" class="pdx-chip${opts.margins === k ? ' is-on' : ''}" data-val="${k}">${pdxEscape(PDF_MARGINS[k].label)}</button>`).join('')}
       </div>
-      <p class="pdx-hint pdx-margin-hint"${opts.margins === 'none' ? '' : ' hidden'}>No margin: the content reaches the paper edge and there are no page numbers. Some printers cut the edges.</p>
       <div class="pdx-label">Page breaks</div>
       <div class="pdx-row" data-group="breaks">
         ${Object.keys(PDF_BREAK_MODES).map(k => `<button type="button" class="pdx-chip${opts.breaks === k ? ' is-on' : ''}" data-val="${k}">${pdxEscape(PDF_BREAK_MODES[k])}</button>`).join('')}
@@ -102,9 +99,6 @@ export function openPdfExportDialog(noteId) {
       <div class="pdx-label">Title</div>
       <label class="pdx-check"><input type="checkbox" class="pdx-title" ${opts.title ? 'checked' : ''} /> Title block (title, author, date)</label>
       <label class="pdx-check"><input type="checkbox" class="pdx-date" ${opts.date ? 'checked' : ''} /> Include today’s date</label>
-      <p class="pdx-note">Blocks marked <strong>Breakable</strong> (the default; switch it in each block's tool strip) may continue on the next page, only between their rows — table headers repeat. Equations, single images, TikZ and code are never split. Math uses the LaTeX (Computer Modern) math font.<br>
-        In the print window choose <strong>Save as PDF</strong>. If a date or title line still appears at the top, untick <strong>Headers and footers</strong> there.</p>
-      <p class="pdx-hint pdx-nofont" hidden>In a saved TeXidian.html these fonts can't be loaded: the PDF uses your browser's serif font. Open the note on the TeXidian website for the LaTeX fonts.</p>
       <div class="pdx-error"></div>
       <div class="pdx-actions">
         <button type="button" class="pdx-btn" data-act="cancel">Cancel</button>
@@ -115,7 +109,6 @@ export function openPdfExportDialog(noteId) {
   const dialog = overlay.querySelector('.pdx-dialog');
   // Samples render in the real fonts.
   PDF_FONTS.forEach((f) => { ensurePdfFont(f.key).catch(() => {}); });
-  pdfFontsAvailable().then((ok) => { const n = dialog.querySelector('.pdx-nofont'); if (n) n.hidden = ok; });
 
   const close = () => overlay.remove();
   overlay.addEventListener('click', async (e) => {
@@ -130,7 +123,6 @@ export function openPdfExportDialog(noteId) {
       const group = chip.parentElement.getAttribute('data-group');
       opts[group] = group === 'sizePt' ? Number(chip.getAttribute('data-val')) : chip.getAttribute('data-val');
       chip.parentElement.querySelectorAll('.pdx-chip').forEach(c => c.classList.toggle('is-on', c === chip));
-      if (group === 'margins') dialog.querySelector('.pdx-margin-hint').hidden = opts.margins !== 'none';
     }
     const actEl = e.target.closest('[data-act]');
     const act = actEl ? actEl.getAttribute('data-act') : '';

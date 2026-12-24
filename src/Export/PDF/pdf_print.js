@@ -18,9 +18,7 @@ import { imageUrl } from '../../../Notes/Image_Store/image_store.js';
 export const PDF_MARGINS = {
   latex: { label: 'LaTeX article', top: 35, bottom: 38, side: 41 }, // ≈ article class, a4paper, 11pt
   narrow: { label: 'Narrow (2 cm)', top: 20, bottom: 22, side: 20 },
-  minimal: { label: 'Minimal (5 mm)', top: 5, bottom: 9, side: 5 },
-  // No margin at all: content reaches the paper edge; there is no room for page numbers
-  none: { label: 'None (0 mm)', top: 0, bottom: 0, side: 0, noPageNumbers: true },
+  minimal: { label: 'Minimal (5 mm)', top: 5, bottom: 9, side: 5 }, // (owner, 2026-12-24: "None" removed)
 };
 export const PDF_BREAK_MODES = {
   blocks: "Each block's setting",
