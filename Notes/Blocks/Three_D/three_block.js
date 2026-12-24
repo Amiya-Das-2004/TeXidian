@@ -173,9 +173,12 @@ export function renderThreeBlock(block, ctx) {
   btns.className = 'blk-3d-btns';
   const drawButtons = () => {
     const on = Boolean(live && live.running());
+    // running while its code is closed (owner, 2026-12-24): the live view takes the clicks, so ✎ opens the
+    // code, and ■ stops it (reading mode: ■ only)
+    const closed = !el.classList.contains('is-editing');
     btns.innerHTML = on
       ? `${editable ? '<button type="button" data-act="save" title="Keep this picture (as you turned it) in the note">Save view</button>' : ''}
-        <button type="button" data-act="reset" title="Back to the code\'s camera">⟲</button>${editable ? '' : '<button type="button" data-act="stop" title="Stop (show the picture)">■ Stop</button>'}`
+        <button type="button" data-act="reset" title="Back to the code\'s camera">⟲</button>${editable && closed ? '<button type="button" data-act="edit" title="Edit: open the code">✎ Edit</button>' : ''}${closed ? '<button type="button" data-act="stop" title="Stop (show the picture)">■ Stop</button>' : ''}`
       : (code().trim() ? '<button type="button" data-act="run" title="Run: turn it with the mouse">▶ Run</button>' : '');
   };
   const drawStage = () => {
@@ -252,6 +255,7 @@ export function renderThreeBlock(block, ctx) {
     if (b.dataset.act === 'run') run();
     else if (b.dataset.act === 'stop') stop();
     else if (b.dataset.act === 'reset' && live) live.reset();
+    else if (b.dataset.act === 'edit' && el._openCode) el._openCode();
     else if (b.dataset.act === 'save') { if (await keepSnapshot(true)) setStatus('Saved — this picture (and camera) is kept in the note.'); }
   });
 
@@ -442,6 +446,7 @@ export function renderThreeBlock(block, ctx) {
     el.classList.add('is-editing');
     if (editing) return;
     editing = true;
+    drawButtons(); // (✎ and ■ go while the code is open)
     editor.refresh();
     refreshEditFocus();
     if (code().trim() && !(live && live.running())) run();
@@ -457,6 +462,7 @@ export function renderThreeBlock(block, ctx) {
     refreshEditFocus();
   };
   el._finishEditing = finish;
+  el._openCode = () => { el.classList.add('is-editing'); ta.focus(); };
   ta.addEventListener('focus', start);
   const leave = () => setTimeout(() => {
     if (!document.hasFocus() || !el.isConnected) return;
