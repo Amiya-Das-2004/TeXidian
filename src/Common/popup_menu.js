@@ -14,7 +14,7 @@ const POPUP_MOVE_PX = 10;    // moving more than this cancels the hold (it's a s
 
 const POPUP_CSS = `
   .tx-menu {
-    position: fixed; z-index: 150;                          /* menus: 150 */
+    position: fixed; z-index: 250;                          /* menus: 250 — above dialogs (a menu opened inside a dialog) */
     min-width: 210px; max-width: calc(100vw - 16px); padding: 6px;
     border-radius: 12px; border: 1px solid var(--border);
     background: var(--card); color: var(--text);

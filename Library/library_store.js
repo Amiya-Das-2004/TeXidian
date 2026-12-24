@@ -1,12 +1,14 @@
 // library_store.js — the library in memory (owner, 2026-12-24; the old app's 03_Library.js "State CRUD").
-// Library.json: { bibliography: [entries], citationStyle: 'numeric' | 'authoryear' | 'authortitle',
-//   documentFolders (where the paper PDFs are — extra_folders.js writes it) }. An entry: { id, key, type,
-//   title, author, year, journal, volume, pages, doi, url, abstract, raw (its BibTeX), createdAt }.
+// Library.json: { bibliography: [entries], paperGroups: [group names, in your order], citationStyle (old;
+//   how citations look is now chosen in each note), documentFolders (where the paper PDFs are —
+//   extra_folders.js writes it) }. An entry: { id, key, type, title, author, year, journal, volume, pages,
+//   doi, url, abstract, raw (its BibTeX), group (owner, 2026-12-24: your own group name, '' = none), createdAt }.
 // Like Customization.json: read when the file is linked (or from the one-file HTML), and every change is
 // written to the linked file right away. No file linked: kept for this visit (and in the one-file HTML's
 // next save); a message says to connect a Library file.
 // Old notes files kept the library inside them (NotesState.bibliography / citationStyle): those papers are
 // shown too, and the next change writes them all into Library.json (the notes file is not changed).
+// getPaperGroups() · setPaperGroup(idOrKey, group) · renamePaperGroup(old, new) ·
 // getLibraryEntries() · findLibraryEntry(key) · getCitationStyle() · setCitationStyle(s) · saveLibraryEntry(e)
 // → { ok, error } · deleteLibraryEntry(idOrKey) · readBibtexForLibrary(raw) · addParsedToLibrary(list)
 // · getLibraryData() · onLibraryChange(fn) · startLibrary() · citeLabel(entry, style, num) · citeAuthors(entry)
@@ -64,9 +66,9 @@ export function libraryFileLinked() {
   return Boolean(c.folder && c.connected.library);
 }
 
-// Write the papers (+ style) into the linked file; other things in it (documentFolders …) stay
-async function libWrite(entries, style) {
-  libData = { ...libData, bibliography: entries, citationStyle: style };
+// Write the papers (+ style, groups) into the linked file; other things in it (documentFolders …) stay
+async function libWrite(entries, style, groups = getPaperGroups(entries)) {
+  libData = { ...libData, bibliography: entries, citationStyle: style, paperGroups: groups };
   libNotify();
   const c = getConnection();
   if (c.folder && c.connected.library) {
@@ -74,7 +76,7 @@ async function libWrite(entries, style) {
       const text = await readJsonFile(c.folder, c.links.library);
       let onDisk = {};
       try { onDisk = text ? JSON.parse(text) : {}; } catch (_) { onDisk = {}; }
-      libData = { ...(libIsObj(onDisk) ? onDisk : {}), bibliography: entries, citationStyle: style };
+      libData = { ...(libIsObj(onDisk) ? onDisk : {}), bibliography: entries, citationStyle: style, paperGroups: groups };
       await writeJsonFile(c.folder, c.links.library, libData);
       return true;
     } catch (e) {
@@ -87,6 +89,33 @@ async function libWrite(entries, style) {
     showToast('Kept for now — connect a Library file (Connect menu) to keep your library for good', 'ok', 4500);
   }
   return false;
+}
+
+// Your groups: the saved order, then any a paper uses that the list lacks ('' — no group — is not one)
+export function getPaperGroups(entries = getLibraryEntries()) {
+  const saved = Array.isArray(libData.paperGroups) ? libData.paperGroups.filter(g => typeof g === 'string' && g.trim()) : [];
+  const out = [...new Set(saved.map(g => g.trim()))];
+  entries.forEach((e) => { const g = String((e && e.group) || '').trim(); if (g && !out.includes(g)) out.push(g); });
+  return out;
+}
+
+// Put a paper in a group ('' = no group)
+export function setPaperGroup(idOrKey, group) {
+  const t = String(idOrKey || '').toLowerCase();
+  const g = String(group || '').trim();
+  const list = getLibraryEntries().map(e => (String(e.id || '').toLowerCase() === t || String(e.key || '').toLowerCase() === t ? { ...e, group: g } : e));
+  const groups = getPaperGroups(list);
+  libWrite(list, getCitationStyle(), g && !groups.includes(g) ? [...groups, g] : groups);
+}
+
+// Rename a group (every paper in it moves along); new name '' → its papers get no group
+export function renamePaperGroup(from, to) {
+  const a = String(from || '').trim();
+  const b = String(to || '').trim();
+  if (!a || a === b) return;
+  const list = getLibraryEntries().map(e => (String(e.group || '').trim() === a ? { ...e, group: b } : e));
+  const groups = getPaperGroups(list).map(g => (g === a ? b : g)).filter(Boolean);
+  libWrite(list, getCitationStyle(), [...new Set(groups)]);
 }
 
 export function setCitationStyle(style) {
@@ -131,14 +160,16 @@ export function readBibtexForLibrary(raw) {
 }
 
 // Add the read papers (one write). replace: a paper with the same key is replaced; else it is skipped.
-export function addParsedToLibrary(items, { replace = false } = {}) {
+// group: the group the new papers go in ('' = none); a replaced paper keeps its own group unless one is given
+export function addParsedToLibrary(items, { replace = false, group = '' } = {}) {
   const list = getLibraryEntries().slice();
+  const g = String(group || '').trim();
   let added = 0;
   let replaced = 0;
   let skipped = 0;
   items.forEach(({ entry }) => {
     const at = list.findIndex(e => String(e.key || '').toLowerCase() === String(entry.key).toLowerCase());
-    if (at < 0) { list.unshift(entry); added++; } else if (replace) { list[at] = { ...entry, id: list[at].id, createdAt: list[at].createdAt || entry.createdAt }; replaced++; } else skipped++;
+    if (at < 0) { list.unshift({ ...entry, group: g }); added++; } else if (replace) { list[at] = { ...entry, id: list[at].id, group: g || list[at].group || '', createdAt: list[at].createdAt || entry.createdAt }; replaced++; } else skipped++;
   });
   if (added || replaced) libWrite(list, getCitationStyle());
   return { added, replaced, skipped };
