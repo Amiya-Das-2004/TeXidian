@@ -259,3 +259,5 @@ TeXidian/
 | `Library/pdf_drive.js` | paper PDFs in the Drive document folder: list, pick, read (kept copy first), refresh |
 | `Library/pdf_cache.js` | Drive PDFs kept in this browser (IndexedDB, 800 MB limit, Clear stored PDFs) |
 | `Library/pdf_choose.js` | "Link PDF…": choose a paper's PDF from the document folder only (computer + Drive, sub-folders) |
+| `Library/pdf_marks.js` | PDF highlights and links to a spot: the data (Library.json pdfAnnotations), link text, link style |
+| `Library/pdf_links.js` | a [link](pdf:key#id) in a note opens the paper at that spot |

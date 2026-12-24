@@ -35,6 +35,7 @@ import { setActiveFigureTags, setActiveEquationTags, setActiveTableTags, setActi
 import { makeCiteLabeler } from '../../Library/cite_render.js';
 import { drawReferences } from '../../Library/references_section.js';
 import '../../Library/cite_card.js'; // a click on a citation opens a card about the paper
+import '../../Library/pdf_links.js'; // a [link](pdf:key#id) copied in the PDF reader opens the paper at that spot
 import { ComputeCalloutNumbers, SetActiveCalloutNumbers, GetCalloutNumbering } from './Callout/callout_numbering.js';
 import { startMathPreview } from '../Writing_Engine/Math/math_preview.js';
 import { blocksFromFiles } from '../Image_Store/image_input.js';

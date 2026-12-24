@@ -6,10 +6,18 @@
 //     first); pages far away are freed again. Reading the text runs in PDF.js's background worker.
 //   · − / + / Fit width (Ctrl + wheel zooms too), page n / N (type a number to jump), select and copy text,
 //     New tab (the browser's own viewer), Download.
-// openPdfReader({ file (a File / Blob), title }) → closes any reader already open
+//   · Step 5 (owner, 2026-12-24; the old app's N_PDF_Reader/06–07): select text → a small bar: Copy link (paste
+//     it into a note: [“quote” — Sigmund 2001, p. 3](pdf:key#id) — clicking it opens the PDF at that spot) and
+//     four colours (a lasting highlight; the link is copied too). Click a highlight → Copy link / colour / Remove.
+//     ▾ next to Copy link chooses how links read. Marks live in Library.json (pdf_marks.js), never in the PDF.
+// openPdfReader({ file (a File / Blob), title, key (the paper's key: marks), target (a mark: scroll there and light it) })
+//   → closes any reader already open
 
 import { openDockPanel } from '../Notes/Blocks/Block_Frame/dock_panel.js';
 import { showToast } from '../src/Common/toast.js';
+import { openPopupMenu } from '../src/Common/popup_menu.js';
+import { onLibraryChange } from './library_store.js';
+import { pdfMarksFor, addPdfMark, setPdfMarkColor, removePdfMark, pdfLinkText, pdfLinkStyle, setPdfLinkStyle, PDF_MARK_COLORS, PDF_LINK_STYLES } from './pdf_marks.js';
 
 const PDFR_DIR = 'Library/pdfjs/';
 let pdfrLib = null;
@@ -29,6 +37,16 @@ const PDFR_CSS = `
   .pdfr-page { position: relative; flex-shrink: 0; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,0.25); --user-unit: 1;
     --total-scale-factor: calc(var(--scale-factor) * var(--user-unit)); --scale-round-x: 1px; --scale-round-y: 1px; }
   .pdfr-page canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pdfr-marks { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+  .pdfr-marks span { position: absolute; border-radius: 2px; mix-blend-mode: multiply; }
+  .pdfr-marks span.is-lit { outline: 2px solid #0ea5e9; outline-offset: 1px; animation: pdfr-lit 2.6s ease-out forwards; }
+  @keyframes pdfr-lit { 0%, 70% { outline-color: #0ea5e9; } 100% { outline-color: transparent; } }
+  .pdfr-selbar { position: fixed; z-index: 245; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card); box-shadow: 0 8px 22px rgba(0,0,0,0.3); }
+  .pdfr-selbar button { height: 26px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font: 600 11.5px var(--font-ui); cursor: pointer; padding: 0 9px; }
+  .pdfr-selbar button.pdfr-dot { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); }
+  .pdfr-selbar button:hover { border-color: var(--accent); }
   .pdfr-msg { padding: 30px 16px; text-align: center; font: 13px var(--font-ui); color: var(--text-secondary); }
   /* PDF.js's text layer (from its pdf_viewer.css): invisible text over the picture, to select and copy */
   .pdfr .textLayer { position: absolute; text-align: initial; inset: 0; overflow: clip; opacity: 1; line-height: 1; letter-spacing: normal;
@@ -62,11 +80,17 @@ async function pdfrLoad() {
   return pdfrLib;
 }
 
+let pdfrSelbar = null;
+function pdfrSelbarClose() {
+  if (pdfrSelbar) { pdfrSelbar.remove(); pdfrSelbar = null; }
+}
+document.addEventListener('pointerdown', (e) => { if (pdfrSelbar && !pdfrSelbar.contains(e.target)) pdfrSelbarClose(); }, true);
+
 function pdfrEscape(text) {
   return String(text == null ? '' : text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
-export async function openPdfReader({ file, title = 'PDF' }) {
+export async function openPdfReader({ file, title = 'PDF', key = '', target = null }) {
   pdfrStyle();
   const root = document.createElement('div');
   root.className = 'pdfr';
@@ -91,6 +115,8 @@ export async function openPdfReader({ file, title = 'PDF' }) {
     title, content: root, kind: 'pdf', defaultSide: 'right',
     onClose: () => {
       closed = true;
+      stopMarks();
+      pdfrSelbarClose();
       if (observer) observer.disconnect();
       pages.forEach((p) => { try { if (p.task) p.task.cancel(); } catch (_) { /* done */ } });
       try { if (loading) loading.destroy(); } catch (_) { /* gone */ }
@@ -130,6 +156,7 @@ export async function openPdfReader({ file, title = 'PDF' }) {
       const text = document.createElement('div');
       text.className = 'textLayer';
       p.el.appendChild(text);
+      drawMarks(p);
       try { await new pdfrLib.lib.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: vp }).render(); } catch (_) { /* no text */ }
     });
   };
@@ -147,6 +174,96 @@ export async function openPdfReader({ file, title = 'PDF' }) {
     pages.forEach((p) => { if (p.el.getBoundingClientRect().top - top < scroll.clientHeight / 3) best = p.n; });
     return best;
   };
+
+  // ---------- marks (highlights / links): drawn under the text, so text can still be selected over them ----------
+  let litId = '';
+  const drawMarks = (p) => {
+    if (!key || !p.el) return;
+    let layer = p.el.querySelector('.pdfr-marks');
+    if (!layer) { layer = document.createElement('div'); layer.className = 'pdfr-marks'; p.el.insertBefore(layer, p.el.querySelector('.textLayer')); }
+    layer.innerHTML = pdfMarksFor(key).filter(m => m.color || m.id === litId).flatMap(m => m.rects.filter(r => r.p === p.n).map(r => `<span${m.id === litId ? ' class="is-lit"' : ''}
+      style="left:${r.x * 100}%;top:${r.y * 100}%;width:${r.w * 100}%;height:${r.h * 100}%;background:${m.color ? `${PDF_MARK_COLORS[m.color] || PDF_MARK_COLORS.yellow}66` : 'rgba(14, 165, 233, 0.16)'}"></span>`)).join('');
+  };
+  const stopMarks = onLibraryChange(() => { if (!closed) pages.forEach(drawMarks); });
+  // the selection → boxes as parts of each page
+  const selRects = (range) => {
+    const out = [];
+    [...range.getClientRects()].forEach((cr) => {
+      if (cr.width < 1 || cr.height < 1) return;
+      const cx = cr.left + cr.width / 2;
+      const cy = cr.top + cr.height / 2;
+      const pg = pages.find((q) => { const b = q.el.getBoundingClientRect(); return cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom; });
+      if (!pg) return;
+      const b = pg.el.getBoundingClientRect();
+      const box = { p: pg.n, x: (cr.left - b.left) / b.width, y: (cr.top - b.top) / b.height, w: cr.width / b.width, h: cr.height / b.height };
+      if (!out.some(o => o.p === box.p && Math.abs(o.x - box.x) < 0.002 && Math.abs(o.y - box.y) < 0.002)) out.push(box);
+    });
+    return out.map(r => ({ p: r.p, x: +r.x.toFixed(4), y: +r.y.toFixed(4), w: +r.w.toFixed(4), h: +r.h.toFixed(4) }));
+  };
+  const copyLink = async (mark, how) => {
+    try { await navigator.clipboard.writeText(pdfLinkText(mark)); showToast(how || 'Link copied — paste it into a note'); } catch (_) { showToast('Could not copy the link', 'error'); }
+  };
+  const selectionBar = () => {
+    pdfrSelbarClose();
+    const sel = window.getSelection();
+    if (!key || !sel || sel.isCollapsed || !sel.rangeCount || !scroll.contains(sel.anchorNode)) return;
+    const range = sel.getRangeAt(0);
+    const rects = selRects(range);
+    if (!rects.length) return;
+    const text = sel.toString();
+    const bar = document.createElement('div');
+    bar.className = 'pdfr-selbar';
+    bar.innerHTML = `<button type="button" data-sb="link" title="Copy a link to this spot — paste it into a note">Copy link</button><button type="button" data-sb="style" title="How links read">▾</button>
+      ${Object.entries(PDF_MARK_COLORS).map(([c, v]) => `<button type="button" class="pdfr-dot" data-sb="${c}" style="background:${v}" title="Highlight (${c}) — the link is copied too"></button>`).join('')}`;
+    bar.addEventListener('mousedown', e => e.preventDefault()); // the selection stays
+    bar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-sb]');
+      if (!b) return;
+      const what = b.dataset.sb;
+      if (what === 'style') {
+        const r = b.getBoundingClientRect();
+        const now = pdfLinkStyle();
+        openPopupMenu({ title: 'Links read as', x: r.left, y: r.bottom + 4, keepFocus: true,
+          items: PDF_LINK_STYLES.map(([k, eg]) => ({ key: k, glyph: k === now ? '●' : '○', label: eg })), onPick: k => setPdfLinkStyle(k) });
+        return;
+      }
+      const mark = addPdfMark({ key, rects, text, color: what === 'link' ? null : what });
+      copyLink(mark, what === 'link' ? '' : 'Highlighted — and its link is copied');
+      pdfrSelbarClose();
+      sel.removeAllRanges();
+    });
+    document.body.appendChild(bar);
+    const r = range.getBoundingClientRect();
+    bar.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - bar.offsetWidth - 8))}px`;
+    bar.style.top = `${r.top - bar.offsetHeight - 8 > 8 ? r.top - bar.offsetHeight - 8 : r.bottom + 8}px`;
+    pdfrSelbar = bar;
+  };
+  scroll.addEventListener('pointerup', () => setTimeout(selectionBar, 0));
+  scroll.addEventListener('scroll', pdfrSelbarClose, { passive: true });
+  // a click on a highlight (no text selected) → Copy link / colour / Remove
+  scroll.addEventListener('click', (e) => {
+    const sel = window.getSelection();
+    if (!key || (sel && !sel.isCollapsed)) return;
+    const pageEl = e.target.closest('.pdfr-page');
+    if (!pageEl) return;
+    const n = Number(pageEl.dataset.n);
+    const b = pageEl.getBoundingClientRect();
+    const fx = (e.clientX - b.left) / b.width;
+    const fy = (e.clientY - b.top) / b.height;
+    const hit = pdfMarksFor(key).find(m => m.color && m.rects.some(r => r.p === n && fx >= r.x && fx <= r.x + r.w && fy >= r.y && fy <= r.y + r.h));
+    if (!hit) return;
+    openPopupMenu({
+      title: 'Highlight', x: e.clientX, y: e.clientY + 6,
+      items: [{ key: 'link', glyph: '⧉', label: 'Copy link' }, 'sep',
+        ...Object.keys(PDF_MARK_COLORS).map(c => ({ key: c, glyph: '●', glyphStyle: `color:${PDF_MARK_COLORS[c]}`, label: c[0].toUpperCase() + c.slice(1), hint: hit.color === c ? 'now' : '' })),
+        'sep', { key: 'remove', glyph: '✕', label: 'Remove the colour' }],
+      onPick: (k) => {
+        if (k === 'link') copyLink(hit);
+        else if (k === 'remove') setPdfMarkColor(hit.id, null);
+        else setPdfMarkColor(hit.id, k);
+      },
+    });
+  });
 
   try {
     const { lib, base } = await pdfrLoad();
@@ -182,6 +299,13 @@ export async function openPdfReader({ file, title = 'PDF' }) {
     }, { root: scroll, rootMargin: '800px 0px' });
     pages.forEach(p => observer.observe(p.el));
     setScale(fitScale, false);
+    if (target && target.rects && target.rects.length) { // opened from a link in a note: go to the spot and light it
+      const pg = pages[(target.rects[0].p || target.page || 1) - 1];
+      if (pg) {
+        const y = target.rects[0].y * pg.view.height * scale;
+        setTimeout(() => { scroll.scrollTop = pg.el.offsetTop - scroll.offsetTop + y - scroll.clientHeight / 3; litId = target.id; pages.forEach(drawMarks); }, 60);
+      }
+    }
   } catch (e) {
     scroll.innerHTML = `<div class="pdfr-msg">This PDF could not be shown here (${pdfrEscape(e && e.message ? e.message : e)}).<br>Use “New tab” to open it in the browser's own viewer.</div>`;
   }

@@ -154,3 +154,4 @@ A separate browser window always shows its address bar, so "Pop out" is a docked
 - 2026-12-24 — PDFs: Library.json keeps only where a paper's PDF is (path in the document folder), never the PDF. PDF.js is our own copy (files on the site, loaded on demand); the one-file HTML falls back to the browser's viewer.
 - 2026-12-24 — Drive PDFs: downloaded once and kept in the browser's own storage (IndexedDB, up to 800 MB, least recently opened removed first), never in Library.json; the computer folder is tried first.
 - 2026-12-24 — Linking a PDF looks only inside the document folder (and its sub-folders): TeXidian's own list, not the browser's / Google's file windows, which can reach outside it.
+- 2026-12-24 — PDF highlights / links live in Library.json (by the paper's key), never in the PDF; a link in a note is a plain Markdown link with a pdf:key#id address.

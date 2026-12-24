@@ -37,14 +37,15 @@ function pdfOpenWeb(entry) {
 }
 
 // From a click (the browser may ask to allow the document folder, or Google to sign in)
-export async function openPaperPdf(entry) {
+// target: a mark (pdf_marks.js) — the reader scrolls to it and lights it up
+export async function openPaperPdf(entry, { target = null } = {}) {
   if (!entry) return;
   const p = entry.pdf || {};
   const title = p.name || (p.drive && p.drive.name) || entry.key;
   if (p.local) {
     const ok = localPdfFolder().ready || (localPdfFolder().name && await allowLocalPdfFolder());
     const file = ok ? await readLocalPdf(p.local) : null;
-    if (file) { openPdfReader({ file, title }); return; }
+    if (file) { openPdfReader({ file, title, key: entry.key, target }); return; }
     if (!(p.drive && p.drive.id)) {
       showToast(ok ? `“${p.name}” is no longer in your document folder — Find PDFs or Link PDF in the Library` : 'Allow your document folder first (Connect menu)', 'error', 4500);
       return;
@@ -54,7 +55,7 @@ export async function openPaperPdf(entry) {
     try {
       showToast('Opening the PDF from Google Drive…', 'ok', 1800);
       const { file, fromCache } = await readDrivePdf(p.drive);
-      const reader = await openPdfReader({ file, title });
+      const reader = await openPdfReader({ file, title, key: entry.key, target });
       if (fromCache) refreshDrivePdf(p.drive).then((newer) => { if (newer) showToast('A newer version of this PDF came from Google Drive — it opens next time', 'ok', 4000); });
       return reader;
     } catch (e) {

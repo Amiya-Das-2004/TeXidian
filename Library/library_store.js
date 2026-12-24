@@ -8,7 +8,7 @@
 // next save); a message says to connect a Library file.
 // Old notes files kept the library inside them (NotesState.bibliography / citationStyle): those papers are
 // shown too, and the next change writes them all into Library.json (the notes file is not changed).
-// getPaperGroups() · setPaperGroup(idOrKey, group) · renamePaperGroup(old, new) · setPaperPdf(idOrKey, pdf) · setPaperPdfs(map) ·
+// getLibraryPart(key) · setLibraryPart(key, value) · getPaperGroups() · setPaperGroup(idOrKey, group) · renamePaperGroup(old, new) · setPaperPdf(idOrKey, pdf) · setPaperPdfs(map) ·
 // getLibraryEntries() · findLibraryEntry(key) · getCitationStyle() · setCitationStyle(s) · saveLibraryEntry(e)
 // → { ok, error } · deleteLibraryEntry(idOrKey) · readBibtexForLibrary(raw) · addParsedToLibrary(list)
 // · getLibraryData() · onLibraryChange(fn) · startLibrary() · citeLabel(entry, style, num) · citeAuthors(entry)
@@ -76,7 +76,9 @@ async function libWrite(entries, style, groups = getPaperGroups(entries)) {
       const text = await readJsonFile(c.folder, c.links.library);
       let onDisk = {};
       try { onDisk = text ? JSON.parse(text) : {}; } catch (_) { onDisk = {}; }
-      libData = { ...(libIsObj(onDisk) ? onDisk : {}), bibliography: entries, citationStyle: style, paperGroups: groups };
+      const mine = { pdfAnnotations: libData.pdfAnnotations, pdfLinkStyle: libData.pdfLinkStyle };
+      Object.keys(mine).forEach((k) => { if (mine[k] === undefined) delete mine[k]; });
+      libData = { ...(libIsObj(onDisk) ? onDisk : {}), ...mine, bibliography: entries, citationStyle: style, paperGroups: groups };
       await writeJsonFile(c.folder, c.links.library, libData);
       return true;
     } catch (e) {
@@ -116,6 +118,29 @@ export function renamePaperGroup(from, to) {
   const list = getLibraryEntries().map(e => (String(e.group || '').trim() === a ? { ...e, group: b } : e));
   const groups = getPaperGroups(list).map(g => (g === a ? b : g)).filter(Boolean);
   libWrite(list, getCitationStyle(), [...new Set(groups)]);
+}
+
+// Another part of Library.json (e.g. pdfAnnotations, pdfLinkStyle): get it, or write it (only that part changes)
+export function getLibraryPart(key, fallback = null) {
+  return libData[key] !== undefined ? libData[key] : fallback;
+}
+
+export async function setLibraryPart(key, value) {
+  libData = { ...libData, [key]: value };
+  libNotify();
+  const c = getConnection();
+  if (!(c.folder && c.connected.library)) return false;
+  try {
+    const text = await readJsonFile(c.folder, c.links.library);
+    let onDisk = {};
+    try { onDisk = text ? JSON.parse(text) : {}; } catch (_) { onDisk = {}; }
+    libData = { ...(libIsObj(onDisk) ? onDisk : {}), bibliography: getLibraryEntries(), citationStyle: getCitationStyle(), paperGroups: getPaperGroups(), [key]: value };
+    await writeJsonFile(c.folder, c.links.library, libData);
+    return true;
+  } catch (e) {
+    showToast(`Could not write ${c.links.library}: ${e.message || e}`, 'error', 4000);
+    return false;
+  }
 }
 
 // Remember where a paper's PDF is (pdf = { local, name } — only the place, never the PDF) or forget it (null)
