@@ -45,6 +45,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [~] BibTeX library and `\cite{}` (Library.json; the document folder is where PDFs are looked for) — library step 1 done 2026-12-24 (Library/: store, BibTeX parser, Library window, buttons); next: \cite{} in text
 - [ ] References list at the end of a note
 - [ ] Paper PDFs (find in the document folder, computer first then Drive; open beside the note)
+  ↳ Full plan: "Library plan" section below (proposed 2026-12-24, waiting for the owner's OK)
 - [ ] Graph view of the [[links]] (check what is left of the shared-tags → links change)
 - [ ] TeXidianAPI: columns (setColumnBlocks), tikz blocks, library / references / PDF calls (as in the old API v5); the skill text too
 - [ ] Later maybe: a local MCP server for Claude (option B; the in-page API is option A, done)
@@ -238,3 +239,43 @@ Later engines: BibTeX parser with the Library (Phase 6); [[wiki link]] parser (P
 
 ## Phase 8 — Extras (one at a time, owner picks)
 - [ ] TikZ · 3D views · PDF export · Share  (Google Drive and the Automation API: done, Gdrive/ and TeXidian_API/)
+
+
+## Library plan (proposed 2026-12-24 — waiting for the owner's OK; from the old app's K_References, J_Paper_PDFs, N_PDF_Reader)
+
+Step 1 ✔ Library window (Library/): papers in Library.json, your own groups, cards, Add / Edit / Move / Delete.
+
+Step 2 — Citations in notes
+- Write `\cite{key}` (or `\cite{a,b}`) in text, callouts, tables, captions (also inside $…$ as before).
+- Typing `\cite{` opens a small list of your papers (search by key, title, author); Enter puts the key in.
+- Shown as [1] / [1, 3] or (Einstein et al., 1935); an unknown key shows [?] in red.
+- Click a citation → a small card: title, authors, year, journal; Open PDF · DOI · Copy key · Go to reference.
+- Style per note: the floating toolbar's # (Numbering) gets a "Citations" part: Numbered / Author, year /
+  Author, title. Saved in the note; new notes: Numbered. Numbers follow the order of first citation in that note.
+
+Step 3 — References at the end of a note
+- Automatic list of only the papers the note cites (not a block); same numbers as the citations.
+  Numbered → IEEE-like in cited order; Author, year → APA-like, alphabetical.
+- Settings in the same # popup: heading ("References"), show DOI / link, text size.
+- Each reference: Open PDF / DOI; shows in reading mode (and later in the PDF export).
+
+Step 4 — Paper PDFs and the reader
+- Where: the document folder already connected (computer and / or Google Drive, sub-folders too).
+- Matching: the old naming scheme "(Shekhar_&_Pillai_et_al)_Title_Words.pdf" (tolerant), or link a PDF by hand.
+  Saved in the paper: pdf = { local path, driveId, name } (Library.json).
+- Library cards: a PDF chip (Computer / Drive / Missing / none); bar button "Find PDFs" (scans the folder);
+  card ⋯: Link PDF, Unlink.
+- Opening, fastest first: computer folder (instant, offline) → Drive (downloaded once with your sign-in,
+  then kept in this browser's storage so it reopens instantly and offline; a newer Drive version
+  replaces it) → DOI page → web link.
+- TeXidian's own PDF reader: PDF.js (Mozilla, Apache-2.0) copied into Library/ like three.js, loaded only
+  when a PDF opens. Opens beside the note (resizable side panel, the note stays editable) or in a floating
+  window; also New tab / Download. Fast on big papers (pages drawn as they come near), zoom, find text,
+  select and copy.
+- One-file HTML: opens the PDF in the browser's own viewer (no reader inside it).
+
+Step 5 — Extras (later, one at a time)
+- In the reader: highlights, "copy a link to this spot" (paste into a note → opens the PDF there), snip a
+  picture into the note.
+- Export .bib (whole library / only what a note cites). Add a paper from its DOI (internet needed).
+- TeXidianAPI + skill: library, citations and PDF calls.
