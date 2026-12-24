@@ -249,6 +249,14 @@ export function citeLabel(entry, style = getCitationStyle(), num = null) {
   return `[${num != null ? num : '#'}]`;
 }
 
+// Put a safety copy back (src/Notes_Data/browser_backup.js; only kept while no Library file is linked)
+export function restoreLibraryCopy(data) {
+  if (!libIsObj(data)) return false;
+  libData = { ...libData, ...data };
+  libNotify();
+  return true;
+}
+
 // ---------- start ----------
 
 async function libLoadLinked() {

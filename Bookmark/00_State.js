@@ -139,6 +139,7 @@ export function SetBookmarksUnsavedChanges(dirty = true) {
     count = isDirty ? 1 : 0;
   }
   hasUnsavedBookmarkChanges = isDirty;
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('texidian-bookmarks-change')); // (the unsaved-work copy follows)
   if (typeof window !== 'undefined') {
     window.__BOOKMARKS_UNSAVED__ = hasUnsavedBookmarkChanges;
     window.__BOOKMARKS_UNSAVED_COUNT__ = count;
@@ -229,7 +230,23 @@ export function ApplyBookmarksData(parsed) {
   if (typeof window !== 'undefined' && typeof window.initBookmarksApp === 'function' && document.querySelector('.bookmarks-panel .app-navbar')) {
     window.initBookmarksApp();
   }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('texidian-bookmarks-load'));
   return BookmarkState;
+}
+
+// TeXidian (owner, 2026-12-24): put a safety copy back (src/Notes_Data/browser_backup.js) — it counts as UNSAVED
+// changes (the opened bookmarks stay the saved version until Save)
+export function RestoreBookmarksCopy(data) {
+  if (!data || typeof data !== 'object' || !Array.isArray(data.bookmarks)) return false;
+  const secOrder = Array.isArray(data.sectionOrder) ? data.sectionOrder.slice() : [];
+  if (!secOrder.includes('ALL')) secOrder.unshift('ALL');
+  BookmarkState = { bookmarks: data.bookmarks, sectionOrder: secOrder, _lastSaved: BookmarkState._lastSaved || 0 };
+  if (typeof window !== 'undefined') {
+    window.BookmarkState = BookmarkState;
+    if (typeof window.initBookmarksApp === 'function' && document.querySelector('.bookmarks-panel .app-navbar')) window.initBookmarksApp();
+  }
+  SetBookmarksUnsavedChanges(true);
+  return true;
 }
 
 // Function to empty/clear unsaved cache after downloading / saving standalone HTML

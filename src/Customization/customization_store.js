@@ -65,6 +65,14 @@ export async function setCustomization(key, value) {
   return false;
 }
 
+// Put a safety copy back (src/Notes_Data/browser_backup.js; only kept while no Customization file is linked)
+export function restoreCustomizationCopy(data) {
+  if (!customIsObj(data)) return false;
+  customData = { ...customData, ...data };
+  customNotify();
+  return true;
+}
+
 // (Re)read the linked file when the connection changes
 async function customLoadLinked() {
   const c = getConnection();
