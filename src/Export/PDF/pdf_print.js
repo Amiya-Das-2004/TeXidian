@@ -15,10 +15,10 @@ import { openNoteId } from '../../../Notes/Note_Page/note_page.js';
 import { isReadingMode, setReadingMode } from '../../../Notes/Note_Page/reading_mode.js';
 import { imageUrl } from '../../../Notes/Image_Store/image_store.js';
 
-export const PDF_MARGINS = {
-  latex: { label: 'LaTeX article', top: 35, bottom: 38, side: 41 }, // ≈ article class, a4paper, 11pt
-  narrow: { label: 'Narrow (2 cm)', top: 20, bottom: 22, side: 20 },
-  minimal: { label: 'Minimal (5 mm)', top: 5, bottom: 9, side: 5 }, // (owner, 2026-12-24: "None" removed)
+export const PDF_MARGINS = { // owner, 2026-12-24: the same on all four sides
+  latex: { label: 'LaTeX article (3 cm)', top: 30, bottom: 30, side: 30 },
+  narrow: { label: 'Narrow (1 cm)', top: 10, bottom: 10, side: 10 },
+  minimal: { label: 'Minimal (5 mm)', top: 5, bottom: 5, side: 5 },
 };
 export const PDF_BREAK_MODES = {
   blocks: "Each block's setting",
