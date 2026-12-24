@@ -16,6 +16,7 @@ import { openShortcutsHelp } from './shortcuts_help.js';
 import { openLibraryWindow } from '../../Library/library_window.js';
 import { openPopupMenu } from '../../src/Common/popup_menu.js';
 import { NOTE_CITATION_STYLES, noteCitationStyle } from '../../Library/cite_render.js';
+import { noteReferenceSettings } from '../../Library/references_section.js';
 import { NotesState, SaveNotesState } from '../../src/Notes_Data/notes_state.js';
 import { openNoteId } from '../Note_Page/note_page.js';
 import { redrawOpenNote } from '../Blocks/block_editor.js';
@@ -26,12 +27,23 @@ function openNumberingMenu(btn) {
   const note = (NotesState.notes || []).find(n => n.id === openNoteId());
   if (!note) return;
   const now = noteCitationStyle(note);
+  const refs = noteReferenceSettings(note);
   const r = btn.getBoundingClientRect();
+  const setRefs = (change) => { note.references = { ...(note.references || {}), ...change }; };
   openPopupMenu({
     title: 'Citations in this note', x: r.left, y: r.top - 8,
-    items: NOTE_CITATION_STYLES.map(([k, label, eg]) => ({ key: k, glyph: k === now ? '●' : '○', label, hint: eg })),
+    items: [...NOTE_CITATION_STYLES.map(([k, label, eg]) => ({ key: k, glyph: k === now ? '●' : '○', label, hint: eg })), 'sep',
+      { key: 'refs', glyph: refs.hidden ? '☐' : '☑', label: 'References list at the end', hint: refs.hidden ? 'hidden' : 'shown' },
+      { key: 'links', glyph: refs.links ? '☑' : '☐', label: 'DOI and links in the list' },
+      { key: 'heading', glyph: 'T', label: 'Heading of the list…', hint: refs.heading }],
     onPick: (key) => {
-      note.citationStyle = key;
+      if (key === 'refs') setRefs({ hidden: !refs.hidden });
+      else if (key === 'links') setRefs({ links: !refs.links });
+      else if (key === 'heading') {
+        const name = prompt('Heading of the References list', refs.heading);
+        if (name === null) return;
+        setRefs({ heading: name.trim() || 'References' });
+      } else note.citationStyle = key;
       SaveNotesState();
       redrawOpenNote();
     },

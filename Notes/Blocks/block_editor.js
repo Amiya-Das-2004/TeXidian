@@ -33,6 +33,7 @@ import { startEditFocus, refreshEditFocus } from './Block_Frame/edit_focus.js';
 import { headingNumbers, headingNumberStyle, figureNumbers, figureNumberStyle, equationNumbers, equationNumberStyles, tableNumbers, tableNumberStyle } from '../Writing_Engine/numbering.js';
 import { setActiveFigureTags, setActiveEquationTags, setActiveTableTags, setActiveCitations } from '../Writing_Engine/Math/math_engine.js';
 import { makeCiteLabeler } from '../../Library/cite_render.js';
+import { drawReferences } from '../../Library/references_section.js';
 import '../../Library/cite_card.js'; // a click on a citation opens a card about the paper
 import { ComputeCalloutNumbers, SetActiveCalloutNumbers, GetCalloutNumbering } from './Callout/callout_numbering.js';
 import { startMathPreview } from '../Writing_Engine/Math/math_preview.js';
@@ -141,6 +142,7 @@ function edElementOf(block) {
   return edHolder ? edHolder.querySelector(`[data-block-id="${CSS.escape(block.id || '')}"]`) : null;
 }
 
+let edRefsTimer = null;
 let edNumbers = null; // heading numbers of the open note (made again at every redraw)
 let edFigures = { byBlock: new Map(), byTag: new Map() }; // figure numbers / tags of the open note
 let edTables = { byBlock: new Map(), byTag: new Map() }; // table numbers / tags ($\table{tag}$)
@@ -166,6 +168,7 @@ function edDraw() {
     edBlocks = edNote.blocks;
   }
   edHolder.appendChild(renderBlockList(edBlocks, edContext));
+  drawReferences(edHolder, edNote); // the References list after the last block (Library step 3)
   edHint();
   refreshEditFocus();
 }
@@ -357,6 +360,8 @@ const edContext = {
     edHint();
     clearTimeout(edTimer);
     edTimer = setTimeout(edCommit, EDITOR_SAVE_DELAY_MS);
+    clearTimeout(edRefsTimer); // the References list follows the typing (a moment later)
+    edRefsTimer = setTimeout(() => { if (edHolder && edNote) drawReferences(edHolder, edNote); }, 500);
   },
 
   newBlockAfter(block) {

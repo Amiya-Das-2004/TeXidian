@@ -1,13 +1,14 @@
 // cite_card.js — click a citation ($\cite{key}$ → [1]) and a small card shows the paper(s) (owner, 2026-12-24;
 // library step 2; the old app's cite popup): title, authors, year · journal, DOI / link, Copy key.
-// Reading mode: a click; editing: Ctrl+click (a plain click puts the cursor there). Open PDF and
-// "Go to reference" come with the next steps. Esc / a click elsewhere closes it.
+// Reading mode: a click; editing: Ctrl+click (a plain click puts the cursor there). Go to reference
+// (when the note's References list shows it); Open PDF comes with step 4. Esc / a click elsewhere closes it.
 // openCiteCard(keys, anchorElement)
 
 import { findLibraryEntry } from './library_store.js';
 import { BibEntryDoi, BibEntryLink } from './bibtex_parser.js';
 import { showToast } from '../src/Common/toast.js';
 import { setCiteClickHandler } from '../Notes/Writing_Engine/Math/math_engine.js';
+import { goToReference } from './references_section.js';
 
 const CITE_CARD_CSS = `
   .cite-card { position: fixed; z-index: 240; width: min(380px, calc(100vw - 16px)); max-height: 60vh; overflow-y: auto; padding: 10px; border-radius: 12px;
@@ -76,13 +77,16 @@ export function openCiteCard(keys, anchor) {
     const doi = BibEntryDoi(e);
     const link = BibEntryLink(e);
     const meta = [e.year, citeCardShow(e.journal), e.volume ? `vol. ${e.volume}` : '', e.pages ? `pp. ${String(e.pages).replace(/-+/g, '–')}` : ''].filter(Boolean).join(' · ');
-    return `<div class="cite-card-one"><div class="cite-card-top"><code>${citeCardEscape(e.key)}</code><button type="button" data-copy="${citeCardEscape(e.key)}" title="Copy the key">Copy key</button></div>
+    const inList = document.querySelector(`.note-page .note-refs li[data-ref-key="${CSS.escape(String(e.key).toLowerCase())}"]`);
+    return `<div class="cite-card-one"><div class="cite-card-top"><code>${citeCardEscape(e.key)}</code>${inList ? `<button type="button" data-goref="${citeCardEscape(e.key)}" title="Scroll to it in the References list">Go to reference</button>` : ''}<button type="button" data-copy="${citeCardEscape(e.key)}" title="Copy the key"${inList ? ' style="margin-left:4px"' : ''}>Copy key</button></div>
       ${e.title ? `<div class="cite-card-title">${citeCardEscape(citeCardShow(e.title))}</div>` : ''}
       ${e.author || e.editor ? `<div class="cite-card-meta">${citeCardEscape(citeCardAuthors(e.author || e.editor))}</div>` : ''}
       ${meta ? `<div class="cite-card-meta">${citeCardEscape(meta)}</div>` : ''}
       ${doi || link ? `<div class="cite-card-links">${doi ? `<a href="https://doi.org/${citeCardEscape(encodeURI(doi))}" target="_blank" rel="noopener">DOI</a>` : ''}${link ? `<a href="${citeCardEscape(link)}" target="_blank" rel="noopener">Link</a>` : ''}</div>` : ''}</div>`;
   }).join('');
   el.addEventListener('click', async (e) => {
+    const go = e.target.closest('[data-goref]');
+    if (go) { closeCiteCard(); goToReference(go.dataset.goref); return; }
     const b = e.target.closest('[data-copy]');
     if (!b) return;
     try { await navigator.clipboard.writeText(b.dataset.copy); showToast('Key copied'); } catch (_) { showToast('Could not copy', 'error'); }

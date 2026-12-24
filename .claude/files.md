@@ -249,3 +249,5 @@ TeXidian/
 | `Library/cite_render.js` | citations in a note: keys, per-note numbers and style, the shown text ([1] / (Einstein, 1935)) |
 | `Library/cite_autocomplete.js` | typing \cite{ suggests papers from the library |
 | `Library/cite_card.js` | a click on a citation shows a card about the paper(s) |
+| `Library/reference_format.js` | a note's reference list as data: IEEE-like (numbered) / APA-like (author styles) text |
+| `Library/references_section.js` | draws the References list after a note's last block; per-note settings; Go to reference |

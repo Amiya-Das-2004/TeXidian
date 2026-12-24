@@ -42,8 +42,8 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
 - [ ] (TeXidianAPI + the skill get these block types when they are built)
 
 ### 6. Research and connections
-- [~] BibTeX library and `\cite{}` (Library.json; the document folder is where PDFs are looked for) — library step 1 done 2026-12-24 (Library/: store, BibTeX parser, Library window, buttons); step 2 (citations) done 2026-12-24; next: references list
-- [ ] References list at the end of a note
+- [~] BibTeX library and `\cite{}` (Library.json; the document folder is where PDFs are looked for) — library step 1 done 2026-12-24 (Library/: store, BibTeX parser, Library window, buttons); steps 2 (citations) and 3 (references) done 2026-12-24; next: paper PDFs
+- [x] References list at the end of a note — 2026-12-24
 - [ ] Paper PDFs (find in the document folder, computer first then Drive; open beside the note)
   ↳ Full plan: "Library plan" section below (proposed 2026-12-24, waiting for the owner's OK)
 - [ ] Graph view of the [[links]] (check what is left of the shared-tags → links change)
@@ -253,7 +253,7 @@ Step 2 ✔ (2026-12-24) — Citations in notes
 - Style per note: the floating toolbar's # (Numbering) gets a "Citations" part: Numbered / Author, year /
   Author, title. Saved in the note; new notes: Numbered. Numbers follow the order of first citation in that note.
 
-Step 3 — References at the end of a note
+Step 3 ✔ (2026-12-24) — References at the end of a note
 - Automatic list of only the papers the note cites (not a block); same numbers as the citations.
   Numbered → IEEE-like in cited order; Author, year → APA-like, alphabetical.
 - Settings in the same # popup: heading ("References"), show DOI / link, text size.
