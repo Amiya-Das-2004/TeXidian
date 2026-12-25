@@ -11,6 +11,7 @@
 // Ctrl+Enter = go to the next block · Backspace at the very start / ↑ = block above · ↓ = block below ·
 // Ctrl+B / I / U, Ctrl+Shift+H / X = formatting (format_keys.js).
 
+import { splitPastedText } from '../../Writing_Engine/paste_split.js';
 import { getSelectionOffsets, setCaret } from '../../Writing_Engine/caret.js';
 import { formatInline, inlineSpanAt } from '../../Writing_Engine/inline_format.js';
 import { maybeShowWikiAutocomplete, handleWikiAutocompleteKeydown } from '../../../Interconnected_Notes/link_autocomplete.js';
@@ -180,7 +181,12 @@ export function renderHeadingBlock(block, ctx) {
 
   el.addEventListener('paste', (e) => {
     e.preventDefault();
-    const text = ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\s*\r?\n\s*/g, ' ');
+    const pasted = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
+    if (/\n\s*\S/.test(pasted.trim()) && ctx.pasteAfter) { // several lines (e.g. a Markdown note): blocks after the heading
+      const pieces = splitPastedText(pasted);
+      if (pieces.length > 1 || pieces[0].type !== 'text') { ctx.pasteAfter(block, pieces); return; }
+    }
+    const text = pasted.replace(/\s*\r?\n\s*/g, ' ');
     const sel = getSelectionOffsets(el) || { start: el.textContent.length, end: el.textContent.length };
     const raw = el.textContent;
     el.textContent = raw.slice(0, sel.start) + text + raw.slice(sel.end);

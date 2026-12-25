@@ -10,7 +10,8 @@
 //   Obsidian (owner, 2026-12-24): "> [!note] Title" callouts (every line starts with ">"; [!type]- / + fold) and
 //   plain "> " quotes → a callout block with the blocks inside it ({ type: 'callout', env, title, collapsible,
 //   collapsed, children: [pieces] }); ~~~ fences too; the "---" properties block at the top and "---" lines
-//   are left out; blank lines between blocks don't become empty text blocks.
+//   are left out; blank lines between blocks don't become empty text blocks; "## Title ##" loses its closing #s;
+//   a picture line ![alt](https://…) → { type: 'image', url, caption }; ![[file.png]] → a short note in the text.
 // If nothing special is found, one text piece comes back (a normal paste).
 
 const PASTE_ENV_MAP = {
@@ -135,7 +136,11 @@ export function splitPastedText(raw) {
     // a "---" / "***" line (a divider in Markdown): left out when it stands alone
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(t) && !(text.length && text[text.length - 1].trim())) continue;
     // headings
-    if ((m = /^(#{1,6})\s+(.*)$/.exec(t))) { flushText(); pieces.push({ type: 'heading', level: m[1].length, title: m[2].trim() }); continue; }
+    if ((m = /^(#{1,6})\s+(.*)$/.exec(t))) { flushText(); pieces.push({ type: 'heading', level: m[1].length, title: m[2].replace(/\s+#+\s*$/, '').trim() }); continue; }
+    // a picture on its own line: ![alt](https://…) → a picture block; ![[file.png]] (a file in an Obsidian vault,
+    // which TeXidian can't reach) → a note in the text saying which picture it was
+    if ((m = /^!\[([^\]]*)\]\((https?:\/\/[^\s)]+)(?:\s+"[^"]*")?\)$/.exec(t))) { flushText(); pieces.push({ type: 'image', url: m[2], caption: m[1].trim() }); continue; }
+    if ((m = /^!\[\[([^\]|#]+\.(?:png|jpe?g|gif|webp|svg|bmp|avif))(?:\|[^\]]*)?\]\]$/i.exec(t))) { text.push(`*[picture: ${m[1].trim()} — paste the picture itself to add it]*`); continue; }
     if ((m = /^\\(section|subsection|subsubsection|paragraph|subparagraph)\*?\{(.*)\}\s*$/.exec(t))) {
       flushText(); pieces.push({ type: 'heading', level: LATEX_HEADINGS[m[1]], title: m[2].trim() }); continue;
     }
