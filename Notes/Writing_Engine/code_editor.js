@@ -41,8 +41,8 @@ const CODE_CSS = `
   .cde-gutter > div { line-height: 20.8px; }
   /* the coloured copy must have exactly the letters' widths of the typing area, or lines wrap in other places and
      the cursor sits off its line (owner, 2026-12-25): colours only — no bold / italic / other sizes in it */
-  .cde-hl *, .cde-hl { font-weight: 400 !important; font-style: normal !important; font-size: inherit !important; letter-spacing: 0 !important;
-    font-family: inherit !important; padding-left: 0 !important; padding-right: 0 !important; border: 0 !important; margin: 0 !important; }
+  .cde-hl * { font-weight: inherit !important; font-style: normal !important; font-size: inherit !important; letter-spacing: 0 !important;
+    font-family: inherit !important; padding: 0 !important; border: 0 !important; margin: 0 !important; } /* (only the coloured words — the layer keeps its padding) */
   .cde-hl, .cde-ta, .cde-mirror { font-variant-ligatures: none; font-kerning: none; font-feature-settings: "liga" 0, "calt" 0; text-rendering: auto; }
   .cde-ta::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); color: transparent; }
 `;

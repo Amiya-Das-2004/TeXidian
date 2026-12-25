@@ -12,7 +12,8 @@
 //   TikZ's & and \\ mean other things) · Empty tikzpicture · Select all · Cut · Copy · Paste.
 // SVG and 3D code (owner, 2026-12-24): Format code (their own formatter) · the starter structures
 //   (+ Starter …, put in at the cursor) · Select all · Cut · Copy · Paste — pass { format(code), starters: [{ label, code }] }.
-// attachLatexMenu(textarea, { kind: 'equation' | 'table' | 'tikz', format, starters })
+// Code block (owner, 2026-12-25): Select all · Cut · Copy · Paste.
+// attachLatexMenu(textarea, { kind: 'equation' | 'table' | 'tikz' | 'code', format, starters })
 
 import { openPopupMenu } from '../../src/Common/popup_menu.js';
 import { showToast } from '../../src/Common/toast.js';
@@ -172,6 +173,13 @@ export function attachLatexMenu(ta, { kind = 'equation', format = null, starters
       items = [
         { key: 'cformat', glyph: '⇥', label: 'Format code', hint: 'indent' },
         ...starters.map((st, i) => ({ key: `starter${i}`, glyph: '+', label: st.label })),
+        { key: 'all', glyph: '▢', label: 'Select all' },
+        { key: 'cut', glyph: '✂', label: 'Cut' },
+        { key: 'copy', glyph: '⧉', label: 'Copy' },
+        { key: 'paste', glyph: '⎘', label: 'Paste' },
+      ];
+    } else if (kind === 'code') { // the code block (owner, 2026-12-25): the clipboard only
+      items = [
         { key: 'all', glyph: '▢', label: 'Select all' },
         { key: 'cut', glyph: '✂', label: 'Cut' },
         { key: 'copy', glyph: '⧉', label: 'Copy' },

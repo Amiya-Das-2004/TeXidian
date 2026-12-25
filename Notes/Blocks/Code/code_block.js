@@ -14,6 +14,7 @@
 //   make or change one — code_custom_dialog.js, saved in Customization.json) and the block buttons.
 // - Ends with Esc, Ctrl+Enter (→ next block), ✓ or a click elsewhere. Backspace in empty code removes it.
 
+import { attachLatexMenu } from '../../Writing_Engine/latex_menu.js';
 import { createCodeEditor } from '../../Writing_Engine/code_editor.js';
 import { highlightCode, codeLanguageInfo, CODE_LANGUAGES, CODE_HIGHLIGHT_CSS } from '../../Writing_Engine/Highlight/code_highlight.js';
 import { refreshEditFocus } from '../Block_Frame/edit_focus.js';
@@ -178,6 +179,7 @@ export function renderCodeBlock(block, ctx) {
   const ta = editor.textarea;
   ta.dataset.focusTarget = '1';
   ta.setAttribute('aria-label', 'Code');
+  attachLatexMenu(ta, { kind: 'code' }); // right-click: Select all · Cut · Copy · Paste (like the other code boxes)
   el.appendChild(editor.el);
 
   // the language button, in the block's strip

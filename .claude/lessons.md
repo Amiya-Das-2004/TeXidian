@@ -76,3 +76,5 @@ The note page is its own layer (fixed, z-index 50), so anything that must sit ju
 - 2026-12-24 — A new feature's CSS class (`blk-pick`) clashed with an existing one in another file and broke the add-block menu. Before naming a class, grep the whole repo for it; test the existing features that sit near the new one (here the + Add block menu).
 
 - 2026-12-25 — A textarea drawn over a coloured copy must have identical letter widths: bold / italic token styles in the copy made wrapped lines break differently and the cursor sat off its line. Keep only colours in the overlay.
+
+- 2026-12-25 — A CSS rule meant for the words inside an overlay (`.cde-hl *`) was also given to the overlay itself (`.cde-hl`) and zeroed its padding: every code box drifted. Test overlay alignment (padding / width / height of both layers) after any change to code_editor.js CSS.
