@@ -179,7 +179,7 @@ export function referenceMarkupToHtml(text) {
 function refsNoteKeys(note) {
   const seen = new Map();
   ((note && note.blocks) || []).forEach((b) => {
-    if (!b || ['code', 'tikz', 'three', 'svg'].includes(b.type)) return;
+    if (!b || ['code', 'tikz', 'three', 'svg', 'mermaid'].includes(b.type)) return;
     const texts = [b.title, b.content, b.caption, b.tex, b.table];
     if (b.grid && Array.isArray(b.grid.cells)) b.grid.cells.forEach(c => texts.push(c && c.caption));
     texts.filter(t => typeof t === 'string').forEach(t => citeKeysIn(t).forEach((k) => { if (!seen.has(k.toLowerCase())) seen.set(k.toLowerCase(), k); }));

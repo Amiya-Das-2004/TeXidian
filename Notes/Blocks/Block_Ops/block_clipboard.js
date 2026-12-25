@@ -25,6 +25,7 @@ function blockAsText(b) {
     case 'image': return `![${b.caption || 'image'}](image)`;
     case 'tikz': return clipFence('latex', b.code != null ? b.code : b.content);
     case 'svg': return clipFence('svg', b.code);
+    case 'mermaid': return clipFence('mermaid', b.code);
     case 'three': return clipFence('js', b.code);
     case 'block': case 'theorem': return `> **${b.env || 'Note'}**${b.title ? ` (${b.title})` : ''}${b.content ? `\n> ${String(b.content).replace(/\n/g, '\n> ')}` : ''}`;
     default: return '';

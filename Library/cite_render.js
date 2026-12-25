@@ -27,7 +27,7 @@ function citeBlockTexts(b) {
   if (!b || typeof b !== 'object') return [];
   const out = [b.content, b.title, b.caption, b.tex, b.table];
   if (b.grid && Array.isArray(b.grid.cells)) b.grid.cells.forEach(c => out.push(c && c.caption));
-  if (['code', 'tikz', 'three', 'svg'].includes(b.type)) return [b.caption, b.title];
+  if (['code', 'tikz', 'three', 'svg', 'mermaid'].includes(b.type)) return [b.caption, b.title];
   return out.filter(v => typeof v === 'string');
 }
 

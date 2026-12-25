@@ -18,7 +18,7 @@ No install, no account. Your notes stay on your own computer.
 - **LaTeX math** that renders as you type
 - **Citations** from a BibTeX library, with an automatic References list
 - **Links between notes** (`[[Note name]]`) and a graph of how notes connect
-- **Diagrams** with TikZ, and 3D views
+- **Diagrams** with TikZ and Mermaid (```mermaid, like Obsidian), SVG pictures, and 3D views
 - **Save to one file** that you keep, copy or back up anywhere
 - **Export to PDF** with a LaTeX look
 

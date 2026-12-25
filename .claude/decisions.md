@@ -159,3 +159,4 @@ A separate browser window always shows its address bar, so "Pop out" is a docked
 - 2026-12-24 — HTML export = the one-file build with only the chosen notes, opening read-only (links, graph, citations work; links to other notes become plain text).
 - 2026-12-24 — PDF export prints a copy of the note as drawn in reading mode (not a second renderer). The 830 KB fonts are loaded by dynamic import only when a PDF is made, so the one-file build and HTML exports stay small; there the PDF falls back to serif.
 - 2026-12-24 — Macros are global (one set in Notes.json for all notes), edited in a floating window. TikZ file lines are part of each picture's key, so pictures redraw after the lines change.
+- 2026-12-25 — Mermaid: our own copy of the library (no CDN), loaded only to draw; each block keeps its last good SVG (like TikZ), shown as an <img> on white paper; ```mermaid fences become Mermaid blocks (other fences stay code blocks).

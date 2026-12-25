@@ -109,7 +109,7 @@ export function figureNumbers(note) {
   const style = figureNumberStyle(note);
   let n = 0;
   ((note && note.blocks) || []).forEach((block) => {
-    if (!block || !['image', 'tikz', 'three', 'svg'].includes(block.type)) return;
+    if (!block || !['image', 'tikz', 'three', 'svg', 'mermaid'].includes(block.type)) return;
     let label = '';
     if (block.allowNumbering !== false) { n++; label = figureLabelFor(n, style); byBlock.set(block.id, label); }
     const tag = String(block.tag || '').trim().toLowerCase();

@@ -193,6 +193,7 @@ function jpBlock(b) {
     if (b.collapsed || b.folded) { box.collapsible = true; box.collapsed = true; }
     return [box, ...inside];
   }
+  if (type === 'mermaid' || type === 'diagram') return [{ type: 'mermaid', code: jpStr(b.code, b.content, b.text, b.mermaid), caption: jpStr(b.caption), allowNumbering: true }];
   if (['tikz', 'svg', 'three', 'columns'].includes(type)) return [{ ...keep, type }]; // TeXidian's own (as written)
   return text ? [{ type: 'text', content: text }] : [];
 }

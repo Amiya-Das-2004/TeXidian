@@ -274,3 +274,8 @@ TeXidian/
 | `Notes/Macros/macros_window.js` | the ∑ Macros window: maths \\newcommand + TikZ lines for all notes (Notes.json globalMacros) |
 | `Notes/Note_Page/heading_fold.js` | fold a heading in the note (▾ hides what is under it), remembered per note in the browser |
 | `src/Notes_Card/note_json_paste.js` | the + box's Paste: reads JSON from other AIs forgivingly (fences, small mistakes, many note / block shapes) |
+| `Notes/Blocks/Mermaid/mermaid_block.js` | the Mermaid block: picture + code (like TikZ: the last good picture is kept) |
+| `Notes/Blocks/Mermaid/mermaid_engine.js` | loads Mermaid (lib/) when needed, draws one diagram at a time, colours Mermaid code |
+| `Notes/Blocks/Mermaid/mermaid_guide.js` | the ? box's Mermaid tab: 10 examples (pictures in Guide_Pictures/) |
+| `Notes/Blocks/Mermaid/lib/` | Mermaid 13.0.0 (mermaid.min.js, LICENSE, THIRD_PARTY_NOTICES) |
+| `Tools/make_mermaid_guide_pictures.js` | draws the Mermaid examples' pictures once (run after changing an example) |

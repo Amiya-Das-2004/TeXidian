@@ -17,7 +17,7 @@
 //   "#" … "######" + Space at the start of a line = that line becomes a heading
 //   "> " at the start of a line = a callout (type Note) there
 //   "-o " ○ · "-# " ■ · "-> " ➔ · "-- " – · "-* " ✦ · "-+ " ◆ · "-v " ▸ at the start of a line = that list mark
-//   "```" (or "```python" …) alone on a line + Enter = a code block there (the text splits around it)
+//   "```" (or "```python" …) alone on a line + Enter = a code block there (the text splits around it); "```mermaid" = a Mermaid block
 //   "$" = "$|$" inline maths ready · "\" (outside maths) = "$\|$" · "$" again in an empty "$$" = an
 //   equation block (the text splits around it) · "$" just before a closing "$" steps over it
 // Paste puts in plain text; a copied picture becomes a picture block (quality box first); pasted Markdown / LaTeX with headings or equations is split into blocks
@@ -351,7 +351,8 @@ export function renderTextBlock(block, ctx) {
       e.preventDefault();                                             // "```python" + Enter → a code block
       const language = lines[lineIndex].trim().slice(3) || 'plain';
       block.content = raw.slice(0, lineStart) + raw.slice(lineStart + lines[lineIndex].length + (lineIndex < lines.length - 1 ? 1 : 0));
-      ctx.insertInText(block, lineStart, { type: 'code', title: 'Code', language, code: '' });
+      ctx.insertInText(block, lineStart, language.toLowerCase() === 'mermaid' ? { type: 'mermaid', code: '', caption: '', allowNumbering: true } // "```mermaid" → a Mermaid block
+        : { type: 'code', title: 'Code', language, code: '' });
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const shape = lineShape(lines[lineIndex]);

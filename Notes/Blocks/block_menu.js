@@ -16,6 +16,7 @@ export const BLOCK_KINDS = [
   { key: 'callout', label: 'Callout', iconName: 'bookmark', make: () => ({ type: 'block', env: 'Theorem', title: '', content: '', withText: true }) }, // starts with a text line inside
   { key: 'columns', label: 'Columns', iconName: 'sidebar', make: () => ({ type: 'columns', members: [], rows: [], rowRatios: [] }) },
   { key: 'tikz', label: 'TikZ', iconName: 'edit', make: () => ({ type: 'tikz', code: '', caption: '', allowNumbering: true }) },
+  { key: 'mermaid', label: 'Mermaid', iconName: 'graph', make: () => ({ type: 'mermaid', code: '', caption: '', allowNumbering: true }) },
   { key: 'svg', label: 'SVG', iconName: 'image', make: () => ({ type: 'svg', code: '', caption: '', allowNumbering: true }) },
   { key: 'three', label: '3D view', iconName: 'layers', make: () => ({ type: 'three', code: '', height: 400, width: 100, caption: '', allowNumbering: true }) },
 ];

@@ -7,12 +7,13 @@ import { openDialog } from '../../src/Common/dialog.js';
 import { FORMAT_KEYS } from '../Writing_Engine/format_keys.js';
 import { tableGuideHtml, TABLE_GUIDE, TABLE_GUIDE_CSS } from '../Blocks/Table/table_guide.js';
 import { svgGuideHtml, SVG_GUIDE, SVG_GUIDE_CSS } from '../Blocks/SVG/svg_guide.js';
+import { mermaidGuideHtml, mermaidGuideCopyText, MERMAID_GUIDE_CSS } from '../Blocks/Mermaid/mermaid_guide.js';
 import { threeGuideHtml, THREE_GUIDE, THREE_GUIDE_CSS } from '../Blocks/Three_D/three_guide.js';
 import { tikzGuideHtml, TIKZ_GUIDE, TIKZ_GUIDE_CSS } from '../Blocks/TikZ/tikz_guide.js';
 import { renderTableHtml } from '../Blocks/Table/table_block.js';
 import { showToast } from '../../src/Common/toast.js';
 
-const HELP_CSS = TABLE_GUIDE_CSS + TIKZ_GUIDE_CSS + THREE_GUIDE_CSS + SVG_GUIDE_CSS + `
+const HELP_CSS = TABLE_GUIDE_CSS + TIKZ_GUIDE_CSS + THREE_GUIDE_CSS + SVG_GUIDE_CSS + MERMAID_GUIDE_CSS + `
   .tx-dialog:has(.help-tabs) { max-width: 820px; }
   .help-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
   .help-tabs button { height: 28px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
@@ -73,7 +74,7 @@ export function openShortcutsHelp() {
   }
   openDialog({
     title: 'Help',
-    body: `<div class="help-tabs" role="tablist"><button type="button" class="is-on" data-help-tab="keys">Shortcuts</button><button type="button" data-help-tab="tables">Tables</button><button type="button" data-help-tab="tikz">TikZ</button><button type="button" data-help-tab="three">3D</button><button type="button" data-help-tab="svg">SVG</button></div>
+    body: `<div class="help-tabs" role="tablist"><button type="button" class="is-on" data-help-tab="keys">Shortcuts</button><button type="button" data-help-tab="tables">Tables</button><button type="button" data-help-tab="tikz">TikZ</button><button type="button" data-help-tab="three">3D</button><button type="button" data-help-tab="svg">SVG</button><button type="button" data-help-tab="mermaid">Mermaid</button></div>
       <div class="help-pane" data-help-pane="keys">
       <div class="help-head">Type in a text block</div>
       ${helpRows(HELP_TYPING)}
@@ -92,9 +93,17 @@ export function openShortcutsHelp() {
       ${threeGuideHtml()}</div>
       <div class="help-pane" data-help-pane="svg" hidden>
       <p class="tx-note" style="margin-top:0">Examples for an SVG block (+ Add block → SVG, or paste an SVG and choose “Editable SVG”). The picture follows the code as you type. Copy puts an example's code on the clipboard; paste it into an SVG block (right-click in the code for Format code and a starter).</p>
-      ${svgGuideHtml()}</div>`,
+      ${svgGuideHtml()}</div>
+      <div class="help-pane" data-help-pane="mermaid" hidden>
+      <p class="tx-note" style="margin-top:0">Examples for a Mermaid block (+ Add block → Mermaid), like Obsidian's. Copy puts an example on the clipboard as a <code>\`\`\`mermaid</code> fence: paste it into a text block and it becomes a Mermaid block — so does Markdown from Obsidian with \`\`\`mermaid in it, or typing \`\`\`mermaid + Enter. The picture follows the code as you type and is kept in the note.</p>
+      ${mermaidGuideHtml()}</div>`,
     onOpen: (box) => {
       box.addEventListener('click', async (e) => {
+        const mcopy = e.target.closest('[data-mermaid-copy]');
+        if (mcopy) {
+          try { await navigator.clipboard.writeText(mermaidGuideCopyText(Number(mcopy.dataset.mermaidCopy))); showToast('Copied — paste it into a text block: it becomes a Mermaid block'); } catch (_) { showToast('Could not copy', 'error'); }
+          return;
+        }
         const tab = e.target.closest('[data-help-tab]');
         if (tab) {
           box.querySelectorAll('[data-help-tab]').forEach(b => b.classList.toggle('is-on', b === tab));

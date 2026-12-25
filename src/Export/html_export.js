@@ -39,7 +39,7 @@ export async function exportNotesAsHtml(notes, title) {
     const keep = new Set(list.map(n => String(n.title || '').trim().toLowerCase()));
     const copies = JSON.parse(JSON.stringify(list)).map((n) => {
       (n.blocks || []).forEach((b) => {
-        if (!b || ['code', 'tikz', 'three', 'svg'].includes(b.type)) return;
+        if (!b || ['code', 'tikz', 'three', 'svg', 'mermaid'].includes(b.type)) return;
         EXPORT_TEXT_FIELDS.forEach((f) => { if (typeof b[f] === 'string') b[f] = exportLinks(b[f], keep); });
       });
       return n;

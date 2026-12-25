@@ -5,7 +5,7 @@
 //   equations: $$…$$ (one or more lines), \[…\], \begin{equation|align|gather|multline|eqnarray|…}…\end{…}
 //              (align → aligned, gather → gathered … so KaTeX can draw them; \label{} is kept)
 //   in the text: \begin{itemize|enumerate} \item → "- " / "1. " lines; \( x \) → $x$
-//   ``` code ``` (```python … ```) → a code block, its language from the fence;
+//   ``` code ``` (```python … ```) → a code block, its language from the fence; ```mermaid → a Mermaid block;
 //   Markdown tables (| a | b | then | --- |) and \begin{table|tabular}…\end{…} → a table block
 //   Obsidian (owner, 2026-12-24): "> [!note] Title" callouts (every line starts with ">"; [!type]- / + fold) and
 //   plain "> " quotes → a callout block with the blocks inside it ({ type: 'callout', env, title, collapsible,
@@ -101,7 +101,9 @@ export function splitPastedText(raw) {
       let j = i + 1;
       while (j < lines.length && !lines[j].trim().startsWith(fence)) j++;
       flushText();
-      pieces.push({ type: 'code', language: t.slice(3).trim().split(/\s+/)[0] || 'plain', code: lines.slice(i + 1, j).join('\n') });
+      const lang = t.slice(3).trim().split(/\s+/)[0] || 'plain';
+      if (lang.toLowerCase() === 'mermaid') pieces.push({ type: 'mermaid', code: lines.slice(i + 1, j).join('\n') }); // ```mermaid → a Mermaid block (owner)
+      else pieces.push({ type: 'code', language: lang, code: lines.slice(i + 1, j).join('\n') });
       i = j;
       continue;
     }

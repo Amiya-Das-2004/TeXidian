@@ -148,6 +148,7 @@ function edPiecesToBlocks(pieces) {
     : p.type === 'code' ? { id: makeBlockId(), type: 'code', title: 'Code', language: p.language, code: p.code }
     : p.type === 'table' ? { id: makeBlockId(), type: 'table', content: p.content, hasBorder: false }
     : p.type === 'image' ? { id: makeBlockId(), type: 'image', url: p.url, caption: p.caption || '', width: 100, hasBorder: false }
+    : p.type === 'mermaid' ? { id: makeBlockId(), type: 'mermaid', code: p.code, caption: '', allowNumbering: true }
       : { id: makeBlockId(), type: 'text', content: p.content });
   // an Obsidian callout (paste_split.js) → a callout block + the blocks inside it (a callout inside a callout:
   // its title as a bold line, then its blocks)
