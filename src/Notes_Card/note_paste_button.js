@@ -35,7 +35,7 @@ function pasteMake(text) {
     const val = (id) => { const el = document.getElementById(id); return el && el.isConnected && el.offsetParent ? el.value : (pasteBox[id] || ''); };
     const note = pasteNoteFromText(text, { title: val('notes-modal-title-input'), folder: val('notes-modal-folder-input') });
     CloseNoteModal();
-    showToast(`Pasted "${note.title}"`);
+    showToast(note.pastedCount > 1 ? `Pasted ${note.pastedCount} notes` : `Pasted "${note.title}"`);
     return true;
   } catch (err) {
     showToast(err.message || 'Could not paste the note', 'error');

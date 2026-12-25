@@ -7,6 +7,7 @@
 // New ids are given to the note and its blocks, and the note's own links between its
 // blocks (e.g. columns that list their blocks) are updated to the new ids.
 
+import { jsonFromPaste, notesFromJson } from './note_json_paste.js';
 import { blocksFromPastedText } from '../../Notes/Blocks/block_editor.js';
 import { NotesState, SaveNotesState } from '../Notes_Data/notes_state.js';
 import { normalizeNote, makeNoteId, makeBlockId } from '../Notes_Data/notes_format.js';
@@ -55,14 +56,22 @@ export async function copyNoteToClipboard(note) {
 
 // Returns the new note, or throws an Error with a short message
 export function pasteNoteFromText(text, { title = '', folder = '' } = {}) {
-  let data;
-  try {
-    data = JSON.parse(String(text || '').trim());
-  } catch (_) {
-    return pasteNoteFromMarkdown(text, { title, folder }); // plain text / Markdown (e.g. from Obsidian): a new note
+  const found = jsonFromPaste(text); // JSON (also inside ``` fences, with small mistakes mended: note_json_paste.js)
+  if (!found) return pasteNoteFromMarkdown(text, { title, folder }); // plain text / Markdown (e.g. from Obsidian): a new note
+  if (found.error) throw new Error(`The JSON can't be read: ${found.error}`);
+  const data = found.data;
+  if (!(data && data.kind === COPY_KIND)) { // JSON from elsewhere (e.g. another AI): one or more notes, forgivingly read
+    const made = notesFromJson(data, { title, folder }).map((n, i) => normalizeNote(n, NotesState.notes.length + i));
+    if (!made.length) throw new Error('This JSON has no note in it (it needs a title, blocks or content)');
+    NotesState.notes.push(...made);
+    SaveNotesState();
+    made[0].pastedCount = made.length; // (for the message; not saved: removed below)
+    const first = made[0];
+    setTimeout(() => { delete first.pastedCount; }, 0);
+    return first;
   }
-  // our own copy text, or a plain note object (e.g. taken from a notes file)
-  const src = data && data.kind === COPY_KIND ? data.note : data;
+  // our own copy text ("Copy note")
+  const src = data.note;
   if (!src || typeof src !== 'object' || Array.isArray(src) || !('title' in src || 'blocks' in src)) {
     throw new Error('The clipboard has no copied note');
   }
