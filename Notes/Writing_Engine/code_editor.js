@@ -3,8 +3,8 @@
 // Owner's change: no drag-to-resize handle — the area grows as you type, until the space it is given
 // is full (its block sets a max height), then it scrolls inside.
 // It is a <textarea> (so typing is plain and reliable) with the coloured copy drawn exactly under it.
-// Tab puts in two spaces. Long lines scroll sideways — or, with { wrap: true } (equations, owner), they
-// wrap onto the next row; the line number then stands at the first row of its line.
+// Tab puts in two spaces. Long lines wrap onto the next row (always, owner 2026-12-25; { wrap: false } would
+// scroll sideways); the line number then stands at the first row of its line.
 
 import { openHalfColourPicker } from '../../src/Common/half_colour_picker.js';
 
@@ -39,6 +39,11 @@ const CODE_CSS = `
   .cde-mirror > div { min-height: 20.8px; }
   .cde.is-wrap .cde-gutter { white-space: normal; }
   .cde-gutter > div { line-height: 20.8px; }
+  /* the coloured copy must have exactly the letters' widths of the typing area, or lines wrap in other places and
+     the cursor sits off its line (owner, 2026-12-25): colours only — no bold / italic / other sizes in it */
+  .cde-hl *, .cde-hl { font-weight: 400 !important; font-style: normal !important; font-size: inherit !important; letter-spacing: 0 !important;
+    font-family: inherit !important; padding-left: 0 !important; padding-right: 0 !important; border: 0 !important; margin: 0 !important; }
+  .cde-hl, .cde-ta, .cde-mirror { font-variant-ligatures: none; font-kerning: none; font-feature-settings: "liga" 0, "calt" 0; text-rendering: auto; }
   .cde-ta::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); color: transparent; }
 `;
 
@@ -104,7 +109,7 @@ function cdeColourButton(btn, ta) {
 //   colour (owner, 2026-12-24: SVG / 3D code) — a colour button beside the line count: the picked colour's
 //   code (#rrggbb) goes in at the cursor, or replaces the colour code the cursor is on; it follows the picker live }
 // Returns { el, textarea, tools (put buttons here), getValue(), setValue(text), refresh() }
-export function createCodeEditor({ value = '', label = 'CODE', highlight = t => t, onInput = () => {}, onKeyDown = () => {}, wrap = false, colour = false }) {
+export function createCodeEditor({ value = '', label = 'CODE', highlight = t => t, onInput = () => {}, onKeyDown = () => {}, wrap = true, colour = false }) {
   cdeEnsureStyle();
   const el = document.createElement('div');
   el.className = `cde${wrap ? ' is-wrap' : ''}`;

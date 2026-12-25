@@ -74,3 +74,5 @@ The note page is its own layer (fixed, z-index 50), so anything that must sit ju
 - 2026-12-24 — The one-file build's name check reads lines that start with `const …` inside template strings (e.g. example code) as app code, so two files' examples clash. Keep example code as an array of lines (three_block.js starters).
 
 - 2026-12-24 — A new feature's CSS class (`blk-pick`) clashed with an existing one in another file and broke the add-block menu. Before naming a class, grep the whole repo for it; test the existing features that sit near the new one (here the + Add block menu).
+
+- 2026-12-25 — A textarea drawn over a coloured copy must have identical letter widths: bold / italic token styles in the copy made wrapped lines break differently and the cursor sat off its line. Keep only colours in the overlay.

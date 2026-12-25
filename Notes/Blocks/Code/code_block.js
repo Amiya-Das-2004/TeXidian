@@ -51,13 +51,17 @@ export const CODE_BLOCK_CSS = `
     border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.08); color: inherit; font: 600 11px var(--font-ui); }
   [data-theme="light"] .blk-code-copy { border-color: rgba(0, 0, 0, 0.1); background: rgba(0, 0, 0, 0.05); }
   .blk-code-copy:hover { border-color: var(--accent); color: var(--accent); }
-  .blk-code-view { display: flex; margin: 0; background: #12141e; color: #abb2bf; overflow-x: auto; cursor: text;
+  .blk-code-view { display: flex; margin: 0; background: #12141e; color: #abb2bf; overflow-x: hidden; cursor: text;
     font: 12.5px/1.6 var(--font-code); tab-size: 2; scrollbar-width: thin; }
   [data-theme="light"] .blk-code-view { background: #f8fafc; color: #1e293b; }
   .blk-code:not(.can-edit) .blk-code-view { cursor: auto; }
   .blk-code-nums { flex-shrink: 0; padding: 10px 8px 10px 10px; text-align: right; color: var(--text-dim); user-select: none;
     border-right: 1px solid rgba(127, 127, 127, 0.2); white-space: pre; }
-  .blk-code-text { flex: 1; margin: 0; padding: 10px 14px; white-space: pre; }
+  .blk-code-text { position: relative; flex: 1; min-width: 0; margin: 0; padding: 10px 14px; white-space: pre-wrap; overflow-wrap: anywhere; } /* long lines wrap (owner) */
+  .blk-code-nums > div { white-space: pre; }
+  .blk-code-mirror { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; padding: inherit; white-space: pre-wrap;
+    overflow-wrap: anywhere; font: inherit; tab-size: inherit; }
+  .blk-code-text *, .blk-code-mirror * { font-weight: 400 !important; font-style: normal !important; }
   .blk-code-view.is-empty .blk-code-text { color: var(--text-dim); font-family: var(--font-ui); }
   .blk-code .cde { display: none; border: none; border-radius: 0; }
   .blk-code.is-editing .cde { display: flex; }
@@ -115,8 +119,26 @@ export function renderCodeBlock(block, ctx) {
     const code = codeText(block);
     view.classList.toggle('is-empty', !code);
     const lines = code ? code.split('\n').length : 1;
-    view.innerHTML = `<div class="blk-code-nums" aria-hidden="true">${Array.from({ length: lines }, (_, i) => i + 1).join('\n')}</div>
+    view.innerHTML = `<div class="blk-code-nums" aria-hidden="true">${Array.from({ length: lines }, (_, i) => `<div>${i + 1}</div>`).join('')}</div>
       <pre class="blk-code-text">${code ? colour(code) : (editable ? 'Click to write code' : '')}</pre>`;
+    requestAnimationFrame(sizeNums);
+  }
+
+  // a wrapped line takes several rows: its number stands at the first, the next number lower down
+  function sizeNums() {
+    const pre = view.querySelector('.blk-code-text');
+    const nums = view.querySelector('.blk-code-nums');
+    if (!pre || !nums || !pre.isConnected) return;
+    const mirror = document.createElement('div');
+    mirror.className = 'blk-code-mirror';
+    codeText(block).split('\n').forEach((line) => { const d = document.createElement('div'); d.textContent = line || ' '; mirror.appendChild(d); });
+    pre.appendChild(mirror);
+    [...mirror.children].forEach((d, i) => { if (nums.children[i]) nums.children[i].style.height = `${d.offsetHeight}px`; });
+    mirror.remove();
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    let lastW = 0;
+    new ResizeObserver(() => { const w = view.clientWidth; if (w && w !== lastW) { lastW = w; sizeNums(); } }).observe(view);
   }
 
   drawHead();
