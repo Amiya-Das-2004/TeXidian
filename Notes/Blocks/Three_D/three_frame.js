@@ -13,6 +13,11 @@
 // startThreeView(host, { code, camera, onError, onReady }) → { stop(), snapshot() → Promise<{ dataUrl, camera }>, reset(), running() }
 
 export const THREE_MAX_LIVE = 4;
+
+// When the browser can't start 3D drawing (WebGL) at all
+export const THREE_NO_WEBGL = 'Your browser could not start 3D drawing (WebGL). Try: close other tabs that show 3D, '
+  + 'reload this page — or restart the browser (after many 3D errors it may block 3D for this site until a restart). '
+  + 'If it keeps happening, turn on "Use graphics acceleration" in the browser\'s settings.';
 const THREE_LIB_DIR = 'Notes/Blocks/Three_D/lib/';
 export const THREE_ADDONS = ['controls/OrbitControls.js', 'controls/TrackballControls.js', 'renderers/CSS2DRenderer.js',
   'geometries/ParametricGeometry.js', 'geometries/ParametricFunctions.js', 'geometries/ConvexGeometry.js', 'math/ConvexHull.js',
@@ -52,14 +57,15 @@ async function threeImportMap(code, quick) {
 function threeBridge(id) {
   return `<script>(function(){var ID=${JSON.stringify(id)};
 function post(m){m.tx3d=ID;parent.postMessage(m,'*');}
-var g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(String(t))){o=Object.assign({},o||{},{preserveDrawingBuffer:true});}return g.call(this,t,o);};
+var GL=[];var g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){var w=/webgl/.test(String(t));if(w){o=Object.assign({},o||{},{preserveDrawingBuffer:true});}var x=g.call(this,t,o);if(w&&x&&GL.indexOf(x)<0)GL.push(x);return x;};
 addEventListener('error',function(e){post({kind:'error',message:String(e.message||e.error),line:e.lineno||0});});
 addEventListener('unhandledrejection',function(e){var r=e.reason;post({kind:'error',message:String(r&&r.message||r)});});
 addEventListener('message',function(e){var d=e.data;if(e.source!==parent||!d||d.tx3d!==ID)return;
 if(d.kind==='snapshot'){var cs=[].slice.call(document.querySelectorAll('canvas')).sort(function(a,b){return b.width*b.height-a.width*a.height;});var c=cs[0],u='';
 try{if(window.__tx3dRender)window.__tx3dRender();u=c?c.toDataURL('image/webp',0.92):'';if(u&&u.indexOf('data:image/webp')!==0)u=c.toDataURL('image/png');}catch(err){}
 post({kind:'snapshot',dataUrl:u,camera:window.__tx3dCamera?window.__tx3dCamera():null});}
-if(d.kind==='reset'&&window.__tx3dReset)window.__tx3dReset();});
+if(d.kind==='reset'&&window.__tx3dReset)window.__tx3dReset();
+if(d.kind==='dispose'){try{if(window.__tx3dStop)window.__tx3dStop();}catch(err){}GL.forEach(function(x){try{var l=x.getExtension('WEBGL_lose_context');if(l)l.loseContext();}catch(err){}});GL=[];post({kind:'disposed'});}});
 window.__tx3dReady=function(){post({kind:'ready'});};
 addEventListener('load',function(){setTimeout(function(){post({kind:'loaded'});},50);});})();<\/script>`;
 }
@@ -119,6 +125,7 @@ window.__tx3dRender = () => renderer.render(scene, camera);
 addEventListener('resize', () => { renderer.setSize(W(), H(), false); if (camera.isPerspectiveCamera) camera.aspect = W() / H(); camera.updateProjectionMatrix(); });
 const t0 = performance.now(); let last = t0;
 renderer.setAnimationLoop((now) => { const t = (now - t0) / 1000, dt = Math.min(0.1, (now - last) / 1000); last = now; frames.forEach(f => f(t, dt)); controls.update(); renderer.render(scene, camera); });
+window.__tx3dStop = () => { renderer.setAnimationLoop(null); renderer.dispose(); };
 window.__tx3dReady();
 </script>`;
 }
@@ -147,7 +154,10 @@ export function startThreeView(host, { code = '', camera = null, onError = () =>
   const onMsg = (e) => {
     const d = e.data;
     if (stopped || e.source !== frame.contentWindow || !d || d.tx3d !== id) return;
-    if (d.kind === 'error') onError(d.message || 'The code stopped with an error', d.line || 0);
+    if (d.kind === 'error') {
+      const msg = String(d.message || 'The code stopped with an error');
+      if (/WebGL|webgl/.test(msg) && /creat|context|support/i.test(msg)) onError(THREE_NO_WEBGL, 0); else onError(msg, d.line || 0);
+    }
     else if (d.kind === 'ready' || (d.kind === 'loaded' && isThreeHtml(code))) onReady();
     else if (d.kind === 'snapshot' && waiting) { const w = waiting; waiting = null; w(d); }
   };
@@ -157,9 +167,14 @@ export function startThreeView(host, { code = '', camera = null, onError = () =>
       stopped = true;
       threeLive.delete(ctl);
       window.removeEventListener('message', onMsg);
-      frame.remove();
+      // free the browser's 3D drawing slot now (browsers allow only ~16 at once and free a removed box's slot
+      // only later; running out shows "Error creating WebGL context"), then remove the box
+      try { if (frame.contentWindow) frame.contentWindow.postMessage({ tx3d: id, kind: 'dispose' }, '*'); } catch (_) { /* (already gone) */ }
+      frame.style.visibility = 'hidden';
+      setTimeout(() => frame.remove(), 120);
     },
     running: () => !stopped,
+    connected: () => frame.isConnected,
     reset() { if (!stopped && frame.contentWindow) frame.contentWindow.postMessage({ tx3d: id, kind: 'reset' }, '*'); },
     snapshot() {
       return new Promise((resolve) => {
@@ -170,6 +185,7 @@ export function startThreeView(host, { code = '', camera = null, onError = () =>
       });
     },
   };
+  [...threeLive].forEach((v) => { if (!v.connected()) v.stop(); }); // views whose block is gone (the note was drawn again)
   if (threeLive.size >= THREE_MAX_LIVE) { const oldest = threeLive.values().next().value; if (oldest) oldest.stop(); }
   threeLive.add(ctl);
   window.addEventListener('message', onMsg);
@@ -180,6 +196,7 @@ export function startThreeView(host, { code = '', camera = null, onError = () =>
 }
 
 // Stop every running view (e.g. leaving the note)
+window.addEventListener('hashchange', () => stopAllThreeViews());
 export function stopAllThreeViews() {
   [...threeLive].forEach(v => v.stop());
 }

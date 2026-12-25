@@ -16,7 +16,7 @@
 // Strip: Fig No. (counted with images and TikZ), style ▾, Tag ($\fig{tag}$), [+ | Template | save] (your
 //   own 3D templates, Customization.json). Examples: the "?" box's 3D tab (three_guide.js).
 
-import { startThreeView, isThreeHtml } from './three_frame.js';
+import { startThreeView, isThreeHtml, THREE_NO_WEBGL } from './three_frame.js';
 import { THREE_TEMPLATE_STORE } from './three_templates.js';
 import { openTableTemplates, openSaveTableTemplate } from '../Table/table_templates_box.js';
 import { withCustomizationFile } from '../../../src/Customization/need_customization.js';
@@ -231,6 +231,7 @@ export function renderThreeBlock(block, ctx) {
         if (!isThreeHtml(started)) line = 0;
         if (my !== runSeq) return;
         failed = true;
+        if (msg === THREE_NO_WEBGL && live) { live.stop(); live = null; drawStage(); } // no 3D here: the saved picture, not a blank box
         setStatus(`${line ? `Line ${line}: ` : ''}${msg}${block.snapshot ? '\n(The last good picture is kept.)' : ''}`, 'error');
       },
       onReady: () => {
