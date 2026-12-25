@@ -24,6 +24,41 @@ No install, no account. Your notes stay on your own computer.
 
 Features are added step by step. See [`.claude/plan.md`](.claude/plan.md) for the order.
 
+## Troubleshooting
+
+Browser pages like `chrome://…` can't be opened from a link: **copy the address into the address bar**.
+
+### The 3D view doesn't run ("Error creating WebGL context")
+
+3D blocks need **WebGL** (3D drawing in the browser). Saved 3D pictures always show; only ▶ Run needs it.
+
+1. **Test WebGL:** open **https://get.webgl.org** — a spinning cube means it works.
+   More detail: **https://webglreport.com**.
+2. **Switch graphics acceleration off and on again** (this fixed it for us):
+   Settings → System → **"Use graphics acceleration when available"** → off → **Relaunch** → on → **Relaunch**.
+3. **Still not working?** Close *all* windows of the browser and open it again (after several 3D crashes the
+   browser can block 3D for a site until it restarts).
+4. **Look at the browser's own pages:**
+
+   | | Graphics acceleration | 3D status (WebGL should say "Hardware accelerated") | If your graphics card is refused |
+   | :--- | :--- | :--- | :--- |
+   | **Chrome** | `chrome://settings/system` | `chrome://gpu` | `chrome://flags/#ignore-gpu-blocklist` → Enabled |
+   | **Edge** | `edge://settings/system` | `edge://gpu` | `edge://flags/#ignore-gpu-blocklist` → Enabled |
+   | **Brave** | `brave://settings/system` | `brave://gpu` | `brave://flags/#ignore-gpu-blocklist` → Enabled |
+
+   The last column ("Override software rendering list") is only for when the 3D status page says WebGL is
+   disabled. Relaunch after changing it.
+5. **`chrome://gpu` is blocked / "Managed by your organization"** in the browser menu: a school or work
+   administrator controls this browser and may have switched 3D off. Use another browser, or a personal
+   browser profile, for 3D.
+6. **Brave only:** if the 3D view stays blank, click the **Shields** (lion) icon and set *Block fingerprinting*
+   to *Standard* (or off) for the TeXidian site.
+
+### Brave: "Select a folder on this computer" does nothing
+
+Brave switches off folder access (the File System Access API) by default:
+`brave://flags/#file-system-access-api` → **Enabled** → **Relaunch**. (The Connect menu shows this too.)
+
 ## Google Drive
 
 On the live site: **Connect → Connect to Google Drive**, then sign in with your Google account.
