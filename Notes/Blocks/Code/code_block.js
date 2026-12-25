@@ -3,6 +3,7 @@
 // - Owner, 2026-12-25: the header (title bar) is OFF unless block.showHead — the block is slim, with a small
 //   copy button at its top right that names the language ("python ⧉"), like Obsidian. The "Heading" switch in
 //   the block's strip turns the header on (title + the same copy button). The title is kept while it is off.
+// - The "Numbers" switch beside it shows / hides the line numbers (block.hideNumbers; shown by default).
 // - A card: a header (title, language, Copy button) and the code with line numbers and colours
 //   (Writing_Engine/Highlight/code_highlight.js: Plain, Python, Bash, LaTeX — built in, offline).
 // - Code is kept exactly as typed or pasted (no tidying). Reading mode: only Copy in the header.
@@ -37,6 +38,7 @@ export const CODE_BLOCK_CSS = `
   .blk-code-headbtn:hover { color: var(--text); }
   .blk-code-headbtn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
   .blk-code-tools { display: inline-flex; align-items: center; }
+  .blk-code.no-nums .blk-code-nums, .blk-code.no-nums .cde-gutter { display: none; }
   .blk-code-head { display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 12px; background: #161926; color: #e2e8f0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08); font: 600 12px var(--font-ui); }
   [data-theme="light"] .blk-code-head { background: #eaecf5; color: #1e293b; border-bottom-color: var(--border); }
@@ -105,6 +107,7 @@ export function renderCodeBlock(block, ctx) {
       : `<span class="blk-code-title">${codeEscapeAttr(title)}</span>`}
       <button type="button" class="blk-code-copy" title="Copy the code">${codeEscapeAttr(info().label.toLowerCase())} ${icon('copy', 12)}</button>`;
     el.classList.toggle('has-head', Boolean(block.showHead));
+    el.classList.toggle('no-nums', Boolean(block.hideNumbers));
     chip.innerHTML = `${codeEscapeAttr(info().label.toLowerCase())} ${icon('copy', 12)}`;
   }
 
@@ -205,9 +208,26 @@ export function renderCodeBlock(block, ctx) {
     drawHeadBtn();
     drawHead();
   });
+  // the line-numbers switch (owner, 2026-12-25)
+  const numBtn = document.createElement('button');
+  numBtn.type = 'button';
+  numBtn.className = 'blk-code-headbtn';
+  const drawNumBtn = () => {
+    numBtn.setAttribute('aria-pressed', block.hideNumbers ? 'false' : 'true');
+    numBtn.title = block.hideNumbers ? 'No line numbers — click to show them' : 'Line numbers shown — click to hide them';
+    numBtn.textContent = 'Numbers';
+  };
+  drawNumBtn();
+  numBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const flip = () => { if (block.hideNumbers) delete block.hideNumbers; else block.hideNumbers = true; };
+    if (ctx.updateBlock) ctx.updateBlock(block, flip); else { flip(); ctx.changed(block); }
+    drawNumBtn();
+    drawHead();
+  });
   const tools = document.createElement('span');
   tools.className = 'blk-code-tools';
-  tools.append(langBtn, headBtn);
+  tools.append(langBtn, headBtn, numBtn);
   el._barTools = tools;
   el._afterCustom = () => { drawLangBtn(); drawHead(); drawView(); el.querySelector('.cde-lang').textContent = info().label.toUpperCase(); editor.refresh(); };
 
