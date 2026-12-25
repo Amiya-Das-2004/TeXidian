@@ -1,5 +1,8 @@
 // code_block.js — a code block (step 10a), like the old app's Code_Block.js:
-//   { type: 'code', title (default "Code"), language, code }   (old notes may use `content` for the code)
+//   { type: 'code', title (default "Code"), language, code, showHead }   (old notes may use `content` for the code)
+// - Owner, 2026-12-25: the header (title bar) is OFF unless block.showHead — the block is slim, with a small
+//   copy button at its top right that names the language ("python ⧉"), like Obsidian. The "Heading" switch in
+//   the block's strip turns the header on (title + the same copy button). The title is kept while it is off.
 // - A card: a header (title, language, Copy button) and the code with line numbers and colours
 //   (Writing_Engine/Highlight/code_highlight.js: Plain, Python, Bash, LaTeX — built in, offline).
 // - Code is kept exactly as typed or pasted (no tidying). Reading mode: only Copy in the header.
@@ -20,7 +23,20 @@ import { codeCustomList, openCodeCustomDialog } from './code_custom_dialog.js';
 import { onCustomizationChange } from '../../../src/Customization/customization_store.js';
 
 export const CODE_BLOCK_CSS = `
-  .blk-code { margin: 0.6em 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .blk-code { position: relative; margin: 0.6em 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .blk-code:not(.has-head) > .blk-code-head { display: none; }
+  .blk-code-chip { position: absolute; top: 5px; right: 6px; z-index: 2; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px;
+    border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--text-dim); font: 600 11px var(--font-ui);
+    cursor: pointer; opacity: 0.75; transition: opacity 0.15s, background 0.15s; }
+  .blk-code:hover .blk-code-chip { opacity: 1; background: rgba(127, 127, 127, 0.14); }
+  .blk-code-chip:hover { color: var(--accent); border-color: var(--accent); }
+  .blk-code.has-head .blk-code-chip, .blk-code.is-editing .blk-code-chip { display: none; }
+  .blk-code:not(.has-head) .blk-code-text { padding-right: 90px; }
+  .blk-code-headbtn { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 7px; cursor: pointer; margin-left: 4px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); font: 600 11px var(--font-ui); white-space: nowrap; }
+  .blk-code-headbtn:hover { color: var(--text); }
+  .blk-code-headbtn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .blk-code-tools { display: inline-flex; align-items: center; }
   .blk-code-head { display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 12px; background: #161926; color: #e2e8f0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08); font: 600 12px var(--font-ui); }
   [data-theme="light"] .blk-code-head { background: #eaecf5; color: #1e293b; border-bottom-color: var(--border); }
@@ -77,14 +93,19 @@ export function renderCodeBlock(block, ctx) {
   head.className = 'blk-code-head';
   const view = document.createElement('div');
   view.className = 'blk-code-view';
-  el.append(head, view);
+  const chip = document.createElement('button'); // the slim block's copy button (no header)
+  chip.type = 'button';
+  chip.className = 'blk-code-chip';
+  chip.title = 'Copy the code';
+  el.append(head, chip, view);
 
   function drawHead() {
     const title = block.title || 'Code';
     head.innerHTML = `${editable ? `<input type="text" class="blk-code-titlein" value="${codeEscapeAttr(title)}" aria-label="Code title" spellcheck="false">`
       : `<span class="blk-code-title">${codeEscapeAttr(title)}</span>`}
-      <span class="blk-code-lang">${codeEscapeAttr(info().label)}</span>
-      <button type="button" class="blk-code-copy" title="Copy the code">${icon('copy', 12)} Copy</button>`;
+      <button type="button" class="blk-code-copy" title="Copy the code">${codeEscapeAttr(info().label.toLowerCase())} ${icon('copy', 12)}</button>`;
+    el.classList.toggle('has-head', Boolean(block.showHead));
+    chip.innerHTML = `${codeEscapeAttr(info().label.toLowerCase())} ${icon('copy', 12)}`;
   }
 
   function drawView() {
@@ -105,10 +126,12 @@ export function renderCodeBlock(block, ctx) {
     if (el._afterCustom) el._afterCustom();
   });
 
-  head.addEventListener('click', async (e) => {
-    if (!e.target.closest('.blk-code-copy')) return;
+  const copy = async () => {
     try { await navigator.clipboard.writeText(codeText(block)); showToast('Code copied'); } catch (_) { showToast('Could not copy', 'error'); }
-  });
+  };
+  head.addEventListener('click', (e) => { if (e.target.closest('.blk-code-copy')) copy(); });
+  chip.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });
+  chip.addEventListener('click', (e) => { e.stopPropagation(); copy(); });
   if (!editable) return el;
 
   el.classList.add('can-edit');
@@ -165,7 +188,27 @@ export function renderCodeBlock(block, ctx) {
       },
     });
   });
-  el._barTools = langBtn;
+  // the header switch, beside it (owner: off by default — a slim block)
+  const headBtn = document.createElement('button');
+  headBtn.type = 'button';
+  headBtn.className = 'blk-code-headbtn';
+  const drawHeadBtn = () => {
+    headBtn.setAttribute('aria-pressed', block.showHead ? 'true' : 'false');
+    headBtn.title = block.showHead ? 'Header shown (title bar) — click to hide it' : 'No header — click to show a title bar';
+    headBtn.textContent = 'Heading';
+  };
+  drawHeadBtn();
+  headBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const flip = () => { if (block.showHead) delete block.showHead; else block.showHead = true; };
+    if (ctx.updateBlock) ctx.updateBlock(block, flip); else { flip(); ctx.changed(block); }
+    drawHeadBtn();
+    drawHead();
+  });
+  const tools = document.createElement('span');
+  tools.className = 'blk-code-tools';
+  tools.append(langBtn, headBtn);
+  el._barTools = tools;
   el._afterCustom = () => { drawLangBtn(); drawHead(); drawView(); el.querySelector('.cde-lang').textContent = info().label.toUpperCase(); editor.refresh(); };
 
   // start / end editing (like the equation)

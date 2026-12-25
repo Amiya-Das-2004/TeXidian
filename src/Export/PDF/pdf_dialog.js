@@ -14,7 +14,7 @@ function pdxEscape(t) {
 }
 
 const PDF_OPTIONS_KEY = 'texidian-pdf-options';
-const PDF_DEFAULT_OPTIONS = { font: 'lmodern', sizePt: 11, margins: 'latex', title: true, date: true, breaks: 'blocks' };
+const PDF_DEFAULT_OPTIONS = { font: 'lmodern', sizePt: 11, margins: 'latex', title: true, date: true, breaks: 'all' };
 
 function pdxStyle() {
   if (document.getElementById('pdf-export-styles')) return;

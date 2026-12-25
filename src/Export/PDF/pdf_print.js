@@ -20,10 +20,9 @@ export const PDF_MARGINS = { // owner, 2026-12-24: the same on all four sides
   narrow: { label: 'Narrow (1 cm)', top: 10, bottom: 10, side: 10 },
   minimal: { label: 'Minimal (5 mm)', top: 5, bottom: 5, side: 5 },
 };
-export const PDF_BREAK_MODES = {
-  blocks: "Each block's setting",
-  all: 'Break all blocks',
-  none: 'Keep all blocks whole',
+export const PDF_BREAK_MODES = { // (owner, 2026-12-25: no per-block switch — this choice decides)
+  all: 'Break blocks across pages',
+  none: 'Keep blocks whole',
 };
 const PDF_A4_WIDTH_MM = 210;
 
@@ -135,12 +134,12 @@ export function cleanupNotePdf() {
 }
 
 // Builds the print copy of one note (nothing is printed yet).
-// opts: { font, sizePt: 10|11|12, margins: 'latex'|'narrow'|'minimal'|'none', title, date, breaks: 'blocks'|'all'|'none' }
+// opts: { font, sizePt: 10|11|12, margins: 'latex'|'narrow'|'minimal', title, date, breaks: 'all'|'none' }
 export async function prepareNotePdf(noteId, opts = {}) {
   const note = (NotesState.notes || []).find(n => n.id === noteId);
   if (!note) throw new Error('Note not found.');
-  const options = { font: 'lmodern', sizePt: 11, margins: 'latex', title: true, date: true, breaks: 'blocks', ...opts };
-  if (!PDF_BREAK_MODES[options.breaks]) options.breaks = 'blocks';
+  const options = { font: 'lmodern', sizePt: 11, margins: 'latex', title: true, date: true, breaks: 'all', ...opts };
+  if (!PDF_BREAK_MODES[options.breaks]) options.breaks = 'all';
   cleanupNotePdf();
   const font = await ensurePdfFont(options.font);
   await pdfOpenNote(noteId);

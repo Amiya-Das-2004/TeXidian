@@ -2,6 +2,10 @@
 
 Newest first. One short entry per step.
 
+## 2026-12-25
+- Code block (owner): the header (title bar) is off by default (block.showHead) — a slim block with a small copy button at its top right that names the language ("bash ⧉"), like Obsidian. A "Heading" switch beside the language button in the strip turns the header on (title + the same language copy button). Existing code blocks become slim; their titles are kept.
+- "Breakable" switch removed from the blocks (owner): the PDF dialog decides for the whole export — "Break blocks across pages" (default) or "Keep blocks whole". block_breakable.js keeps only pdfBreakValue(block, mode). Tested 1280 / 375; PDF still made.
+
 ## 2026-12-24
 - Fold headings in the note (owner, like Obsidian): a ▾ beside each heading (on pointing; faint on touch screens) hides everything under it up to the next heading of the same or a higher level; folded = ▸ and "…" after the title. Reading and editing. Only the view: remembered per note in this browser (localStorage texidian-folds-<id>), the note doesn't change. A goto link into a folded part opens it; the PDF prints everything. New: Notes/Note_Page/heading_fold.js (runs on 'texidian-blocks-drawn'). Tested 1280 read / edit, 375 touch: fold H2, then H1 (folds its H2s), kept after leaving and coming back; PDF copy has all blocks; earlier tests + one-file build pass.
 - Space above headings (owner): most above H1, less for each level (reading: 2.1 / 1.7 / 1.4 / 1.15 / 0.95 em; editing a little less: 0.9 / 0.65 / 0.45 / 0.3 / 0.2 em on the block); none above a heading that starts the note. The heading wrap has a level class (blk-hwrap is-h1 …). PDF keeps its own LaTeX spacing.
