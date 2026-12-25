@@ -1,6 +1,9 @@
 // note_paste_button.js — the "Paste" button in the "+" new-note box.
 // After "Copy note" (card menu), clicking Paste makes that note here, with everything it
 // had: title, folder, tags, details and content. Works in another notes file too.
+// Any other text (e.g. a Markdown note copied from Obsidian) becomes a new note: its blocks made as when pasted
+// into a note, its title from the box's Title (if typed), the "# Heading" at its start or its first line, its
+// group from the box's Groups (owner, 2026-12-25).
 // - The browser may ask once to allow reading the clipboard.
 // - If it can't read the clipboard, a small box opens: press Ctrl+V (or long-press → Paste) in it.
 // Shown only when adding a note (hidden in the edit box).
@@ -29,7 +32,8 @@ const PASTE_CSS = `
 
 function pasteMake(text) {
   try {
-    const note = pasteNoteFromText(text);
+    const val = (id) => { const el = document.getElementById(id); return el && el.isConnected && el.offsetParent ? el.value : (pasteBox[id] || ''); };
+    const note = pasteNoteFromText(text, { title: val('notes-modal-title-input'), folder: val('notes-modal-folder-input') });
     CloseNoteModal();
     showToast(`Pasted "${note.title}"`);
     return true;
@@ -43,8 +47,8 @@ function pasteMake(text) {
 function pasteAskForText() {
   let area = null; // the box closes before a button's onClick runs, so keep the textarea here
   openDialog({
-    title: 'Paste a copied note',
-    body: `<p>Press Ctrl+V (on a phone: press and hold, then Paste) in the box below.</p>
+    title: 'Paste a note',
+    body: `<p>Press Ctrl+V (on a phone: press and hold, then Paste) in the box below — a note copied with "Copy note", or Markdown text.</p>
            <textarea class="note-paste-area" aria-label="Copied note"></textarea>`,
     buttons: [
       { label: 'Cancel' },
@@ -63,7 +67,10 @@ function pasteAskForText() {
   });
 }
 
+const pasteBox = {}; // the "+" box's Title / Groups when Paste was clicked (the box may close before the paste)
+
 async function pasteClick() {
+  ['notes-modal-title-input', 'notes-modal-folder-input'].forEach((id) => { const el = document.getElementById(id); pasteBox[id] = el ? el.value : ''; });
   let text = null;
   try {
     text = await navigator.clipboard.readText();
@@ -87,7 +94,7 @@ export function addNotePasteButton() {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'note-paste-btn';
-  btn.title = 'Paste a note copied with "Copy note"';
+  btn.title = 'Paste a note copied with "Copy note", or Markdown text (e.g. from Obsidian) as a new note';
   btn.innerHTML = `${icon('clipboard', 14)}<span>Paste</span>`;
   btn.addEventListener('click', pasteClick);
   header.insertBefore(btn, header.querySelector('.notes-modal-close-btn'));

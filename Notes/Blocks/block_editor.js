@@ -19,6 +19,7 @@
 // Ctrl+Shift+↑ / ↓ moves the block you are in.
 // Undo / redo: Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z) — Writing_Engine/note_history.js keeps the steps.
 
+import { splitPastedText } from '../Writing_Engine/paste_split.js';
 import { SaveNotesState } from '../../src/Notes_Data/notes_state.js';
 import { makeBlockId } from '../../src/Notes_Data/notes_format.js';
 import { calloutTidy, calloutHolders, calloutMembers, calloutCanHold } from './Callout/callout_members.js';
@@ -161,6 +162,13 @@ function edPiecesToBlocks(pieces) {
     return [box, ...inside];
   });
   return made;
+}
+
+// Pasted Markdown / LaTeX → a whole note's blocks (the "+" box's Paste: a new note from Obsidian text …)
+export function blocksFromPastedText(text) {
+  const blocks = edPiecesToBlocks(splitPastedText(text)).filter(b => b.type !== 'text' || String(b.content || '').trim());
+  calloutTidy(blocks);
+  return blocks;
 }
 
 function edElementOf(block) {

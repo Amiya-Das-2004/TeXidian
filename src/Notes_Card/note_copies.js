@@ -7,6 +7,7 @@
 // New ids are given to the note and its blocks, and the note's own links between its
 // blocks (e.g. columns that list their blocks) are updated to the new ids.
 
+import { blocksFromPastedText } from '../../Notes/Blocks/block_editor.js';
 import { NotesState, SaveNotesState } from '../Notes_Data/notes_state.js';
 import { normalizeNote, makeNoteId, makeBlockId } from '../Notes_Data/notes_format.js';
 
@@ -53,12 +54,12 @@ export async function copyNoteToClipboard(note) {
 }
 
 // Returns the new note, or throws an Error with a short message
-export function pasteNoteFromText(text) {
+export function pasteNoteFromText(text, { title = '', folder = '' } = {}) {
   let data;
   try {
     data = JSON.parse(String(text || '').trim());
   } catch (_) {
-    throw new Error('The clipboard has no copied note');
+    return pasteNoteFromMarkdown(text, { title, folder }); // plain text / Markdown (e.g. from Obsidian): a new note
   }
   // our own copy text, or a plain note object (e.g. taken from a notes file)
   const src = data && data.kind === COPY_KIND ? data.note : data;
@@ -75,6 +76,27 @@ export function pasteNoteFromText(text) {
   const note = normalizeNote(copy, NotesState.notes.length);
   NotesState.notes.push(note);
   SaveNotesState(); // also adds its folder and tags to the lists
+  return note;
+}
+
+// Markdown / plain text → a new note (owner, 2026-12-25). Its title: the one typed in the box, else the
+// properties' "title:", else a "# Heading" at the very start (taken out of the note), else the first line.
+export function pasteNoteFromMarkdown(text, { title = '', folder = '' } = {}) {
+  let src = String(text || '').replace(/\r\n?/g, '\n');
+  if (!src.trim()) throw new Error('The clipboard is empty');
+  let name = String(title || '').trim();
+  const props = /^---\n([\s\S]*?)\n---\n/.exec(src);
+  if (!name && props) { const t = /^title:\s*["']?(.+?)["']?\s*$/m.exec(props[1]); if (t) name = t[1].trim(); }
+  const firstH1 = /^(?:---\n[\s\S]*?\n---\n)?\s*#\s+(.+?)\s*#*\s*$/m.exec(src);
+  if (!name && firstH1 && src.replace(/^---\n[\s\S]*?\n---\n/, '').trimStart().startsWith('# ')) {
+    name = firstH1[1].trim();
+    src = src.replace(/^(---\n[\s\S]*?\n---\n)?(\s*)#\s+.+\n?/, '$1');
+  }
+  if (!name) name = (src.replace(/^---\n[\s\S]*?\n---\n/, '').split('\n').find(l => l.trim()) || 'Pasted note').replace(/^[#>\-*\s]+/, '').slice(0, 80).trim() || 'Pasted note';
+  const blocks = blocksFromPastedText(src);
+  const note = normalizeNote({ title: name, folder: String(folder || '').trim() || 'General', blocks }, NotesState.notes.length);
+  NotesState.notes.push(note);
+  SaveNotesState();
   return note;
 }
 
