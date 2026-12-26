@@ -284,3 +284,4 @@ TeXidian/
 | `src/Header/notes_folder_dialog.js` | "Where is your notes folder?": main folder / this computer / Google Drive (notes have their own folder) |
 | `src/Header/drive_write_access.js` | a Drive notes file TeXidian may read but not save: Allow editing (pick it once) / Save as a new file |
 | `Notes/Writing_Engine/suggest.js` | suggestions while typing anywhere in a note: [[notes, \\cite{papers, \\fig/\\eq/\\table{tags, ](links |
+| `Notes/Writing_Engine/unicode_math.js` | simple LaTeX maths → symbols (ω, x², v₁, ≤ …) for Mermaid labels, SVG text and 3D code |

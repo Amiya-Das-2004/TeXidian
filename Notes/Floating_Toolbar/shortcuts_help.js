@@ -92,10 +92,10 @@ export function openShortcutsHelp() {
       <p class="tx-note" style="margin-top:0">Examples for a 3D view block (+ Add block → 3D view), made with three.js. Quick code gets a ready scene: THREE, scene, camera, controls, lights, ui, onFrame. Code that starts with “&lt;” is a whole web page (import * as THREE from 'three'). The code runs in a closed box: it can't reach your notes. Copy puts an example's code on the clipboard; paste it into a 3D block.</p>
       ${threeGuideHtml()}</div>
       <div class="help-pane" data-help-pane="svg" hidden>
-      <p class="tx-note" style="margin-top:0">Examples for an SVG block (+ Add block → SVG, or paste an SVG and choose “Editable SVG”). The picture follows the code as you type. Copy puts an example's code on the clipboard; paste it into an SVG block (right-click in the code for Format code and a starter).</p>
+      <p class="tx-note" style="margin-top:0">Examples for an SVG block (+ Add block → SVG, or paste an SVG and choose “Editable SVG”). The picture follows the code as you type. Copy puts an example's code on the clipboard; paste it into an SVG block (right-click in the code for Format code and a starter). Maths in &lt;text&gt; — $\\omega$, $x^2$, $\\vec{F}$ — shows as symbols (ω, x², 𝐅).</p>
       ${svgGuideHtml()}</div>
       <div class="help-pane" data-help-pane="mermaid" hidden>
-      <p class="tx-note" style="margin-top:0">Examples for a Mermaid block (+ Add block → Mermaid), like Obsidian's. Copy puts an example on the clipboard as a <code>\`\`\`mermaid</code> fence: paste it into a text block and it becomes a Mermaid block — so does Markdown from Obsidian with \`\`\`mermaid in it, or typing \`\`\`mermaid + Enter. The picture follows the code as you type and is kept in the note.</p>
+      <p class="tx-note" style="margin-top:0">Examples for a Mermaid block (+ Add block → Mermaid), like Obsidian's. Copy puts an example on the clipboard as a <code>\`\`\`mermaid</code> fence: paste it into a text block and it becomes a Mermaid block — so does Markdown from Obsidian with \`\`\`mermaid in it, or typing \`\`\`mermaid + Enter. The picture follows the code as you type and is kept in the note. Maths in labels — <code>A["Speed $\\omega$"]</code>, <code>$x^2$</code>, <code>$v_1$</code>, <code>$\\le$</code> — shows as symbols (ω, x², v₁, ≤).</p>
       ${mermaidGuideHtml()}</div>`,
     onOpen: (box) => {
       box.addEventListener('click', async (e) => {

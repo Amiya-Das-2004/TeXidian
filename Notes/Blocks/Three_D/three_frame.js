@@ -10,6 +10,7 @@
 //   · A web page: code that starts with "<" is HTML (a whole page or a part of one, with
 //     <script type="module">); anything a page can do — other libraries from the internet too (online).
 // Browsers allow only a few 3D drawings at once: at most THREE_MAX_LIVE run; one more stops the oldest.
+// Maths in the code's text: '$\\omega$', '$x^2$' in strings are shown as ω, x² (Writing_Engine/unicode_math.js).
 // startThreeView(host, { code, camera, onError, onReady }) → { stop(), snapshot() → Promise<{ dataUrl, camera }>, reset(), running() }
 
 export const THREE_MAX_LIVE = 4;
@@ -18,6 +19,8 @@ export const THREE_MAX_LIVE = 4;
 export const THREE_NO_WEBGL = 'Your browser could not start 3D drawing (WebGL). Try: close other tabs that show 3D, '
   + 'reload this page — or restart the browser (after many 3D errors it may block 3D for this site until a restart). '
   + 'If it keeps happening, turn on "Use graphics acceleration" in the browser\'s settings.';
+import { mathToUnicode } from '../../Writing_Engine/unicode_math.js';
+
 const THREE_LIB_DIR = 'Notes/Blocks/Three_D/lib/';
 export const THREE_ADDONS = ['controls/OrbitControls.js', 'controls/TrackballControls.js', 'renderers/CSS2DRenderer.js',
   'geometries/ParametricGeometry.js', 'geometries/ParametricFunctions.js', 'geometries/ConvexGeometry.js', 'math/ConvexHull.js',
@@ -132,6 +135,7 @@ window.__tx3dReady();
 
 // The page for the box: our bridge + import map go first (before any module script of the code)
 async function threePage(code, camera, id) {
+  code = mathToUnicode(code, { code: true }); // '$\\omega$' in the code's text → 'ω' (owner, 2026-12-26; unicode_math.js)
   const quick = !isThreeHtml(code);
   // all on the line before the code: so an error's line number is the line in your code
   const head = `${threeBridge(id).replace(/\n/g, '')}<script type="importmap">${await threeImportMap(code, quick)}<\/script>`;

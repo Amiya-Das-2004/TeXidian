@@ -5,8 +5,11 @@
 //   · Drawn with Mermaid's "default" look on white paper (like TikZ / SVG), the same in both themes;
 //     securityLevel "strict" (no scripts, no clicks to other pages); text as real SVG text (no HTML labels),
 //     so the picture shows as an <img>.
+//   · $…$ maths in labels ($\omega$, $x^2$, $v_1$, $\le$ …) is shown as symbols (ω, x², v₁, ≤): Writing_Engine/unicode_math.js.
 //   · In a saved one-file TeXidian.html the library can't be loaded: saved pictures show, drawing needs the website.
 // mermaidDraw(code) → { svg } or { error } · mermaidKey(code) → the picture's key (code changed?)
+
+import { mathToUnicode } from '../../Writing_Engine/unicode_math.js';
 
 const MERMAID_LIB = 'Notes/Blocks/Mermaid/lib/mermaid.min.js';
 let mermaidLoading = null; // Promise of window.mermaid
@@ -39,7 +42,7 @@ function mermaidLoad() {
 
 // The picture's key: a small hash of the code
 export function mermaidKey(code) {
-  const s = `mmd13|${String(code || '').replace(/\r\n?/g, '\n').trim()}`;
+  const s = `mmd13|${mathToUnicode(String(code || '').replace(/\r\n?/g, '\n').trim())}`; // (maths as symbols: a changed conversion draws again)
   let h1 = 0x811c9dc5;
   let h2 = 0;
   for (let i = 0; i < s.length; i++) {
@@ -68,7 +71,7 @@ function mermaidTidy(svg) {
 // Draw one diagram (one at a time) → { svg } or { error }
 export function mermaidDraw(code) {
   const job = mermaidQueue.then(async () => {
-    const src = String(code || '').replace(/\r\n?/g, '\n').trim();
+    const src = mathToUnicode(String(code || '').replace(/\r\n?/g, '\n').trim()); // $\omega$, $x^2$ → ω, x² (unicode_math.js)
     if (!src) return { error: 'Empty diagram' };
     let m;
     try { m = await mermaidLoad(); } catch (e) { return { error: String(e.message || e), offline: location.protocol === 'file:' }; }

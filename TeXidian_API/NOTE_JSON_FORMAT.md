@@ -59,7 +59,7 @@ Ids are not needed: TeXidian gives every note and block a fresh id.
 | `table` | `content` (a Markdown table, or LaTeX `\begin{tabular}…`), `numbered`, `tag` | `$\table{tag}$` → "Table 1" |
 | `callout` | `env`, `title`, `children` (blocks) | `env`: Theorem, Lemma, Corollary, Proposition, Definition, Example, Remark, Note, Proof, Tip, Warning, Important, Info. `children` may not hold headings or callouts. `"collapsed": true` = folded |
 | `columns` | `children` (blocks) | The children side by side (no headings, columns or 3D inside) |
-| `mermaid` | `code`, `caption`, `tag` | A Mermaid diagram (flowchart, sequenceDiagram, pie …), drawn by TeXidian |
+| `mermaid` | `code`, `caption`, `tag` | A Mermaid diagram (flowchart, sequenceDiagram, pie …), drawn by TeXidian; `$\\omega$`, `$x^2$` in labels show as ω, x² |
 | `tikz` | `code`, `caption`, `tag` | `\begin{tikzpicture}…\end{tikzpicture}` (`\usetikzlibrary{…}` lines may go first), drawn by TeXidian |
 | `svg` | `code`, `caption`, `width` (10–100 %), `tag` | `<svg …>…</svg>` |
 | `three` | `code`, `height` (px), `caption` | three.js: quick code gets `THREE`, `scene`, `camera`, `controls`, `lights` ready (`scene.add(…)`) |

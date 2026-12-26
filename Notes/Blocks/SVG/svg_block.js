@@ -11,6 +11,7 @@
 // Strip: Fig No. (counted with images, TikZ, 3D), style ▾, Tag ($\fig{tag}$), [+ | Template | save]
 // (your SVG templates, Customization.json "svgTemplates").
 
+import { mathToUnicode } from '../../Writing_Engine/unicode_math.js';
 import { SVG_TEMPLATE_STORE } from './svg_templates.js';
 import { openTableTemplates, openSaveTableTemplate } from '../Table/table_templates_box.js';
 import { withCustomizationFile } from '../../../src/Customization/need_customization.js';
@@ -124,8 +125,14 @@ function svgWidth(block) {
 }
 
 // The picture (an <img>: its scripts can't run). widthPct 0 → its own size (no size written → 60 %).
+// The text between the tags (not inside <style> / <script>): $…$ maths → symbols ($\omega$ → ω; unicode_math.js)
+function svgMathText(code) {
+  return String(code).split(/(<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<!--[\s\S]*?-->)/i)
+    .map((part, i) => (i % 2 ? part : part.replace(/>([^<]*\$[^<]*)</g, (m, t) => `>${mathToUnicode(t)}<`))).join('');
+}
+
 function svgPictureHtml(code, widthPct, handle) {
-  let text = String(code).trim();
+  let text = svgMathText(String(code).trim());
   if (!/\sxmlns=/.test(text.slice(0, text.indexOf('>') + 1))) text = text.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
   const head = text.slice(0, text.indexOf('>') + 1);
   const ownW = Number(((head.match(/\swidth="([\d.]+)(px)?"/) || [])[1]) || 0);
