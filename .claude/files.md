@@ -285,3 +285,6 @@ TeXidian/
 | `src/Header/drive_write_access.js` | a Drive notes file TeXidian may read but not save: Allow editing (pick it once) / Save as a new file |
 | `Notes/Writing_Engine/suggest.js` | suggestions while typing anywhere in a note: [[notes, \\cite{papers, \\fig/\\eq/\\table{tags, ](links |
 | `Notes/Writing_Engine/unicode_math.js` | simple LaTeX maths → symbols (ω, x², v₁, ≤ …) for Mermaid labels, SVG text and 3D code |
+| `Desmos/desmos_block.js` | the Desmos block: live calculator (own key) or a pasted desmos.com link; saved state + picture |
+| `Desmos/desmos_api.js` | loads Desmos's calculator kit with the person's own key, once |
+| `Desmos/desmos_key.js` | the Desmos key box; key kept in Customization.json, stripped from shared HTML files |

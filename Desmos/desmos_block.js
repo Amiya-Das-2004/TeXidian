@@ -1,0 +1,274 @@
+// desmos_block.js — the Desmos block (owner, 2026-12-26): Desmos's graphing calculator inside a note — only the graph,
+// with its settings (wrench) and zoom; the equations list is hidden unless you open it ("Equations").
+//   { type: 'desmos', state (Desmos's own graph state: equations, sliders, view …), picture ('asset:…' — an SVG
+//     snapshot), height (px), width (% of the note), caption, tag, allowNumbering, showList }
+//   · Reading: the saved picture (no internet needed), "Graph: Desmos" under it, and "▶ Interactive" to turn it live.
+//   · Editing: the live calculator; every change is saved in the note (state + a fresh picture, a moment later).
+//   · Needs YOUR free Desmos key (desmos_key.js, kept in Customization.json); without one the block says so.
+//   · Fallback (owner, 2026-12-26): paste a Desmos graph link (desmos.com/calculator/…, /3d/…, /geometry/…) and it is
+//     shown with Desmos's own embed view (the "?embed" link Desmos gives under Share → Embed). Used when there is no key,
+//     or the key-based calculator can't start. The link view has no saved picture (PDF / offline show the link).
+//     { link } in the block.
+//   · Desmos's logo stays on the graph (their terms). The picture is credited "Graph: Desmos" (CC-BY-SA, their terms).
+// Strip: Equations (show / hide the list) · Fig No. · style ▾ · Tag · Key. Code bar: − / + height.
+
+import { loadDesmos } from './desmos_api.js';
+import { getDesmosKey, openDesmosKeyBox } from './desmos_key.js';
+import { putImage, imageUrl } from '../Notes/Image_Store/image_store.js';
+import { openPopupMenu } from '../src/Common/popup_menu.js';
+import { FIGURE_STYLES_LIST } from '../Notes/Writing_Engine/numbering.js';
+import { formatInline } from '../Notes/Writing_Engine/inline_format.js';
+import { refreshEditFocus } from '../Notes/Blocks/Block_Frame/edit_focus.js';
+
+export const DESMOS_CSS = `
+  .blk-dsm { margin: 0.6em 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .blk-dsm-stage { position: relative; width: 100%; box-sizing: border-box; border-radius: 10px; overflow: hidden; background: #fff; border: 1px solid var(--border); }
+  .blk-dsm-calc { position: absolute; inset: 0; }
+  .blk-dsm-pic { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+  .blk-dsm-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px;
+    text-align: center; font: 13px/1.5 var(--font-ui); color: #475569; background: #f8fafc; }
+  .blk-dsm-msg button, .blk-dsm-bar button { height: 28px; padding: 0 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a;
+    font: 600 12px var(--font-ui); cursor: pointer; }
+  .blk-dsm-msg button:hover, .blk-dsm-bar button:hover { border-color: var(--accent); color: var(--accent); }
+  .blk-dsm-bar { position: absolute; right: 8px; bottom: 8px; z-index: 3; display: flex; gap: 6px; }
+  .blk-dsm-credit { align-self: flex-end; font: 11px var(--font-ui); color: var(--text-dim); margin-top: -2px; }
+  .blk-dsm-cap { font: 13.5px/1.5 var(--font-note); color: var(--text-secondary); text-align: center; max-width: 100%; }
+  .blk-dsm-num { font-weight: 700; color: var(--text); }
+  .blk-dsm-status { font: 12px/1.45 var(--font-ui); color: var(--danger, #dc2626); white-space: pre-wrap; align-self: stretch; }
+  .blk-dsm-status:empty { display: none; }
+  .blk-dsm-capin { display: none; width: 100%; box-sizing: border-box; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font: 13px var(--font-ui); outline: none; }
+  .blk-item.is-active .blk-dsm-capin, .blk-dsm.is-editing .blk-dsm-capin, .blk-dsm.wants-link .blk-dsm-linkin { display: block; }
+  .blk-dsm-tools { display: none; align-items: center; gap: 4px; }
+  .blk-item:focus-within .blk-dsm-tools, .blk-item.is-active .blk-dsm-tools { display: contents; }
+  .blk-dsm-tools button { height: 24px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); font: 600 11px var(--font-ui); cursor: pointer; white-space: nowrap; }
+  .blk-dsm-tools button:hover, .blk-dsm-tools button.is-on { border-color: var(--accent); color: var(--accent); }
+  .blk-dsm-tools button.is-on { background: var(--accent-soft); }
+  .blk-dsm-tools input { height: 24px; width: 120px; min-width: 80px; box-sizing: border-box; padding: 0 8px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 12px var(--font-code); outline: none; }
+`;
+
+const DSM_LIVE_MAX = 3; // live calculators at once (each is heavy): one more stops the oldest
+const dsmLive = new Set();
+
+// A Desmos graph link → its official embed address, or '' (only desmos.com graph links)
+export function desmosEmbedUrl(link) {
+  const m = /^https?:\/\/(?:www\.)?desmos\.com\/(calculator|3d|geometry)\/([A-Za-z0-9]+)/.exec(String(link || '').trim());
+  return m ? `https://www.desmos.com/${m[1]}/${m[2]}?embed` : '';
+}
+
+function dsmEsc(t) {
+  return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+export function renderDesmosBlock(block, ctx) {
+  const el = document.createElement('div');
+  el.className = 'blk-dsm';
+  el.contentEditable = 'false';
+  const editable = Boolean(ctx && ctx.editable);
+  const height = () => Math.max(200, Math.min(900, Number(block.height) || 400));
+  const stage = document.createElement('div');
+  stage.className = 'blk-dsm-stage';
+  const credit = document.createElement('div');
+  credit.className = 'blk-dsm-credit';
+  credit.textContent = 'Graph: Desmos';
+  const cap = document.createElement('div');
+  cap.className = 'blk-dsm-cap';
+  const status = document.createElement('div');
+  status.className = 'blk-dsm-status';
+  el.append(stage, credit, cap, status);
+
+  let calc = null;   // the live calculator
+  let saveTimer = null;
+  const live = { stop: () => stopLive() };
+
+  const drawCaption = () => {
+    const label = ctx && typeof ctx.figureLabel === 'function' && block.allowNumbering !== false ? ctx.figureLabel(block) : '';
+    const c = String(block.caption || '').trim();
+    const text = c ? formatInline(c, 0) : '';
+    cap.innerHTML = label ? `<span class="blk-dsm-num">Fig. ${dsmEsc(label)}${c ? ':' : ''}</span>${c ? ' ' : ''}${text}` : text;
+    cap.hidden = !cap.innerHTML;
+    const tag = String(block.tag || '').trim();
+    el.toggleAttribute('data-fig-tag', Boolean(tag));
+    if (tag) el.setAttribute('data-fig-tag', tag.toLowerCase());
+  };
+
+  // the still picture (or a message), with the buttons that turn it live
+  const drawLink = () => { // the fallback: Desmos's own embed view of a pasted link
+    stage.style.height = `${height()}px`;
+    stage.innerHTML = `<iframe class="blk-dsm-calc" src="${dsmEsc(desmosEmbedUrl(block.link))}" title="Desmos graph" style="border:0;width:100%;height:100%"
+      sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer" loading="lazy"></iframe>`;
+  };
+  const useLink = () => Boolean(desmosEmbedUrl(block.link)) && (!getDesmosKey() || !block.state);
+
+  const drawStill = (message = '') => {
+    stage.style.height = `${height()}px`;
+    if (useLink() && !message) { drawLink(); return; }
+    const src = block.picture ? imageUrl(block.picture) : '';
+    const noKey = !getDesmosKey();
+    stage.innerHTML = `${src ? `<img class="blk-dsm-pic" src="${dsmEsc(src)}" alt="Desmos graph" draggable="false">` : ''}
+      ${!src || message ? `<div class="blk-dsm-msg"${src ? ' style="background:rgba(248,250,252,0.92)"' : ''}>${message ? dsmEsc(message) : (noKey ? 'Desmos graphs need your own free Desmos key.' : (editable ? 'Desmos graph — loading…' : 'Desmos graph'))}
+        ${noKey ? '<button type="button" data-dsm="key">Add my Desmos key</button>' : ''}
+        ${editable ? '<span style="font-size:12px">or paste a Desmos graph link in the box below the graph</span>' : ''}</div>` : ''}
+      ${src && !editable && !noKey ? '<div class="blk-dsm-bar"><button type="button" data-dsm="live" title="Turn the graph live: move, zoom, sliders (needs the internet)">▶ Interactive</button></div>' : ''}`;
+  };
+
+  function stopLive() {
+    clearTimeout(saveTimer);
+    if (calc) { try { calc.destroy(); } catch (_) { /* (already gone) */ } calc = null; }
+    dsmLive.delete(live);
+  }
+
+  const savePicture = () => {
+    if (!calc || !editable) return;
+    const w = stage.clientWidth || 600;
+    try {
+      calc.asyncScreenshot({ format: 'svg', width: w, height: height(), mode: 'contain' }, (svg) => {
+        if (!svg || !el.isConnected) return;
+        const data = /^data:/.test(svg) ? svg : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        block.picture = putImage(data);
+        ctx.changed(block);
+      });
+    } catch (e) { console.warn('[desmos] picture', e); }
+  };
+
+  const startLive = async () => {
+    status.textContent = '';
+    if (useLink() || !getDesmosKey()) { drawStill(); return; }
+    let Desmos;
+    try { Desmos = await loadDesmos(); } catch (e) {
+      if (desmosEmbedUrl(block.link)) { drawLink(); status.textContent = `${e.message || e} — showing the pasted link instead.`; return; } // the fallback
+      drawStill(e.noKey ? '' : String(e.message || e)); return;
+    }
+    if (!el.isConnected) return;
+    if (dsmLive.size >= DSM_LIVE_MAX) { const oldest = dsmLive.values().next().value; if (oldest) oldest.stop(); }
+    stage.innerHTML = '<div class="blk-dsm-calc"></div>';
+    stage.style.height = `${height()}px`;
+    calc = Desmos.GraphingCalculator(stage.firstChild, {
+      expressions: Boolean(block.showList), settingsMenu: true, zoomButtons: true, keypad: false, border: false,
+      expressionsCollapsed: false, lockViewport: false,
+    });
+    dsmLive.add(live);
+    if (block.state) { try { calc.setState(block.state); } catch (e) { status.textContent = `The saved graph could not be read: ${e.message || e}`; } }
+    if (editable) {
+      calc.observeEvent('change', () => {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          if (!calc) return;
+          block.state = calc.getState();
+          ctx.changed(block);
+          savePicture();
+        }, 700);
+      });
+      if (!block.picture && block.state) setTimeout(savePicture, 800);
+    } else {
+      stage.insertAdjacentHTML('beforeend', '<div class="blk-dsm-bar" style="bottom:auto;top:8px;right:auto;left:8px"><button type="button" data-dsm="still" title="Back to the picture">■ Stop</button></div>');
+    }
+  };
+
+  stage.addEventListener('mousedown', (e) => { if (e.target.closest('[data-dsm]')) e.preventDefault(); });
+  stage.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-dsm]');
+    if (!b) return;
+    e.stopPropagation();
+    if (b.dataset.dsm === 'key') openDesmosKeyBox(() => (editable || block.picture ? startLive() : drawStill()));
+    else if (b.dataset.dsm === 'live') startLive();
+    else if (b.dataset.dsm === 'still') { stopLive(); drawStill(); }
+  });
+
+  drawCaption();
+  drawStill();
+  // when the block leaves the page (the note was drawn again / closed): stop the calculator
+  const gone = () => { if (!el.isConnected) { stopLive(); window.removeEventListener('texidian-blocks-drawn', gone); window.removeEventListener('hashchange', gone); } };
+  window.addEventListener('texidian-blocks-drawn', gone);
+  window.addEventListener('hashchange', () => setTimeout(gone, 0));
+  if (!editable) return el;
+
+  startLive();
+  const capIn = document.createElement('input');
+  capIn.type = 'text';
+  capIn.className = 'blk-dsm-capin';
+  capIn.placeholder = 'Caption (maths with $…$)';
+  capIn.autocomplete = 'off';
+  capIn.value = block.caption || '';
+  capIn.addEventListener('input', () => { block.caption = capIn.value; ctx.changed(block); drawCaption(); });
+  el.appendChild(capIn);
+  const linkIn = document.createElement('input'); // the fallback: a Desmos graph link
+  linkIn.type = 'text';
+  linkIn.className = 'blk-dsm-capin blk-dsm-linkin';
+  linkIn.placeholder = 'Or paste a Desmos graph link (desmos.com/calculator/…) — used when there is no key';
+  linkIn.autocomplete = 'off';
+  linkIn.spellcheck = false;
+  linkIn.value = block.link || '';
+  linkIn.addEventListener('change', () => {
+    const v = linkIn.value.trim();
+    if (v && !desmosEmbedUrl(v)) { status.textContent = 'That is not a Desmos graph link (it should look like https://www.desmos.com/calculator/abc123).'; return; }
+    status.textContent = '';
+    if (v) block.link = v; else delete block.link;
+    ctx.changed(block);
+    stopLive();
+    startLive();
+  });
+  el.appendChild(linkIn);
+  const showLinkBox = () => el.classList.toggle('wants-link', !getDesmosKey() || Boolean(block.link)); // (no key: the fallback box stays in view)
+  showLinkBox();
+  linkIn.addEventListener('change', showLinkBox);
+
+  // the strip: Equations · Fig No. · style ▾ · Tag · height − / + · Key
+  const tools = document.createElement('span');
+  tools.className = 'blk-dsm-tools';
+  const st = ctx.figureStyle ? ctx.figureStyle() : 'numeric';
+  const stName = (FIGURE_STYLES_LIST.find(([k]) => k === st) || FIGURE_STYLES_LIST[0])[1].split(',')[0];
+  tools.innerHTML = `<button type="button" data-t="list" class="${block.showList ? 'is-on' : ''}" title="Show / hide the equations list (the graph alone when hidden)">Equations</button>
+    <button type="button" data-t="number" class="${block.allowNumbering !== false ? 'is-on' : ''}" title="Number this figure (Fig. 1, 2 … — counted with the other figures)">Fig No.</button>
+    <button type="button" data-t="style" title="How figures are numbered in this note">${stName} ▾</button>
+    <input type="text" placeholder="Tag (no spacing)" spellcheck="false" autocomplete="off" title="Write $\\fig{tag}$ in the note to link to this graph">
+    <button type="button" data-t="lower" title="Lower">−</button><button type="button" data-t="taller" title="Taller">+</button>
+    <button type="button" data-t="key" title="Your Desmos key (Customization.json)">Key</button>`;
+  tools.querySelector('input').value = block.tag || '';
+  tools.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+  tools.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-t]');
+    if (!b) return;
+    const t = b.dataset.t;
+    if (t === 'list') {
+      block.showList = !block.showList;
+      if (!block.showList) delete block.showList;
+      b.classList.toggle('is-on', Boolean(block.showList));
+      ctx.changed(block);
+      if (calc) calc.updateSettings({ expressions: Boolean(block.showList) });
+    } else if (t === 'number') {
+      block.allowNumbering = block.allowNumbering === false;
+      ctx.changed(block);
+      ctx.redrawAll(block);
+    } else if (t === 'style') {
+      const r = b.getBoundingClientRect();
+      const now = ctx.figureStyle();
+      openPopupMenu({
+        title: 'Figure numbers (this note)', x: r.left, y: r.bottom + 6, keepFocus: true,
+        items: FIGURE_STYLES_LIST.map(([k, label]) => ({ key: k, glyph: '#', label, hint: k === now ? 'now' : '' })),
+        onPick: key => ctx.setFigureStyle(block, key),
+      });
+    } else if (t === 'lower' || t === 'taller') {
+      block.height = Math.max(200, Math.min(900, height() + (t === 'taller' ? 50 : -50)));
+      stage.style.height = `${height()}px`;
+      if (calc) calc.resize();
+      ctx.changed(block);
+    } else if (t === 'key') {
+      openDesmosKeyBox(() => { stopLive(); startLive(); });
+    }
+  });
+  tools.addEventListener('input', (e) => {
+    if (!e.target.matches('input')) return;
+    const clean = e.target.value.replace(/\s+/g, '');
+    if (clean !== e.target.value) e.target.value = clean;
+    block.tag = clean;
+    drawCaption();
+    ctx.changed(block);
+  });
+  tools.addEventListener('change', (e) => { if (e.target.matches('input')) ctx.redrawAll(block); });
+  el._barTools = tools;
+  el._finishEditing = () => { if (calc && editable) { clearTimeout(saveTimer); block.state = calc.getState(); ctx.changed(block); savePicture(); } refreshEditFocus(); };
+  return el;
+}

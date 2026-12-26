@@ -5,6 +5,7 @@
 //   per page address in this browser.
 // - Other browsers: each Save downloads a new TeXidian.html.
 
+import { desmosStripKey } from '../../Desmos/desmos_key.js';
 import { NotesState, markNotesSaved } from '../Notes_Data/notes_state.js';
 import { buildStandaloneHtml } from './build_standalone.js';
 import { getBookmarksData, markBookmarksSaved } from '../../Bookmark/bookmarks_storage.js';
@@ -89,7 +90,7 @@ export async function saveHtmlFile() {
     notes: { ...NotesState, vaultMeta: { ...NotesState.vaultMeta, lastSaved: savedAt }, assets: imagesForSave() },
     bookmarks: getBookmarksData(),
     library: getLibraryData(),
-    customization: getCustomizationData(),
+    customization: desmosStripKey(getCustomizationData()), // (your Desmos key stays out of the file: Desmos/desmos_key.js)
   });
 
   let name = htmlSuggestedName();

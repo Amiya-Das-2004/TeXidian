@@ -7,6 +7,7 @@
 // in it become plain text. Your own files are not touched.
 // exportNotesAsHtml(notes, title)
 
+import { desmosStripKey } from '../../Desmos/desmos_key.js';
 import { NotesState } from '../Notes_Data/notes_state.js';
 import { buildStandaloneHtml } from '../Standalone/build_standalone.js';
 import { imagesForSave } from '../../Notes/Image_Store/image_store.js';
@@ -57,7 +58,7 @@ export async function exportNotesAsHtml(notes, title) {
       notes: copies,
       assets: imagesForSave({ notes: copies }),
     };
-    const custom = getCustomizationData();
+    const custom = desmosStripKey(getCustomizationData()); // (your Desmos key stays out of shared files)
     Object.keys(custom).forEach((k) => { if (/Templates$|Folders$/.test(k)) delete custom[k]; }); // (not needed to read)
     const html = await buildStandaloneHtml({ notes: notesFile, library: { bibliography: papers }, bookmarks: null, customization: custom });
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));

@@ -180,6 +180,8 @@ export async function prepareNotePdf(noteId, opts = {}) {
     const b = byId.get(el.getAttribute('data-block-id')) || { type: 'text' };
     el.setAttribute('data-pdf-type', b.type || 'text');
     el.setAttribute('data-pdf-break', pdfBreakValue(b, options.breaks));
+    // a Desmos graph (live calculator) → its saved picture
+    if (b.type === 'desmos') { const stage = el.querySelector('.blk-dsm-stage'); const src = b.picture ? imageUrl(b.picture) : ''; if (stage) stage.innerHTML = src ? `<img src="${src}" style="width:100%;height:100%;object-fit:contain">` : (b.link ? `<p style="padding:8px">Desmos graph: ${String(b.link).replace(/[<>&"]/g, '')}</p>` : ''); if (stage && !src) stage.style.height = 'auto'; }
     // a 3D view (a live frame) → its saved picture
     el.querySelectorAll('iframe').forEach((f) => {
       const src = b.snapshot ? imageUrl(b.snapshot) : '';

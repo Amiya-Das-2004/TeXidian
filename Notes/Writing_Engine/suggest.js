@@ -79,7 +79,7 @@ function sgTags(kind, q, forNote = null) {
   const add = (tag, hint) => { const t = String(tag || '').trim(); if (t && !out.some(o => o.put === t)) out.push({ label: t, hint, put: t }); };
   (note.blocks || []).forEach((b) => {
     if (!b) return;
-    const figs = ['image', 'tikz', 'svg', 'three', 'mermaid'];
+    const figs = ['image', 'tikz', 'svg', 'three', 'mermaid', 'desmos'];
     if ((kind === 'fig' || kind === 'ref') && figs.includes(b.type)) add(b.tag, `figure · ${b.type}${b.caption ? ` · ${b.caption}` : ''}`);
     if ((kind === 'eq' || kind === 'ref') && b.type === 'equation') {
       add(b.tag, `equation · ${String(b.tex || '').slice(0, 40)}`);
