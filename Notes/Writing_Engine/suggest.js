@@ -56,9 +56,9 @@ function sgAdapter(el) {
 
 // ---------- what can be suggested ----------
 
-function sgNotes(q) {
+function sgNotes(q, forNote = null) {
   const l = q.toLowerCase();
-  const here = openNoteId();
+  const here = forNote ? forNote.id : openNoteId();
   return (NotesState.notes || []).filter(n => n.id !== here && String(n.title || '').toLowerCase().includes(l))
     .sort((a, b) => (String(a.title).toLowerCase().startsWith(l) ? 0 : 1) - (String(b.title).toLowerCase().startsWith(l) ? 0 : 1))
     .slice(0, 30).map(n => ({ label: n.title || 'Untitled', hint: n.folder || '', put: n.title || 'Untitled' }));
@@ -72,8 +72,8 @@ function sgPapers(q) {
 }
 
 // Tags in the open note: kind 'fig' | 'eq' | 'table'
-function sgTags(kind, q) {
-  const note = (NotesState.notes || []).find(n => n.id === openNoteId());
+function sgTags(kind, q, forNote = null) {
+  const note = forNote || (NotesState.notes || []).find(n => n.id === openNoteId());
   if (!note) return [];
   const out = [];
   const add = (tag, hint) => { const t = String(tag || '').trim(); if (t && !out.some(o => o.put === t)) out.push({ label: t, hint, put: t }); };
@@ -121,6 +121,18 @@ function sgContext(raw, caret, skip) {
 }
 
 const SG_HEADS = { wiki: 'Notes', cite: 'Papers (library)', fig: 'Figures in this note', eq: 'Equations in this note', table: 'Tables in this note', ref: 'Tags in this note', url: 'Links (bookmarks and notes)' };
+
+// The same suggestions for scripts (window.TeXidianAPI.suggest): kind 'notes' | 'papers' | 'fig' | 'eq' | 'table' |
+// 'tags' (all three) | 'links'; note = the note whose tags (and which is left out of 'notes'), else the open one
+export function suggestionList(kind, query = '', note = null) {
+  const k = { notes: 'wiki', wiki: 'wiki', papers: 'cite', cite: 'cite', links: 'url', url: 'url', tags: 'ref', ref: 'ref', fig: 'fig', eq: 'eq', eqref: 'eq', table: 'table' }[String(kind)];
+  if (!k) throw new Error(`Unknown kind "${kind}": notes, papers, fig, eq, table, tags or links.`);
+  const q = String(query || '');
+  if (k === 'wiki') return sgNotes(q, note);
+  if (k === 'cite') return sgPapers(q);
+  if (k === 'url') return sgUrls(q);
+  return sgTags(k, q, note);
+}
 
 function sgItems(kind, q) {
   if (kind === 'wiki') return sgNotes(q);

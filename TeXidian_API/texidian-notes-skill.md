@@ -20,10 +20,10 @@ in-memory object, `NotesState`. They are kept in **Notes.json**, in the folder t
 - Edits change the app's memory. The screen updates at once and the Save button shows an unsaved count.
   Never click Save: saving is the user's choice. Unsaved edits are lost if the page reloads.
 - Batch several calls with `browser_batch` when you know the next steps.
-- The app's own API is `window.TeXidianAPI` (**version 7**, December 2026; documented in the app's
-  repository: `TeXidian_API/README.md`). The helper below uses it. If `TeXidianAPI.version` is above 7,
-  list `Object.keys(TeXidianAPI)` first: new functions may exist. If it is below 7 (an old copy of the
-  app), the Markdown, library, macro and new-block commands below are missing: tell the user to reload.
+- The app's own API is `window.TeXidianAPI` (**version 8**, December 2026; documented in the app's
+  repository: `TeXidian_API/README.md`). The helper below uses it. If `TeXidianAPI.version` is above 8,
+  list `Object.keys(TeXidianAPI)` first: new functions may exist. If it is below 8 (an old copy of the
+  app), some commands below (Markdown, library, macros, new blocks, suggestions) are missing: tell the user to reload.
 - Which note is open (~150 tokens):
   `const h=decodeURIComponent(location.hash);(NotesState.notes.find(x=>h.includes(x.id))||{title:'none'}).title`
 
@@ -63,6 +63,8 @@ bib:(text,group='')=>{const r=A.addBibtex(text,{group});return `added=${r.added}
 citeStyle:(q,style,refs)=>JSON.stringify(A.setNoteCitations(N(q).id,{style,references:refs})),
 macros:()=>A.getMacros().equation,
 macro:(line,kind='equation')=>{const r=A.addMacro(line,kind);return typeof r==='string'?r:ok()},
+sug:(kind,s='',q,k=12)=>A.suggest(kind,s,q==null?null:N(q).id).slice(0,k).map(x=>`${x.put}${x.hint?' | '+cut(x.hint,50):''}`).join('\n')||'none',
+tags:q=>{const t=A.noteTags(N(q).id);return `figures: ${t.figures.join(', ')||'-'}\nequations: ${t.equations.join(', ')||'-'}\ntables: ${t.tables.join(', ')||'-'}`},
 note:(title,folder='General',tags=[])=>{A.addNote({title,folder,tags});return ok()},
 props:(q,p)=>{Object.assign(N(q),p);SaveNotesState();initNotesApp();return ok()},
 delNote:q=>{const n=N(q);S().notes.splice(S().notes.indexOf(n),1);SaveNotesState();return ok()},
@@ -99,6 +101,8 @@ addressed as `'7.1'` = the 2nd block inside the callout at index 7.
 | `__T.papers('word')` | the library's papers (key, authors, year, title, group); all when empty |
 | `__T.bib('@article{key, …}', 'Group')` | add BibTeX entries to the library |
 | `__T.citeStyle(q, 'authoryear', {heading:'References'})` | a note's citation style (`numeric`, `authoryear`, `authortitle`) and References list |
+| `__T.tags(q)` | the tags a note uses (figures, equations, tables) — for `$\fig{…}$`, `$\eq{…}$`, `$\table{…}$` |
+| `__T.sug('notes', 'wav')` | suggestions as the app shows them: `'notes'` (for `[[…]]`), `'papers'` (`\cite`), `'fig'` / `'eq'` / `'table'` / `'tags'` (add a note as 3rd argument; default the open note), `'links'` (bookmarks + links in notes, for `[text](…)`). Each line starts with the exact text to write |
 | `__T.macros()` · `__T.macro('\\newcommand{\\R}{\\mathbb{R}}')` | the maths macros (all notes) · add one (`macro(line,'tikz')` for a TikZ line) |
 | `__T.note('Title','Folder',['tag'])` | new empty note (folder defaults to General) |
 | `__T.props(q, {title, folder, tags, description})` | change a note's details |
@@ -138,7 +142,10 @@ The note's References list follows by itself. A key that isn't in the library sh
 TeXidian.html shows only pictures drawn before. Check one with a screenshot only if the user asks.
 
 References in text (inside `$…$`): `$\fig{tag}$` → "Fig. 1", `$\eq{tag}$` → "Eq. 2" (`$\eqref{tag}$` → "(2)"),
-`$\table{tag}$` → "Table 1"; `[[Note title]]` links to another note.
+`$\table{tag}$` → "Table 1"; `[[Note title]]` links to another note; `[text](https://…)` is a web link.
+**Write exact names:** check tags with `__T.tags(q)`, note titles with `__T.sug('notes','part')`, paper keys with
+`__T.papers('word')` and links with `__T.sug('links','word')` — a wrong name shows as [?] or a grey link.
+(The user gets the same suggestions while typing `[[`, `\cite{`, `\fig{`, `](` in the app.)
 
 ## Images
 

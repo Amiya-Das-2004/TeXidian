@@ -1,4 +1,4 @@
-# TeXidian automation API (`window.TeXidianAPI`, version 7)
+# TeXidian automation API (`window.TeXidianAPI`, version 8)
 
 For scripts and assistants that drive TeXidian in a browser tab — for example **Claude in Chrome**
 with the `texidian-notes` skill. Rebuilt for the new app; the names follow the old app's API (version 5,
@@ -79,6 +79,15 @@ Cite in text as `$\cite{key}$` (several: `$\cite{a, b}$`); the note's References
 | `getMacros()` | `{ equation, tikz }` (the ∑ Macros window's two tabs) |
 | `setMacros({ equation, tikz })` | Replaces one or both |
 | `addMacro(line, 'equation' \| 'tikz')` | Adds one line (`'already there'` if it is) |
+
+## Suggestions (what to write in links, citations and references)
+
+The same suggestions the app shows while typing (`[[`, `\cite{`, `\fig{` …, `](`): use them to write exact names.
+
+| Call | Does |
+| :--- | :--- |
+| `suggest(kind, query, noteRef)` | `[{ label, hint, put }]`; `put` is the exact text to write. `kind`: `'notes'` (for `[[put]]`), `'papers'` (`$\cite{put}$`), `'fig'` / `'eq'` / `'table'` / `'tags'` (`$\fig{put}$`, `$\eq{put}$`, `$\table{put}$` — the tags of `noteRef`, default the open note), `'links'` (`[text](put)`: bookmarks + links already in notes) |
+| `noteTags(noteRef)` | `{ figures, equations, tables }`: the tags a note uses |
 
 ## Export
 

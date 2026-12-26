@@ -1,4 +1,5 @@
-// texidian_api.js — window.TeXidianAPI (version 7, 2026-12-26; version 6 rebuilt it for the new app, 2026-12-23).
+// texidian_api.js — window.TeXidianAPI (version 8, 2026-12-26; version 6 rebuilt it for the new app, 2026-12-23).
+// Version 8 adds suggest(): the suggestions the app shows while typing (notes, papers, a note's tags, web links).
 // Version 7 adds: TikZ / SVG / 3D / Mermaid / Columns blocks, Markdown and JSON → blocks or notes (as the app's
 // paste does), the BibTeX library and citations, macros, moving blocks and HTML export.
 // For scripts and assistants that drive TeXidian in a browser tab — e.g. Claude in Chrome with the
@@ -26,8 +27,9 @@ import { pasteNoteFromText } from '../src/Notes_Card/note_copies.js';
 import { getLibraryEntries, readBibtexForLibrary, addParsedToLibrary, getPaperGroups, citeLabel } from '../Library/library_store.js';
 import { NOTE_CITATION_STYLES } from '../Library/cite_render.js';
 import { exportNotesAsHtml } from '../src/Export/html_export.js';
+import { suggestionList } from '../Notes/Writing_Engine/suggest.js';
 
-export const TEXIDIAN_API_VERSION = 7;
+export const TEXIDIAN_API_VERSION = 8;
 const API_TYPES = ['text', 'heading', 'equation', 'code', 'table', 'image', 'block', 'tikz', 'svg', 'three', 'mermaid', 'columns'];
 const API_IMAGE_RE = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
 
@@ -291,6 +293,16 @@ export const TeXidianAPI = {
     const now = TeXidianAPI.getMacros()[kind === 'tikz' ? 'tikz' : 'equation'];
     if (now.split('\n').some(l => l.trim() === String(line).trim())) return 'already there';
     return TeXidianAPI.setMacros({ [kind === 'tikz' ? 'tikz' : 'equation']: `${now.replace(/\s+$/, '')}\n${String(line).trim()}`.trim() });
+  },
+  // suggestions, as the app shows them while typing (Notes/Writing_Engine/suggest.js): what to write in [[…]], $\cite{…}$,
+  // $\fig{…}$ / $\eq{…}$ / $\table{…}$ and [text](…). kind: 'notes' | 'papers' | 'fig' | 'eq' | 'table' | 'tags' | 'links';
+  // noteRef: the note whose tags (default: the open note). → [{ label, hint, put }] (put = the exact text to write)
+  suggest: (kind, query = '', noteRef = null) => suggestionList(kind, query, noteRef == null ? null : apiNote(noteRef)),
+  // a note's tags by kind → { figures: [...], equations: [...], tables: [...] }
+  noteTags: (noteRef) => {
+    const note = apiNote(noteRef);
+    const put = k => suggestionList(k, '', note).map(t => t.put);
+    return { figures: put('fig'), equations: put('eq'), tables: put('table') };
   },
   // export: download notes as one read-only HTML file (title = the file's name)
   exportHtml: (noteRefs, title = '') => { const list = (Array.isArray(noteRefs) ? noteRefs : [noteRefs]).map(apiNote); return exportNotesAsHtml(list, title || list[0].title); },
