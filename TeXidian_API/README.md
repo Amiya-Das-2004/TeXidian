@@ -1,4 +1,4 @@
-# TeXidian automation API (`window.TeXidianAPI`, version 6)
+# TeXidian automation API (`window.TeXidianAPI`, version 7)
 
 For scripts and assistants that drive TeXidian in a browser tab — for example **Claude in Chrome**
 with the `texidian-notes` skill. Rebuilt for the new app; the names follow the old app's API (version 5,
@@ -29,18 +29,23 @@ after the blocks inside it). Insert calls return `{ noteId, index, ids }`.
 | `getNote(noteRef)` | The note object (with `blocks`) |
 | `addNote({ title, folder, tags })` | A new note → `{ id, title }` |
 | `openNote(noteRef)` | Shows the note on screen |
-| `blockTypes()` | `['text','heading','equation','code','table','image','block']` (`block` = callout; also accepted: `'callout'`) |
+| `blockTypes()` | `['text','heading','equation','code','table','image','block','tikz','svg','three','mermaid','columns']` (`block` = callout; also accepted: `'callout'`) |
 | `createNewBlock(type, options)` | One new block (not inserted) |
 | `insertBlock(noteRef, blockOrArray, at, { render })` | Inserts block(s); blocks without `id` get one |
 | `addBlock(noteRef, type, options, at)` | Create + insert |
 | `updateBlock(noteRef, blockId, patch)` | Changes fields (`null` removes one; `id` / `type` stay) |
 | `removeBlock(noteRef, blockId)` | `true` when removed |
+| `moveBlock(noteRef, blockId, at)` | Moves a block (a callout / Columns block brings its blocks) |
+| `addMarkdown(noteRef, markdown, at)` | Markdown / LaTeX (Obsidian too: `#` headings, `> [!note]` callouts, `$$` maths, ``` code, ```mermaid, tables) → blocks, as pasting it does |
+| `addNoteFromText(text, { title, folder })` | A new note from Markdown or JSON (as the "+" box's Paste) → `{ id, title, blocks }` |
 | `rerender()` · `unsavedChanges()` | Redraw · the unsaved count |
 
 Options per type (all optional): text `{ content }` (markdown + `$maths$`) · heading `{ title, level }` (1–6) ·
 equation `{ tex, numbered, tag }` · code `{ code, language, title }` · table `{ content, numbered, tag }`
 (LaTeX or Markdown; caption: `\caption{…}` inside) · image `{ url, caption, width (10–100 %), tag, numbered, border }` ·
-callout `{ env, title, content, collapsible }`.
+callout `{ env, title, content, collapsible }` · tikz `{ code, caption, tag, numbered }` (drawn by the app, on the website) ·
+svg `{ code, caption, width, tag, numbered }` · mermaid `{ code, caption, width, tag, numbered }` (drawn by the app) ·
+three `{ code, caption, height, width }` (three.js quick code or a web page) · columns `{}` (then `setColumnsBlocks`).
 
 ## Callouts
 
@@ -53,6 +58,33 @@ Headings, callouts (and later 3D / columns) can't go inside.
 | `setCalloutBlocks(noteRef, calloutId, blockIds)` | Exactly these blocks inside (they move right after it); `[]` empties it |
 | `addToCallout(noteRef, calloutId, blockIds)` | Adds blocks, keeping what is inside |
 | `calloutTypes()` | `[{ name, icon, numbered, custom, light, dark }]` |
+| `setColumnsBlocks(noteRef, columnsId, blockIds)` | These blocks side by side in a Columns block (they move right after it); not headings, Columns or 3D |
+
+## Library and citations (Library.json)
+
+Cite in text as `$\cite{key}$` (several: `$\cite{a, b}$`); the note's References list follows by itself.
+
+| Call | Does |
+| :--- | :--- |
+| `listPapers(query)` | `[{ key, title, author, year, group, pdf }]` (all when no query) |
+| `getPaper(key)` | The whole entry (+ `label`, e.g. "(Sigmund, 2001)"), or `null` |
+| `addBibtex(bibtex, { group, replace })` | Adds BibTeX entries → `{ added, replaced, skipped, keys }` (same key: skipped unless `replace`) |
+| `paperGroups()` · `citationStyles()` | The groups · `[{ key: 'numeric' \| 'authoryear' \| 'authortitle', label, example }]` |
+| `setNoteCitations(noteRef, { style, references: { hidden, links, heading } })` | A note's citation style and References list |
+
+## Macros (Notes.json, for every note)
+
+| Call | Does |
+| :--- | :--- |
+| `getMacros()` | `{ equation, tikz }` (the ∑ Macros window's two tabs) |
+| `setMacros({ equation, tikz })` | Replaces one or both |
+| `addMacro(line, 'equation' \| 'tikz')` | Adds one line (`'already there'` if it is) |
+
+## Export
+
+| Call | Does |
+| :--- | :--- |
+| `exportHtml(noteRefs, title)` | Downloads the notes as one read-only HTML file |
 
 ## Folders and files (the user connects them: Connect menu)
 
@@ -81,10 +113,10 @@ Calls return `{ noteId, index, ids, blockId, asset }`. Pictures are stored once 
 | `addImageFromDataUrl(noteRef, dataUrl, opts)` | From a `data:` URL (PNG, JPEG, SVG …) |
 | `addImageFromClipboard(noteRef, opts)` | The picture the user copied (the browser may ask once) |
 
-## Not in version 6 yet
+## Not in the API yet
 
-The library (BibTeX, PDF links, references), TikZ, 3D, columns, callout styles and numbering settings come
-back with their steps in the new app.
+PDF export (it needs the print window: the user clicks Export as PDF), linking PDFs to papers, callout styles and
+numbering settings.
 
 ## The Claude skill
 

@@ -1,4 +1,6 @@
-// texidian_api.js — window.TeXidianAPI (version 6, rebuilt for the new app; owner, 2026-12-23).
+// texidian_api.js — window.TeXidianAPI (version 7, 2026-12-26; version 6 rebuilt it for the new app, 2026-12-23).
+// Version 7 adds: TikZ / SVG / 3D / Mermaid / Columns blocks, Markdown and JSON → blocks or notes (as the app's
+// paste does), the BibTeX library and citations, macros, moving blocks and HTML export.
 // For scripts and assistants that drive TeXidian in a browser tab — e.g. Claude in Chrome with the
 // texidian-notes skill. Same names as the old app's API (Notes branch: 03_Notes/G_Automation/) where the
 // feature exists; the full list and examples: TeXidian_API/README.md.
@@ -18,9 +20,15 @@ import { getExtraFolders, extraLocalHandle } from '../src/Notes_Data/extra_folde
 import { ListDriveFolderChildren, ReadDriveFileBlob } from '../Gdrive/drive_files.js';
 import { GetCachedDriveToken } from '../Gdrive/drive_auth.js';
 import { driveListOptions } from '../Gdrive/drive_full_search.js';
+import { columnsTidy, isColumns, columnsCanHold } from '../Notes/Blocks/Columns/columns_members.js';
+import { blocksFromPastedText } from '../Notes/Blocks/block_editor.js';
+import { pasteNoteFromText } from '../src/Notes_Card/note_copies.js';
+import { getLibraryEntries, readBibtexForLibrary, addParsedToLibrary, getPaperGroups, citeLabel } from '../Library/library_store.js';
+import { NOTE_CITATION_STYLES } from '../Library/cite_render.js';
+import { exportNotesAsHtml } from '../src/Export/html_export.js';
 
-export const TEXIDIAN_API_VERSION = 6;
-const API_TYPES = ['text', 'heading', 'equation', 'code', 'table', 'image', 'block'];
+export const TEXIDIAN_API_VERSION = 7;
+const API_TYPES = ['text', 'heading', 'equation', 'code', 'table', 'image', 'block', 'tikz', 'svg', 'three', 'mermaid', 'columns'];
 const API_IMAGE_RE = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
 
 // ---------- notes ----------
@@ -46,6 +54,7 @@ function apiRedraw(note = null) {
 
 function apiChanged(note, render = true) {
   calloutTidy(note.blocks); // callout text → a text block inside; blocks inside a callout kept after it
+  columnsTidy(note.blocks); // a Columns block's blocks kept right after it
   SaveNotesState();
   if (render) apiRedraw(note);
 }
@@ -69,6 +78,12 @@ function apiNewBlock(type, o = {}) {
     return { id, type: 'image', url: String(o.url || ''), caption: String(o.caption || ''), width: Math.max(10, Math.min(100, Number(o.width) || 100)),
       hasBorder: Boolean(o.border), ...(o.tag ? { tag: String(o.tag).replace(/\s+/g, '') } : {}), ...(o.numbered === false ? { allowNumbering: false } : {}) };
   }
+  const fig = { caption: String(o.caption || ''), ...(o.numbered === false ? { allowNumbering: false } : { allowNumbering: true }), ...(o.tag ? { tag: String(o.tag).replace(/\s+/g, '') } : {}) };
+  if (t === 'tikz') return { id, type: 'tikz', code: String(o.code || ''), ...fig }; // drawn by the app (needs the website)
+  if (t === 'svg') return { id, type: 'svg', code: String(o.code || ''), ...fig, ...(o.width ? { width: Math.max(10, Math.min(100, Number(o.width))) } : {}) };
+  if (t === 'mermaid') return { id, type: 'mermaid', code: String(o.code || ''), ...fig, ...(o.width ? { width: Math.max(10, Math.min(100, Number(o.width))) } : {}) };
+  if (t === 'three') return { id, type: 'three', code: String(o.code || ''), height: Number(o.height) || 400, width: Math.max(10, Math.min(100, Number(o.width) || 100)), ...fig };
+  if (t === 'columns') return { id, type: 'columns', members: [], rows: [], rowRatios: [] }; // fill with setColumnsBlocks
   // callout: its text (o.content) becomes a text block inside it
   return { id, type: 'block', env: String(o.env || 'Theorem'), title: String(o.title || ''), ...(o.content ? { content: String(o.content) } : {}), ...(o.collapsible ? { collapsible: true } : {}) };
 }
@@ -210,6 +225,75 @@ export const TeXidianAPI = {
     const c = apiBlock(note, calloutId);
     return TeXidianAPI.setCalloutBlocks(note, calloutId, [...(Array.isArray(c.members) ? c.members : []), ...blockIds.filter(id => !(c.members || []).includes(id))]);
   },
+  // columns: these blocks of the note side by side (they move right after the Columns block, in this order)
+  setColumnsBlocks: (noteRef, columnsId, blockIds = []) => {
+    const note = apiNote(noteRef);
+    const c = apiBlock(note, columnsId);
+    if (!isColumns(c)) throw new Error(`Block "${columnsId}" is not a Columns block.`);
+    const chosen = blockIds.map(id => apiBlock(note, id)).filter(b => b !== c && columnsCanHold(b));
+    chosen.forEach(b => note.blocks.splice(note.blocks.indexOf(b), 1));
+    note.blocks.splice(note.blocks.indexOf(c) + 1, 0, ...chosen);
+    c.members = chosen.map(b => b.id);
+    c.rows = c.members.length ? [c.members.slice()] : [];
+    c.rowRatios = c.members.length ? [c.members.map(() => 1)] : [];
+    apiChanged(note);
+    return c.members.slice();
+  },
+  // move a block (a callout / Columns block brings its blocks) to `at` (as insertBlock's at)
+  moveBlock: (noteRef, blockId, at = 'end') => {
+    const note = apiNote(noteRef);
+    const b = apiBlock(note, blockId);
+    const group = [b, ...((isCallout(b) || isColumns(b)) && Array.isArray(b.members) ? b.members.map(id => note.blocks.find(x => x.id === id)).filter(Boolean) : [])];
+    group.forEach(x => note.blocks.splice(note.blocks.indexOf(x), 1));
+    const index = apiIndex(note, at);
+    note.blocks.splice(index, 0, ...group);
+    apiChanged(note);
+    return { noteId: note.id, index };
+  },
+  // Markdown / LaTeX (Obsidian too: # headings, > [!note] callouts, $$ maths, ``` code, ```mermaid, tables) → blocks,
+  // exactly as pasting it into a note does. Returns { noteId, index, ids }.
+  addMarkdown: (noteRef, markdown, at = 'end') => apiInsert(noteRef, blocksFromPastedText(String(markdown || '')), at),
+  // a whole new note from Markdown or JSON (as the "+" box's Paste: a "# Title" first line becomes its title)
+  addNoteFromText: (text, { title = '', folder = '' } = {}) => { const n = pasteNoteFromText(String(text || ''), { title, folder }); return { id: n.id, title: n.title, blocks: n.blocks.length }; },
+  // library (Library.json): papers and citations. Cite in text as $\cite{key}$ (several: $\cite{a, b}$).
+  listPapers: (query = '') => {
+    const q = String(query || '').toLowerCase();
+    return getLibraryEntries().filter(e => !q || `${e.key} ${e.title} ${e.author} ${e.year} ${e.group || ''}`.toLowerCase().includes(q))
+      .map(e => ({ key: e.key, title: e.title || '', author: e.author || '', year: e.year || '', group: e.group || '', pdf: Boolean(e.pdf) }));
+  },
+  getPaper: (key) => { const e = getLibraryEntries().find(x => String(x.key).toLowerCase() === String(key).toLowerCase()); return e ? { ...e, label: citeLabel(e, 'authoryear') } : null; },
+  addBibtex: (bibtex, { group = '', replace = false } = {}) => {
+    const items = readBibtexForLibrary(String(bibtex || ''));
+    if (!items.length) throw new Error('No BibTeX entry found (@article{key, …}).');
+    return { ...addParsedToLibrary(items, { group, replace }), keys: items.map(i => i.entry.key) };
+  },
+  paperGroups: () => getPaperGroups(),
+  citationStyles: () => NOTE_CITATION_STYLES.map(([key, label, example]) => ({ key, label, example })),
+  // a note's citations: style 'numeric' | 'authoryear' | 'authortitle'; references { hidden, links, heading }
+  setNoteCitations: (noteRef, { style, references } = {}) => {
+    const note = apiNote(noteRef);
+    if (style) { if (!NOTE_CITATION_STYLES.some(([k]) => k === style)) throw new Error(`Unknown style "${style}".`); note.citationStyle = style; }
+    if (references && typeof references === 'object') note.references = { ...(note.references || {}), ...references };
+    apiChanged(note);
+    return { style: note.citationStyle || 'numeric', references: note.references || {} };
+  },
+  // macros (Notes.json, for every note): equation = \newcommand lines; tikz = lines put before every TikZ picture
+  getMacros: () => ({ equation: String((NotesState.globalMacros || {}).equation || ''), tikz: String((NotesState.globalMacros || {}).tikz || '') }),
+  setMacros: ({ equation, tikz } = {}) => {
+    if (!NotesState.globalMacros || typeof NotesState.globalMacros !== 'object') NotesState.globalMacros = {};
+    if (typeof equation === 'string') NotesState.globalMacros.equation = equation;
+    if (typeof tikz === 'string') NotesState.globalMacros.tikz = tikz;
+    SaveNotesState();
+    apiRedraw(null);
+    return TeXidianAPI.getMacros();
+  },
+  addMacro: (line, kind = 'equation') => {
+    const now = TeXidianAPI.getMacros()[kind === 'tikz' ? 'tikz' : 'equation'];
+    if (now.split('\n').some(l => l.trim() === String(line).trim())) return 'already there';
+    return TeXidianAPI.setMacros({ [kind === 'tikz' ? 'tikz' : 'equation']: `${now.replace(/\s+$/, '')}\n${String(line).trim()}`.trim() });
+  },
+  // export: download notes as one read-only HTML file (title = the file's name)
+  exportHtml: (noteRefs, title = '') => { const list = (Array.isArray(noteRefs) ? noteRefs : [noteRefs]).map(apiNote); return exportNotesAsHtml(list, title || list[0].title); },
   calloutTypes: () => GetCalloutTypes().map(t => ({ name: t.name, icon: t.icon, numbered: t.numbered, custom: Boolean(t.custom), light: t.light, dark: t.dark })),
   // folders and files
   accessFolderStatus: () => apiFolderStatus('access'),
