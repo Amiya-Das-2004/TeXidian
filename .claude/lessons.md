@@ -83,3 +83,5 @@ The note page is its own layer (fixed, z-index 50), so anything that must sit ju
 - 2026-12-26 — A format documented for Paste must also open as a notes file: test both ways with the same JSON.
 
 - 2026-12-26 — Google Drive with drive.file: TeXidian can only WRITE files it created or that were picked in Google's Picker. Full folder search (drive.readonly) makes other files readable, not writable. Check before the user edits, and offer the Picker or a new file.
+
+- 2026-12-26 — A new block type must survive a full Save → page reload test (a real file, reopened), not only the in-page note. The notes-file tidier (note_json_paste.js) dropped unknown types; it now keeps them, but still add each new type to JP_NATIVE_TYPES. And a block with its own undo (Desmos) must not let Ctrl+Z reach the note's undo.

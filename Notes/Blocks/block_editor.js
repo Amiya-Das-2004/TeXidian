@@ -385,6 +385,7 @@ const edContext = {
   },
 
   changed(block) {
+    if (!edNote) return; // (a late change after the note closed — e.g. a Desmos picture still being made: its data is already in the note)
     if (!edBurst) { // the first change of a burst of typing: remember the state before it
       edHistory.record({ blocks: edStable, focus: edCaretNow() });
       edBurst = true;
@@ -812,6 +813,9 @@ document.addEventListener('keydown', (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
   const active = document.activeElement;
   if (active && (active.closest('.tx-dialog, .tx-menu') || (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)))) return;
+  // a block with its own undo (a Desmos graph) is selected / has the focus: Ctrl+Z is its own, never the note's
+  // (owner, 2026-12-26: Ctrl+Z on a Desmos graph undid the note and removed the block with its work)
+  if ((active && active.closest && active.closest('.blk-dsm')) || document.querySelector('.blk-list.is-editing .blk-dsm.is-editing')) return;
   const key = e.key.toLowerCase();
   if (key === 'z' && !e.shiftKey) { e.preventDefault(); undoNote(); }
   else if (key === 'y' || (key === 'z' && e.shiftKey)) { e.preventDefault(); redoNote(); }

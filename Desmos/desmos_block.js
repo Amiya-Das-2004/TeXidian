@@ -144,7 +144,11 @@ export function renderDesmosBlock(block, ctx) {
   };
 
   function stopLive() {
+    // a change still waiting to be saved (the 0.7 s pause): save it now, before the calculator goes
+    // (owner, 2026-12-26: leaving the note right after a change lost that change)
+    if (saveTimer && calc && editable) { try { block.state = calc.getState(); ctx.changed(block); } catch (_) { /* (gone) */ } }
     clearTimeout(saveTimer);
+    saveTimer = null;
     if (calc) { try { calc.destroy(); } catch (_) { /* (already gone) */ } calc = null; }
     dsmLive.delete(live);
   }
@@ -201,9 +205,11 @@ export function renderDesmosBlock(block, ctx) {
       calc.observeEvent('change', () => {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => {
+          saveTimer = null;
           if (!calc) return;
-          block.state = calc.getState();
-          ctx.changed(block);
+          block.state = calc.getState(); // (kept in the note's data even if the note was just closed)
+          if (!el.isConnected) return;
+          try { ctx.changed(block); } catch (e) { console.warn('[desmos] save', e); }
           savePicture();
         }, 700);
       });
@@ -313,7 +319,11 @@ export function renderDesmosBlock(block, ctx) {
       if (!block.showList) delete block.showList;
       b.classList.toggle('is-on', Boolean(block.showList));
       ctx.changed(block);
-      if (calc) calc.updateSettings({ expressions: Boolean(block.showList) });
+      if (calc) { // Desmos doesn't open the list on a running calculator: start it again with the list (the graph is kept)
+        try { block.state = calc.getState(); } catch (_) { /* (keep the saved one) */ }
+        stopLive();
+        startLive();
+      }
     } else if (t === 'number') {
       block.allowNumbering = block.allowNumbering === false;
       ctx.changed(block);
@@ -345,6 +355,17 @@ export function renderDesmosBlock(block, ctx) {
   });
   tools.addEventListener('change', (e) => { if (e.target.matches('input')) ctx.redrawAll(block); });
   el._barTools = tools;
+  // Ctrl+Z / Ctrl+Y while this graph is selected: Desmos's own undo / redo (the note's undo leaves it alone: block_editor.js)
+  const ownUndo = (e) => {
+    if (!el.isConnected) { document.removeEventListener('keydown', ownUndo, true); return; }
+    if (!calc || !el.classList.contains('is-editing') || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && el.contains(a)) return; // (inside Desmos's own boxes: Desmos does it)
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey && typeof calc.undo === 'function') { e.preventDefault(); calc.undo(); }
+    else if ((k === 'y' || (k === 'z' && e.shiftKey)) && typeof calc.redo === 'function') { e.preventDefault(); calc.redo(); }
+  };
+  document.addEventListener('keydown', ownUndo, true);
   syncAuto = () => { const a = tools.querySelector('[data-t="auto"]'); if (a) a.classList.toggle('is-on', !block.pictureFixed); };
   // a click anywhere in the block (the graph has no text cursor) selects it — its strip shows; a click elsewhere ends it
   el.addEventListener('pointerdown', () => { if (!el.classList.contains('is-editing')) { el.classList.add('is-editing'); refreshEditFocus(); } }, true);
