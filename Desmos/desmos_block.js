@@ -10,7 +10,11 @@
 //     or the key-based calculator can't start. The link view has no saved picture (PDF / offline show the link).
 //     { link } in the block.
 //   · Desmos's logo stays on the graph (their terms). The picture is credited "Graph: Desmos" (CC-BY-SA, their terms).
-// Strip: Equations (show / hide the list) · Fig No. · style ▾ · Tag · Key. Code bar: − / + height.
+// Tools (owner, 2026-12-26): { tool: 'graphing' (default) | '3d' | 'geometry' | 'scientific' | 'fourfunction' } — the five
+//   tools of Desmos's kit (the matrix calculator and Notebook are not in it). Desmos enables tools PER KEY
+//   (Desmos.enabledFeatures): a tool your key lacks says so (a pasted link still works for 3D / geometry graphs).
+//   Graphing, 3D and geometry keep a picture; the scientific / four-function calculators keep their work (the state).
+// Strip: tool ▾ · Equations (show / hide the list) · Fig No. · style ▾ · Tag · − / + height · Key.
 
 import { loadDesmos } from './desmos_api.js';
 import { getDesmosKey, openDesmosKeyBox } from './desmos_key.js';
@@ -19,6 +23,7 @@ import { openPopupMenu } from '../src/Common/popup_menu.js';
 import { FIGURE_STYLES_LIST } from '../Notes/Writing_Engine/numbering.js';
 import { formatInline } from '../Notes/Writing_Engine/inline_format.js';
 import { refreshEditFocus } from '../Notes/Blocks/Block_Frame/edit_focus.js';
+import { renderMath } from '../Notes/Writing_Engine/Math/math_engine.js';
 
 export const DESMOS_CSS = `
   .blk-dsm { margin: 0.6em 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -31,6 +36,8 @@ export const DESMOS_CSS = `
     font: 600 12px var(--font-ui); cursor: pointer; }
   .blk-dsm-msg button:hover, .blk-dsm-bar button:hover { border-color: var(--accent); color: var(--accent); }
   .blk-dsm-bar { position: absolute; right: 8px; bottom: 8px; z-index: 3; display: flex; gap: 6px; }
+  .blk-dsm-work { position: absolute; inset: 0; overflow-y: auto; padding: 14px 18px 48px; color: #0f172a; font: 15px/1.6 var(--font-note); background: #fff; }
+  .blk-dsm-work div { padding: 4px 0; border-bottom: 1px solid #e2e8f0; }
   .blk-dsm-credit { align-self: flex-end; font: 11px var(--font-ui); color: var(--text-dim); margin-top: -2px; }
   .blk-dsm-cap { font: 13.5px/1.5 var(--font-note); color: var(--text-secondary); text-align: center; max-width: 100%; }
   .blk-dsm-num { font-weight: 700; color: var(--text); }
@@ -48,6 +55,16 @@ export const DESMOS_CSS = `
   .blk-dsm-tools input { height: 24px; width: 120px; min-width: 80px; box-sizing: border-box; padding: 0 8px; border-radius: 7px;
     border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 12px var(--font-code); outline: none; }
 `;
+
+// tool → [label, constructor, enabledFeatures name, draws a picture]
+export const DESMOS_TOOLS = {
+  graphing: ['Graphing', 'GraphingCalculator', 'GraphingCalculator', true],
+  '3d': ['3D', 'Calculator3D', 'Calculator3D', true],
+  geometry: ['Geometry', 'Geometry', 'GeometryCalculator', true],
+  scientific: ['Scientific', 'ScientificCalculator', 'ScientificCalculator', false],
+  fourfunction: ['Four-function', 'FourFunctionCalculator', 'FourFunctionCalculator', false],
+};
+const dsmTool = block => (DESMOS_TOOLS[block.tool] ? block.tool : 'graphing');
 
 const DSM_LIVE_MAX = 3; // live calculators at once (each is heavy): one more stops the oldest
 const dsmLive = new Set();
@@ -72,7 +89,7 @@ export function renderDesmosBlock(block, ctx) {
   stage.className = 'blk-dsm-stage';
   const credit = document.createElement('div');
   credit.className = 'blk-dsm-credit';
-  credit.textContent = 'Graph: Desmos';
+  credit.textContent = DESMOS_TOOLS[dsmTool(block)][3] ? 'Graph: Desmos' : 'Calculator: Desmos';
   const cap = document.createElement('div');
   cap.className = 'blk-dsm-cap';
   const status = document.createElement('div');
@@ -107,8 +124,16 @@ export function renderDesmosBlock(block, ctx) {
     if (useLink() && !message) { drawLink(); return; }
     const src = block.picture ? imageUrl(block.picture) : '';
     const noKey = !getDesmosKey();
+    // a calculator (no picture): its saved work, drawn as maths
+    const lines = !DESMOS_TOOLS[dsmTool(block)][3] && block.state && block.state.expressions && Array.isArray(block.state.expressions.list)
+      ? block.state.expressions.list.map(e => String((e && e.latex) || '').trim()).filter(Boolean) : [];
+    if (lines.length && !message && !(editable && !noKey)) {
+      stage.innerHTML = `<div class="blk-dsm-work">${lines.map((l) => { let h; try { h = renderMath(l); } catch (_) { h = dsmEsc(l); } return `<div>${h}</div>`; }).join('')}</div>
+        ${!noKey ? '<div class="blk-dsm-bar"><button type="button" data-dsm="live" title="Open the calculator (needs the internet)">▶ Interactive</button></div>' : ''}`;
+      return;
+    }
     stage.innerHTML = `${src ? `<img class="blk-dsm-pic" src="${dsmEsc(src)}" alt="Desmos graph" draggable="false">` : ''}
-      ${!src || message ? `<div class="blk-dsm-msg"${src ? ' style="background:rgba(248,250,252,0.92)"' : ''}>${message ? dsmEsc(message) : (noKey ? 'Desmos graphs need your own free Desmos key.' : (editable ? 'Desmos graph — loading…' : 'Desmos graph'))}
+      ${!src || message ? `<div class="blk-dsm-msg"${src ? ' style="background:rgba(248,250,252,0.92)"' : ''}>${message ? dsmEsc(message) : (noKey ? 'Desmos needs your own free Desmos key.' : (editable ? `Desmos ${DESMOS_TOOLS[dsmTool(block)][0]} — loading…` : `Desmos ${DESMOS_TOOLS[dsmTool(block)][0]}${DESMOS_TOOLS[dsmTool(block)][3] ? '' : ' calculator'}`))}
         ${noKey ? '<button type="button" data-dsm="key">Add my Desmos key</button>' : ''}
         ${editable ? '<span style="font-size:12px">or paste a Desmos graph link in the box below the graph</span>' : ''}</div>` : ''}
       ${src && !editable && !noKey ? '<div class="blk-dsm-bar"><button type="button" data-dsm="live" title="Turn the graph live: move, zoom, sliders (needs the internet)">▶ Interactive</button></div>' : ''}`;
@@ -121,10 +146,10 @@ export function renderDesmosBlock(block, ctx) {
   }
 
   const savePicture = () => {
-    if (!calc || !editable) return;
+    if (!calc || !editable || !DESMOS_TOOLS[dsmTool(block)][3] || typeof calc.asyncScreenshot !== 'function') return;
     const w = stage.clientWidth || 600;
     try {
-      calc.asyncScreenshot({ format: 'svg', width: w, height: height(), mode: 'contain' }, (svg) => {
+      calc.asyncScreenshot({ format: dsmTool(block) === '3d' ? 'png' : 'svg', width: w, height: height(), mode: 'contain' }, (svg) => {
         if (!svg || !el.isConnected) return;
         const data = /^data:/.test(svg) ? svg : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
         block.picture = putImage(data);
@@ -145,12 +170,18 @@ export function renderDesmosBlock(block, ctx) {
     if (dsmLive.size >= DSM_LIVE_MAX) { const oldest = dsmLive.values().next().value; if (oldest) oldest.stop(); }
     stage.innerHTML = '<div class="blk-dsm-calc"></div>';
     stage.style.height = `${height()}px`;
-    calc = Desmos.GraphingCalculator(stage.firstChild, {
-      expressions: Boolean(block.showList), settingsMenu: true, zoomButtons: true, keypad: false, border: false,
-      expressionsCollapsed: false, lockViewport: false,
-    });
+    const [label, ctor, feature] = DESMOS_TOOLS[dsmTool(block)];
+    if (Desmos.enabledFeatures && Desmos.enabledFeatures[feature] === false) { // Desmos enables tools per key
+      if (desmosEmbedUrl(block.link)) { drawLink(); return; }
+      drawStill(`Your Desmos key doesn't include the ${label} tool (Desmos turns tools on per key — ask them at desmos.com/my-api). Choose another tool in the block's strip, or paste a Desmos link below.`);
+      return;
+    }
+    const graphLike = DESMOS_TOOLS[dsmTool(block)][3];
+    calc = Desmos[ctor](stage.firstChild, graphLike ? {
+      expressions: Boolean(block.showList), settingsMenu: true, zoomButtons: true, keypad: false, border: false, expressionsCollapsed: false,
+    } : { settingsMenu: true });
     dsmLive.add(live);
-    if (block.state) { try { calc.setState(block.state); } catch (e) { status.textContent = `The saved graph could not be read: ${e.message || e}`; } }
+    if (block.state) { try { calc.setState(block.state); } catch (e) { status.textContent = `The saved ${label} work could not be read: ${e.message || e}`; } }
     if (editable) {
       calc.observeEvent('change', () => {
         clearTimeout(saveTimer);
@@ -220,7 +251,8 @@ export function renderDesmosBlock(block, ctx) {
   tools.className = 'blk-dsm-tools';
   const st = ctx.figureStyle ? ctx.figureStyle() : 'numeric';
   const stName = (FIGURE_STYLES_LIST.find(([k]) => k === st) || FIGURE_STYLES_LIST[0])[1].split(',')[0];
-  tools.innerHTML = `<button type="button" data-t="list" class="${block.showList ? 'is-on' : ''}" title="Show / hide the equations list (the graph alone when hidden)">Equations</button>
+  tools.innerHTML = `<button type="button" data-t="tool" title="Which Desmos tool">${DESMOS_TOOLS[dsmTool(block)][0]} ▾</button>
+    ${DESMOS_TOOLS[dsmTool(block)][3] ? `<button type="button" data-t="list" class="${block.showList ? 'is-on' : ''}" title="Show / hide the equations list (the graph alone when hidden)">Equations</button>` : ''}
     <button type="button" data-t="number" class="${block.allowNumbering !== false ? 'is-on' : ''}" title="Number this figure (Fig. 1, 2 … — counted with the other figures)">Fig No.</button>
     <button type="button" data-t="style" title="How figures are numbered in this note">${stName} ▾</button>
     <input type="text" placeholder="Tag (no spacing)" spellcheck="false" autocomplete="off" title="Write $\\fig{tag}$ in the note to link to this graph">
@@ -232,6 +264,25 @@ export function renderDesmosBlock(block, ctx) {
     const b = e.target.closest('[data-t]');
     if (!b) return;
     const t = b.dataset.t;
+    if (t === 'tool') {
+      const r = b.getBoundingClientRect();
+      const now = dsmTool(block);
+      openPopupMenu({
+        title: 'Desmos tool', x: r.left, y: r.bottom + 6, keepFocus: true,
+        items: Object.entries(DESMOS_TOOLS).map(([k, [lbl, , , pic]]) => ({ key: k, glyph: pic ? '∿' : '=', label: lbl, hint: k === now ? 'now' : (pic ? 'graph' : 'calculator') })),
+        onPick: (key) => {
+          if (key === now) return;
+          if (block.state && !window.confirm(`Switch to ${DESMOS_TOOLS[key][0]}? This block's ${DESMOS_TOOLS[now][0]} work is replaced (Ctrl+Z brings it back).`)) return;
+          ctx.updateBlock(block, () => {
+            block.tool = key; if (key === 'graphing') delete block.tool;
+            block.state = null; delete block.picture;
+            if (!DESMOS_TOOLS[key][3]) { block.allowNumbering = false; block.height = Math.min(height(), 380); }
+          });
+          ctx.redrawAll(block);
+        },
+      });
+      return;
+    }
     if (t === 'list') {
       block.showList = !block.showList;
       if (!block.showList) delete block.showList;
@@ -269,6 +320,14 @@ export function renderDesmosBlock(block, ctx) {
   });
   tools.addEventListener('change', (e) => { if (e.target.matches('input')) ctx.redrawAll(block); });
   el._barTools = tools;
+  // a click anywhere in the block (the graph has no text cursor) selects it — its strip shows; a click elsewhere ends it
+  el.addEventListener('pointerdown', () => { if (!el.classList.contains('is-editing')) { el.classList.add('is-editing'); refreshEditFocus(); } }, true);
+  const away = (e) => {
+    if (!el.isConnected) { document.removeEventListener('pointerdown', away, true); return; }
+    if (el.contains(e.target) || (e.target.closest && e.target.closest('.blk-actions, .tx-menu, .tx-dialog, .dcg-popover, [class*="dcg-"]'))) return;
+    if (el.classList.contains('is-editing')) { el.classList.remove('is-editing'); refreshEditFocus(); }
+  };
+  document.addEventListener('pointerdown', away, true);
   el._finishEditing = () => { if (calc && editable) { clearTimeout(saveTimer); block.state = calc.getState(); ctx.changed(block); savePicture(); } refreshEditFocus(); };
   return el;
 }

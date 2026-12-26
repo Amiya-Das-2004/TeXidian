@@ -288,3 +288,4 @@ TeXidian/
 | `Desmos/desmos_block.js` | the Desmos block: live calculator (own key) or a pasted desmos.com link; saved state + picture |
 | `Desmos/desmos_api.js` | loads Desmos's calculator kit with the person's own key, once |
 | `Desmos/desmos_key.js` | the Desmos key box; key kept in Customization.json, stripped from shared HTML files |
+| `Desmos/desmos_guide.js` | the ? box's Desmos tab: get your free key, where it is kept, don't share it |
