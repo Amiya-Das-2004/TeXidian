@@ -23,6 +23,7 @@
 // Paste puts in plain text; a copied picture becomes a picture block (quality box first); pasted Markdown / LaTeX with headings or equations is split into blocks
 // (Writing_Engine/paste_split.js). A task's checkbox ("- [ ] ") can be clicked to tick it.
 
+import { maybeShowSuggest, handleSuggestKeydown } from '../../Writing_Engine/suggest.js';
 import { readLines, getSelectionOffsets, setCaret, caretOnEdgeRow, selectionBackward } from '../../Writing_Engine/caret.js';
 import { showToast } from '../../../src/Common/toast.js';
 import { splitPastedText } from '../../Writing_Engine/paste_split.js';
@@ -305,6 +306,7 @@ export function renderTextBlock(block, ctx) {
     if (e.shiftKey && /^(Arrow|Home|End|Page)/.test(e.key)) { textShiftSelecting = true; return; } // choosing: shown when Shift is let go
     if (handleWikiAutocompleteKeydown(e, el)) return; // the [[ link suggestions are open: arrows / Enter / Esc are theirs
     if (handleCiteAutocompleteKeydown(e, el)) return; // the \cite{ paper suggestions are open (Library step 2)
+    if (handleSuggestKeydown(e, el)) return; // \fig{ \eq{ \table{ tags, ]( links (Writing_Engine/suggest.js)
     sync(true); // a key right after a click: make the cursor's line raw first, so nothing typed is lost
     const sel = getSelectionOffsets(el);
     const raw = String(block.content || '');
@@ -410,7 +412,7 @@ export function renderTextBlock(block, ctx) {
     }
   });
 
-  el.addEventListener('input', () => setTimeout(() => { maybeShowWikiAutocomplete(el); maybeShowCiteAutocomplete(el); }, 0)); // (after the line is drawn again) typing "[[" suggests notes (then "^" blocks)
+  el.addEventListener('input', () => setTimeout(() => { maybeShowWikiAutocomplete(el); maybeShowCiteAutocomplete(el); maybeShowSuggest(el, { skip: ['wiki', 'cite'] }); }, 0)); // (after the line is drawn again) typing "[[" suggests notes (then "^" blocks)
   // Ctrl+click on a drawn [[link]] while editing opens it (the line must not turn raw first)
   el.addEventListener('mousedown', (e) => { if ((e.ctrlKey || e.metaKey) && e.target.closest('.notes-wikilink')) e.preventDefault(); });
   el.addEventListener('input', (e) => {

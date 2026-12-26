@@ -11,6 +11,7 @@
 // Ctrl+Enter = go to the next block · Backspace at the very start / ↑ = block above · ↓ = block below ·
 // Ctrl+B / I / U, Ctrl+Shift+H / X = formatting (format_keys.js).
 
+import { maybeShowSuggest, handleSuggestKeydown } from '../../Writing_Engine/suggest.js';
 import { splitPastedText } from '../../Writing_Engine/paste_split.js';
 import { getSelectionOffsets, setCaret } from '../../Writing_Engine/caret.js';
 import { formatInline, inlineSpanAt } from '../../Writing_Engine/inline_format.js';
@@ -169,7 +170,14 @@ export function renderHeadingBlock(block, ctx) {
     }
   });
 
-  el.addEventListener('input', () => setTimeout(() => maybeShowWikiAutocomplete(el), 0)); // "[[" → note suggestions
+  el.addEventListener('input', () => setTimeout(() => { maybeShowWikiAutocomplete(el); maybeShowSuggest(el, { skip: ['wiki'] }); }, 0)); // "[[" → notes; \cite{ \fig{ ]( … (suggest.js)
+  // the raw title for the suggestions (suggest.js)
+  el._suggestRaw = {
+    get: () => block.title || '',
+    sel: () => { const s = getSelectionOffsets(el); return s ? { start: Math.max(0, s.start - markLength()), end: Math.max(0, s.end - markLength()) } : null; },
+    apply: (raw, caret) => { block.title = raw; headingDraw(el, block, true); setCaret(el, caret + markLength()); ctx.changed(block); },
+  };
+  el.addEventListener('keydown', (e) => { if (handleSuggestKeydown(e, el)) e.stopImmediatePropagation(); }, true); // (before the heading's own Enter / arrows)
   el.addEventListener('input', () => {
     const sel = getSelectionOffsets(el);
     const raw = el.textContent.replace(/\u00a0/g, ' ').replace(/\n/g, ' ');
