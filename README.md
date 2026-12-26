@@ -59,6 +59,12 @@ Browser pages like `chrome://…` can't be opened from a link: **copy the addres
 Brave switches off folder access (the File System Access API) by default:
 `brave://flags/#file-system-access-api` → **Enabled** → **Relaunch**. (The Connect menu shows this too.)
 
+## Notes written by an AI
+
+Ask any AI to write a note as JSON in [this format](TeXidian_API/NOTE_JSON_FORMAT.md) (it has a ready prompt to give
+it, and a [full example](TeXidian_API/example-note.json)), or as Markdown. Copy its answer, then in TeXidian press
+**+** (New note) → **Paste**.
+
 ## Google Drive
 
 On the live site: **Connect → Connect to Google Drive**, then sign in with your Google account.

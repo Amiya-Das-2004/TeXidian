@@ -120,6 +120,16 @@ function jpTitle(s) {
   return String(s || '').replace(/^Callout:?\s*/i, '');
 }
 
+// a figure's / equation's numbering and tag: numbered (true / false) → allowNumbering, tag without spaces
+function jpFig(b) {
+  const out = {};
+  if (b.numbered === true || b.allowNumbering === true) out.allowNumbering = true;
+  if (b.numbered === false || b.allowNumbering === false) out.allowNumbering = false;
+  if (b.tag || b.label) out.tag = String(b.tag || b.label).replace(/\s+/g, '');
+  if (b.width && Number(b.width)) out.width = Math.max(10, Math.min(100, Number(b.width)));
+  return out;
+}
+
 function jpCap(s) {
   const t = String(s || '').trim();
   return t ? t[0].toUpperCase() + t.slice(1).toLowerCase() : '';
@@ -158,7 +168,7 @@ function jpBlock(b) {
   }
   if (['equation', 'math', 'latex', 'display_math', 'formula', 'tex', 'math_block', 'equation_block'].includes(type)) {
     const tex = jpStr(b.tex, b.latex, b.math, b.equation, b.formula, b.content, b.text).trim().replace(/^\$\$([\s\S]*)\$\$$/, '$1').replace(/^\\\[([\s\S]*)\\\]$/, '$1').trim();
-    return [{ type: 'equation', tex }];
+    return [{ type: 'equation', tex, ...jpFig(b) }];
   }
   if (['code', 'code_block', 'codeblock', 'snippet', 'pre'].includes(type)) {
     return [{ type: 'code', title: jpStr(b.title) || 'Code', language: jpStr(b.language, b.lang) || 'plain', code: jpStr(b.code, b.content, b.text) }];
@@ -174,10 +184,14 @@ function jpBlock(b) {
     };
     return [{ type: 'text', content: items.map(line).join('\n') || text }];
   }
-  if (type === 'table' || type === 'tables') return [{ ...keep, type: 'table', content: jpTable(b), hasBorder: Boolean(b.hasBorder) }];
+  if (type === 'table' || type === 'tables') {
+    const t = { ...keep, type: 'table', content: jpTable(b), hasBorder: Boolean(b.hasBorder || b.border), ...jpFig(b) };
+    ['numbered', 'rows', 'headers', 'header', 'data', 'markdown', 'border', 'label'].forEach(k => delete t[k]);
+    return [t];
+  }
   if (['image', 'picture', 'img', 'figure', 'photo'].includes(type)) {
     const url = jpStr(b.url, b.src, b.href, b.image);
-    return url ? [{ type: 'image', url, caption: jpStr(b.caption, b.alt, b.title), width: Number(b.width) || 100, hasBorder: false }] : [];
+    return url ? [{ type: 'image', url, caption: jpStr(b.caption, b.alt, b.title), width: 100, hasBorder: Boolean(b.border), ...jpFig(b) }] : [];
   }
   if (['divider', 'hr', 'separator', 'horizontal_rule', 'line'].includes(type)) return [];
   const calloutKind = type === 'callout' || type === 'admonition' || type === 'block' || type === 'quote' || type === 'blockquote' || JP_CALLOUT_KINDS[type];
@@ -193,8 +207,19 @@ function jpBlock(b) {
     if (b.collapsed || b.folded) { box.collapsible = true; box.collapsed = true; }
     return [box, ...inside];
   }
-  if (type === 'mermaid' || type === 'diagram') return [{ type: 'mermaid', code: jpStr(b.code, b.content, b.text, b.mermaid), caption: jpStr(b.caption), allowNumbering: true }];
-  if (['tikz', 'svg', 'three', 'columns'].includes(type)) return [{ ...keep, type }]; // TeXidian's own (as written)
+  if (type === 'mermaid' || type === 'diagram') return [{ type: 'mermaid', code: jpStr(b.code, b.content, b.text, b.mermaid), caption: jpStr(b.caption), allowNumbering: b.numbered !== false, ...jpFig(b) }];
+  if (type === 'columns' && Array.isArray(b.children || b.blocks || b.columns)) { // columns given with their blocks inside: side by side
+    const inside = (b.children || b.blocks || b.columns).flatMap(jpBlock).filter(x => !['heading', 'columns', 'three'].includes(x.type));
+    inside.forEach((x) => { if (!x.id) x.id = makeBlockId(); });
+    const ids = inside.filter(x => !inside.some(y => Array.isArray(y.members) && y.members.includes(x.id))).map(x => x.id); // (a callout's own blocks go with it)
+    return [{ type: 'columns', members: ids, rows: [ids.slice()], rowRatios: [ids.map(() => 1)] }, ...inside];
+  }
+  if (['tikz', 'svg', 'three', 'columns'].includes(type)) { // TeXidian's own (as written)
+    const out = { ...keep, type, ...jpFig(b) };
+    if (type !== 'columns') { out.code = jpStr(b.code, b.content, b.text); delete out.content; }
+    delete out.numbered;
+    return [out];
+  }
   return text ? [{ type: 'text', content: text }] : [];
 }
 

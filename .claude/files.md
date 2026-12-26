@@ -279,3 +279,5 @@ TeXidian/
 | `Notes/Blocks/Mermaid/mermaid_guide.js` | the ? box's Mermaid tab: 10 examples (pictures in Guide_Pictures/) |
 | `Notes/Blocks/Mermaid/lib/` | Mermaid 13.0.0 (mermaid.min.js, LICENSE, THIRD_PARTY_NOTICES) |
 | `Tools/make_mermaid_guide_pictures.js` | draws the Mermaid examples' pictures once (run after changing an example) |
+| `TeXidian_API/NOTE_JSON_FORMAT.md` | the note JSON any AI can write (block types, citations, a prompt) |
+| `TeXidian_API/example-note.json` | a full example note with every block type (tested with the + box's Paste) |

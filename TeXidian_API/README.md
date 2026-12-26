@@ -118,6 +118,12 @@ Calls return `{ noteId, index, ids, blockId, asset }`. Pictures are stored once 
 PDF export (it needs the print window: the user clicks Export as PDF), linking PDFs to papers, callout styles and
 numbering settings.
 
+## Note JSON (for other AIs)
+
+[`NOTE_JSON_FORMAT.md`](NOTE_JSON_FORMAT.md) describes the JSON any AI can write for a note (every block type, citations,
+a prompt to give the AI); [`example-note.json`](example-note.json) is a full working example. Paste it with
+**+** (New note) → **Paste**, or call `TeXidianAPI.addNoteFromText(json)`.
+
 ## The Claude skill
 
 `texidian-notes-skill.md` (this folder) is the `texidian-notes` skill updated for this API: paste it into the
