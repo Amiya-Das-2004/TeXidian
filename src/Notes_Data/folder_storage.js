@@ -159,12 +159,22 @@ export async function writeJsonFile(dir, name, data) {
 
 // ---------- notes files ----------
 
+// The reader for notes files in the forgiving JSON format (set by src/Notes_Card/note_json_paste.js — a hook, as importing
+// it here would make the files load in a loop)
+let notesFileFixer = null;
+export function setNotesFileFixer(fn) {
+  notesFileFixer = typeof fn === 'function' ? fn : null;
+}
+
 // Open a notes file from the folder into the app. Throws with a readable message.
 export async function openNotesFile(dir, name) {
   const text = await readJsonFile(dir, name);
   if (text === null) throw new Error(`${name} was not found in the folder.`);
   const result = parseNotesText(text);
   if (!result.ok) throw new Error(`${name}: ${result.error}`);
+  // a file written in the forgiving JSON format (TeXidian_API/NOTE_JSON_FORMAT.md, e.g. by another AI): its blocks are
+  // read as the "+" box's Paste reads them (Save then writes TeXidian's own format)
+  (result.file.notes || []).forEach((n) => { const fixed = notesFileFixer ? notesFileFixer(n.blocks) : null; if (fixed) n.blocks = fixed; });
   loadNotes(result.file);
 }
 

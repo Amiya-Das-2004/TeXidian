@@ -1,12 +1,28 @@
 # TeXidian note JSON — for any AI (or person) writing notes
 
-Write a note in this JSON, copy it, then in TeXidian press **+** (New note) → **Paste**. The note is made with all
-its blocks. A full, working example with every block type: [`example-note.json`](example-note.json).
+Write a note in this JSON, then either
+- **paste it:** copy it, then in TeXidian press **+** (New note) → **Paste**, or
+- **save it as a notes file:** e.g. `Mathematics.json` in your notes folder, then Connect → **Notes** → choose that
+  file. When you press Save, TeXidian writes the file again in its own (longer) format — that's normal.
+
+Either way the note is made with all its blocks. A full, working example with every block type:
+[`example-note.json`](example-note.json).
 
 TeXidian's Paste is forgiving: JSON inside a ```` ```json ```` box, words before or after it, trailing commas,
 comments and Python-style `True` / `'quotes'` are all fine. Several notes at once: a list `[ {…}, {…} ]` or
 `{ "notes": [ … ] }`. Instead of `blocks`, a note may give `"content": "…Markdown…"` (headings, `> [!note]` callouts,
 `$$` maths, code fences, tables, ```` ```mermaid ```` become blocks).
+
+## The file
+
+One note, or several in a `"notes"` list:
+
+```json
+{ "notes": [ { "title": "Linear Algebra", "folder": "Mathematics", "blocks": [ … ] },
+             { "title": "Calculus", "folder": "Mathematics", "blocks": [ … ] } ] }
+```
+
+Save it as UTF-8 (any editor does), with the `.json` ending.
 
 ## A note
 
@@ -53,6 +69,16 @@ refer to one with `$\fig{tag}$`.
 Cite a paper of the user's library inside maths: `$\cite{key}$`, several: `$\cite{key1, key2}$`. The note's
 References list is made by itself. Keys must be in the library (TeXidian → Library); unknown keys show as [?].
 
+## Common mistakes (seen in real files)
+
+| Mistake | What happens | Write instead |
+| :--- | :--- | :--- |
+| Numbers in heading titles: `"title": "1. Matrices"` | TeXidian numbers headings itself → "1. 1. Matrices" | `"title": "Matrices"` |
+| A heading inside a callout's `children` | Callouts can't hold headings: it becomes a **bold** line | Put headings outside callouts, or use the callout's `title` |
+| `"collapsed": true` on every callout | Every callout opens folded (only its title shows; click it to open) | Use it only for callouts that should start folded |
+| One line per `text` child (a worked example split into 10 text blocks) | Works, but is slow to edit | One `text` block with `\n` between lines (Markdown lists / paragraphs) |
+| One backslash in LaTeX: `"\frac{a}{b}"` | `\f \n \t \b \r` turn into other characters (`\frac` loses its f), any other `\x` makes the JSON invalid | Double every backslash: `"\\frac{a}{b}"` |
+
 ## Writing JSON: backslashes
 
 Inside JSON strings every LaTeX backslash is doubled: `"tex": "\\frac{a}{b}"`, `"content": "see $\\eq{malus}$"`.
@@ -64,4 +90,5 @@ New lines in `content` / `code` are `\n`.
 > heading {level, title}; text {content: Markdown with $inline maths$}; equation {tex (no $$), numbered, tag};
 > code {language, code}; table {content: Markdown table}; callout {env: Theorem/Definition/Example/Note/Tip/Warning…,
 > title, children: [blocks, no headings]}; columns {children}; mermaid {code}; tikz {code}; svg {code}; image {url, caption}.
-> Double every backslash in JSON strings. Give only the JSON.
+> Don't put numbers in heading titles (TeXidian numbers them). No headings inside callouts. Use "collapsed": true only
+> for callouts that should start folded. Double every backslash in JSON strings. Give only the JSON.

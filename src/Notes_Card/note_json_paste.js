@@ -15,6 +15,7 @@
 import { makeBlockId, makeNoteId } from '../Notes_Data/notes_format.js';
 import { blocksFromPastedText } from '../../Notes/Blocks/block_editor.js';
 import { calloutTidy } from '../../Notes/Blocks/Callout/callout_members.js';
+import { setNotesFileFixer } from '../Notes_Data/folder_storage.js';
 
 // The JSON part of the text: inside ``` fences, from the first { or [ to its matching end
 function jpExtract(text) {
@@ -243,6 +244,17 @@ function jpBlocks(list) {
   return out;
 }
 
+// A notes FILE written in this forgiving format (e.g. by another AI: "callout" with "children", "paragraph" …):
+// its blocks in TeXidian's own shape, or null when they already are (owner, 2026-12-26: such a file opened from the
+// notes folder showed "callout block — shown in a later step").
+const JP_NATIVE_TYPES = new Set(['text', 'heading', 'equation', 'code', 'table', 'tables', 'image', 'block', 'theorem', 'columns', 'multicolumn', 'multi-column', 'tikz', 'svg', 'three', '3d', 'mermaid']);
+export function nativeBlocksFor(blocks) {
+  if (!Array.isArray(blocks)) return null;
+  const needs = blocks.some(b => typeof b === 'string' || !b || typeof b !== 'object' || !JP_NATIVE_TYPES.has(String(b.type || '')) || Array.isArray(b.children)
+    || (b.type === 'heading' && typeof b.level === 'number') || (b.type === 'equation' && typeof b.tex !== 'string'));
+  return needs ? jpBlocks(blocks) : null;
+}
+
 function jpIsNote(o) {
   return o && typeof o === 'object' && !Array.isArray(o) && ('blocks' in o || 'title' in o || 'name' in o) && !('type' in o && !('blocks' in o));
 }
@@ -271,3 +283,5 @@ export function notesFromJson(data, { title = '', folder = '' } = {}) {
     return copy;
   });
 }
+
+setNotesFileFixer(nativeBlocksFor); // notes files opened from a folder are read the same way

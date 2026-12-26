@@ -78,3 +78,6 @@ The note page is its own layer (fixed, z-index 50), so anything that must sit ju
 - 2026-12-25 — A textarea drawn over a coloured copy must have identical letter widths: bold / italic token styles in the copy made wrapped lines break differently and the cursor sat off its line. Keep only colours in the overlay.
 
 - 2026-12-25 — A CSS rule meant for the words inside an overlay (`.cde-hl *`) was also given to the overlay itself (`.cde-hl`) and zeroed its padding: every code box drifted. Test overlay alignment (padding / width / height of both layers) after any change to code_editor.js CSS.
+
+- 2026-12-26 — folder_storage.js must not import the paste code (note_json_paste.js → block_editor → … → folder_storage): the loop made a module run before its own variables existed and the app didn't start. Use a hook set by the other side (setNotesFileFixer).
+- 2026-12-26 — A format documented for Paste must also open as a notes file: test both ways with the same JSON.
