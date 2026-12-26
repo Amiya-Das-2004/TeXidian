@@ -42,6 +42,9 @@ export function desmosGuideHtml() {
         (the Scientific / Four-function calculators keep their sums instead).</li>
       <li>No key, or Desmos won't start? Paste a Desmos graph link (desmos.com/calculator/…, /3d/…, /geometry/…) in the box under the block:
         it shows Desmos's own embed view.</li>
+      <li><b>📷 Picture</b> (in the block's strip) keeps the view exactly as it looks now; later changes don't replace it
+        (<b>Auto</b> on: the picture follows every change again). The picture never contains Desmos's "Trial Key" notice —
+        on the live graph that notice closes with its ✕.</li>
       <li>Desmos's logo stays on the graph, as their terms ask. The matrix calculator and Notebook are not part of Desmos's kit.</li>
       <li>Terms: <a href="https://www.desmos.com/api-terms" target="_blank" rel="noopener">desmos.com/api-terms</a>.</li>
     </ul>

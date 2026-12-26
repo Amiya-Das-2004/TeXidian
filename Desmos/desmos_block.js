@@ -14,7 +14,11 @@
 //   tools of Desmos's kit (the matrix calculator and Notebook are not in it). Desmos enables tools PER KEY
 //   (Desmos.enabledFeatures): a tool your key lacks says so (a pasted link still works for 3D / geometry graphs).
 //   Graphing, 3D and geometry keep a picture; the scientific / four-function calculators keep their work (the state).
-// Strip: tool ▾ · Equations (show / hide the list) · Fig No. · style ▾ · Tag · − / + height · Key.
+// 📷 Picture (owner, 2026-12-26): keeps the picture of the view exactly as it is now (with point labels), and changes made
+//   later no longer replace it (block.pictureFixed) — press 📷 again for a new one, or "Auto" to follow every change again.
+//   The picture is Desmos's own drawing of the graph: Desmos's "Trial Key" notice is not in it (that notice may not be
+//   hidden on the live graph — their terms — but it closes with its ✕).
+// Strip: tool ▾ · Equations (show / hide the list) · 📷 Picture · Auto · Fig No. · style ▾ · Tag · − / + height · Key.
 
 import { loadDesmos } from './desmos_api.js';
 import { getDesmosKey, openDesmosKeyBox } from './desmos_key.js';
@@ -145,17 +149,28 @@ export function renderDesmosBlock(block, ctx) {
     dsmLive.delete(live);
   }
 
-  const savePicture = () => {
+  let syncAuto = () => {}; // (the strip's Auto button follows block.pictureFixed: set once the strip is made)
+  // manual: the 📷 button (keeps it; later changes don't replace it); else the automatic picture after a change
+  const savePicture = (manual = false) => {
     if (!calc || !editable || !DESMOS_TOOLS[dsmTool(block)][3] || typeof calc.asyncScreenshot !== 'function') return;
+    if (!manual && block.pictureFixed && block.picture) return;
     const w = stage.clientWidth || 600;
     try {
-      calc.asyncScreenshot({ format: dsmTool(block) === '3d' ? 'png' : 'svg', width: w, height: height(), mode: 'contain' }, (svg) => {
+      calc.asyncScreenshot({ format: dsmTool(block) === '3d' ? 'png' : 'svg', width: w, height: height(), mode: manual ? 'stretch' : 'contain', showLabels: manual }, (svg) => {
         if (!svg || !el.isConnected) return;
         const data = /^data:/.test(svg) ? svg : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-        block.picture = putImage(data);
-        ctx.changed(block);
+        const keep = () => { block.picture = putImage(data); if (manual) block.pictureFixed = true; };
+        if (manual && ctx.updateBlock) ctx.updateBlock(block, keep); else { keep(); ctx.changed(block); }
+        if (manual) { syncAuto(); dsmFlash(); }
       });
     } catch (e) { console.warn('[desmos] picture', e); }
+  };
+  const dsmFlash = () => { // a short white flash: the picture was taken
+    const f = document.createElement('div');
+    f.style.cssText = 'position:absolute;inset:0;background:#fff;opacity:0.85;pointer-events:none;transition:opacity 0.35s;z-index:4';
+    stage.appendChild(f);
+    requestAnimationFrame(() => { f.style.opacity = '0'; });
+    setTimeout(() => f.remove(), 400);
   };
 
   const startLive = async () => {
@@ -252,6 +267,8 @@ export function renderDesmosBlock(block, ctx) {
   const st = ctx.figureStyle ? ctx.figureStyle() : 'numeric';
   const stName = (FIGURE_STYLES_LIST.find(([k]) => k === st) || FIGURE_STYLES_LIST[0])[1].split(',')[0];
   tools.innerHTML = `<button type="button" data-t="tool" title="Which Desmos tool">${DESMOS_TOOLS[dsmTool(block)][0]} ▾</button>
+    ${DESMOS_TOOLS[dsmTool(block)][3] ? `<button type="button" data-t="shot" title="Keep a picture of the graph exactly as it looks now (for reading, PDF and offline). Later changes won't replace it.">📷 Picture</button>
+      <button type="button" data-t="auto" class="${block.pictureFixed ? '' : 'is-on'}" title="On: the picture follows every change. Off: the picture you took with 📷 is kept.">Auto</button>` : ''}
     ${DESMOS_TOOLS[dsmTool(block)][3] ? `<button type="button" data-t="list" class="${block.showList ? 'is-on' : ''}" title="Show / hide the equations list (the graph alone when hidden)">Equations</button>` : ''}
     <button type="button" data-t="number" class="${block.allowNumbering !== false ? 'is-on' : ''}" title="Number this figure (Fig. 1, 2 … — counted with the other figures)">Fig No.</button>
     <button type="button" data-t="style" title="How figures are numbered in this note">${stName} ▾</button>
@@ -281,6 +298,14 @@ export function renderDesmosBlock(block, ctx) {
           ctx.redrawAll(block);
         },
       });
+      return;
+    }
+    if (t === 'shot') { if (!calc) { status.textContent = 'The graph is not live yet: wait a moment (or check the key / internet).'; return; } savePicture(true); return; }
+    if (t === 'auto') {
+      const on = Boolean(block.pictureFixed); // (fixed now → Auto turns on)
+      ctx.updateBlock(block, () => { if (on) delete block.pictureFixed; else block.pictureFixed = true; });
+      syncAuto();
+      if (on) savePicture();
       return;
     }
     if (t === 'list') {
@@ -320,6 +345,7 @@ export function renderDesmosBlock(block, ctx) {
   });
   tools.addEventListener('change', (e) => { if (e.target.matches('input')) ctx.redrawAll(block); });
   el._barTools = tools;
+  syncAuto = () => { const a = tools.querySelector('[data-t="auto"]'); if (a) a.classList.toggle('is-on', !block.pictureFixed); };
   // a click anywhere in the block (the graph has no text cursor) selects it — its strip shows; a click elsewhere ends it
   el.addEventListener('pointerdown', () => { if (!el.classList.contains('is-editing')) { el.classList.add('is-editing'); refreshEditFocus(); } }, true);
   const away = (e) => {
