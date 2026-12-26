@@ -14,12 +14,16 @@
 // choose or create its file in the folder). Below them, "Connect old files" joins old or loose files
 // into the 4 (Old_File/old_file_import.js).
 // The header dot is green only when all 4 are connected. Google Drive shows the same list.
+// NOTES (owner, 2026-12-26) have their own folder: the Notes row is always there — "Connect a notes folder"
+// (computer / Google Drive / the main folder: notes_folder_dialog.js), then red "No notes connected" until a
+// file of that folder is chosen (link_file_dialog.js, which also has "Choose another folder").
 // If this HTML still holds data (a saved TeXidian.html), "Export … from this HTML"
 // items appear at the top of that list.
 
+import { openNotesFolderChooser } from './notes_folder_dialog.js';
 import { icon } from '../Common/icons.js';
 import { showToast } from '../Common/toast.js';
-import { isFolderSupported, connectFolder, getConnection, onConnectionChange, getRememberedFolderName } from '../Notes_Data/folder_storage.js';
+import { isFolderSupported, connectFolder, getConnection, onConnectionChange, getRememberedFolderName, rememberedNotesPlace, restoreNotesFolder } from '../Notes_Data/folder_storage.js';
 import { isBrave, showBraveHelp, showHostLocallyHelp, showNoFolderHelp } from './connect_help.js';
 import { driveMenuState, driveRememberedName, drivePrepare, connectGoogleDrive, chooseDriveFolder } from '../../Gdrive/drive_connect.js';
 import { openDriveSetup } from '../../Gdrive/drive_setup_help.js';
@@ -112,7 +116,7 @@ async function connectSecondChoice() {
   return {
     iconName: 'folder',
     title: getConnection().folder && !getConnection().onDrive ? 'Select another folder' : 'Connect locally', // (owner: Drive connected ≠ a computer folder)
-    text: remembered ? `Last used: ${remembered}` : 'Your notes, library and settings files are kept there.',
+    text: remembered ? `Last used: ${remembered}` : 'Your library, bookmarks and settings files are kept there (notes: their own folder, above).',
     run: async () => {
       if (!isFolderSupported()) { showNoFolderHelp(); return; }
       try {
@@ -151,6 +155,7 @@ function connectEscape(e) {
 // Choose the file for a role; connects a folder first if none is connected.
 // Also used by others (e.g. the code block's "Custom…" needs a Customization file).
 export async function connectChooseFile(role) {
+  if (role === 'notes') { openLinkFileDialog('notes'); return; } // (the notes folder first, if none)
   if (!getConnection().folder) {
     if (!isFolderSupported()) { showNoFolderHelp(); return; }
     try {
@@ -193,6 +198,36 @@ function connectOldFromWhere() {
   });
 }
 
+// The Notes row (always shown): its own folder, then its file
+function connectNotesRow() {
+  const c = getConnection();
+  if (!c.notesFolder) {
+    const last = rememberedNotesPlace();
+    return {
+      dot: false, title: 'Notes',
+      text: last ? `Connect the notes folder — last used: ${last.name}${last.where === 'drive' ? ' (Drive)' : ''}${last.file ? `, ${last.file}` : ''}` : 'Connect a notes folder — on this computer or in Google Drive',
+      run: async () => {
+        if (last) {
+          try {
+            if (await restoreNotesFolder({ ask: true })) { // the folder (and file) used last time
+              const now = getConnection();
+              if (now.connected.notes) { showToast(`Notes: ${now.links.notes}`); const chip = document.querySelector('.connect-chip'); if (chip) openConnectMenu(chip); } else openLinkFileDialog('notes');
+              return;
+            }
+          } catch (e) { console.warn(e); }
+        }
+        openNotesFolderChooser();
+      },
+    };
+  }
+  const where = `${c.notesOnDrive ? 'Drive' : 'Folder'}: ${c.notesFolderName}`;
+  return {
+    dot: c.connected.notes, title: 'Notes file',
+    text: c.connected.notes ? `${c.links.notes} — ${where}` : `No notes connected — ${where}. Click to choose a file (or another folder)`,
+    run: () => openLinkFileDialog('notes'),
+  };
+}
+
 // The 4 files (always shown) and, with a folder, the "Export … from this HTML" choices
 function connectFileItems() {
   const c = getConnection();
@@ -216,7 +251,7 @@ function connectFileItems() {
     },
   }));
   return [
-    row('notes', 'Notes file'),
+    connectNotesRow(),
     row('bookmarks', 'Bookmarks file'),
     row('library', 'Library file'),
     row('customization', 'Customization file'),
@@ -240,7 +275,7 @@ function connectEscapeHtml(text) {
 
 export async function openConnectMenu(chip) {
   connectCloseMenu();
-  const fileItems = getConnection().folder ? connectFileItems() : []; // no folder yet: only the two choices
+  const fileItems = getConnection().folder ? connectFileItems() : [connectNotesRow()]; // no main folder yet: the Notes row + the two choices
   const items = [...fileItems, await connectFirstChoice(), await connectSecondChoice()];
   const button = (it, i) => `
     <button type="button" class="connect-item" role="menuitem" data-i="${i}">
@@ -254,7 +289,7 @@ export async function openConnectMenu(chip) {
   menu.setAttribute('role', 'menu');
   const folderName = getConnection().folderName;
   const where = getConnection().onDrive ? 'Google Drive' : 'Folder';
-  menu.innerHTML = `<div class="connect-head">${folderName ? `${where}: ${connectEscapeHtml(folderName)}` : 'Where to keep your notes'}</div>
+  menu.innerHTML = `<div class="connect-head">${folderName ? `Main ${where.toLowerCase()}: ${connectEscapeHtml(folderName)}` : 'Your files'}</div>
        ${fileItems.map(button).join('')}
        ${fileItems.length ? '<div class="connect-sep"></div>' : ''}
        ${items.slice(fileItems.length).map((it, i) => button(it, i + fileItems.length)).join('')}`;

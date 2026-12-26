@@ -1,12 +1,13 @@
 // link_file_dialog.js — "which file should be used?" box, opened from the Connect menu.
 // Lists the .json files in the connected folder. Click one to link it, or type a
 // new name to start a new file (made in the folder right away). Used for the Notes file, Library.json, Customization.json
-// and Bookmarks.json.
+// and Bookmarks.json. Notes (owner, 2026-12-26): the files of the NOTES folder, with "Choose another folder".
 
 import { openDialog } from '../Common/dialog.js';
 import { showToast } from '../Common/toast.js';
 import { getConnection, listJsonFiles, linkFile } from '../Notes_Data/folder_storage.js';
 import { linkBookmarksFile } from '../../Bookmark/bookmarks_storage.js';
+import { openNotesFolderChooser } from './notes_folder_dialog.js';
 
 const LINK_ROLES = {
   notes:         { title: 'Choose the notes file',          newName: 'Notes.json' },
@@ -62,7 +63,11 @@ async function linkChoose(role, name, close) {
 export async function openLinkFileDialog(role) {
   const def = LINK_ROLES[role];
   const c = getConnection();
-  if (!def || !c.folder) return;
+  if (!def) return;
+  if (role === 'notes' && !c.notesFolder) { openNotesFolderChooser(); return; } // a folder first
+  if (role !== 'notes' && !c.folder) return;
+  const dir = role === 'notes' ? c.notesFolder : c.folder;
+  const dirName = role === 'notes' ? `${c.notesFolderName}${c.notesOnDrive ? ' (Google Drive)' : ''}` : c.folderName;
 
   if (!document.getElementById('link-file-style')) {
     const style = document.createElement('style');
@@ -71,7 +76,7 @@ export async function openLinkFileDialog(role) {
     document.head.appendChild(style);
   }
 
-  const files = await listJsonFiles(c.folder);
+  const files = await listJsonFiles(dir);
   const current = c.links[role];
   const list = files.length
     ? files.map(f => `<button type="button" class="link-file${f === current ? ' is-current' : ''}" data-file="${linkEscape(f)}">
@@ -81,7 +86,7 @@ export async function openLinkFileDialog(role) {
   openDialog({
     title: def.title,
     body: `
-      <p class="tx-note">Folder: <strong>${linkEscape(c.folderName)}</strong></p>
+      <p class="tx-note">Folder: <strong>${linkEscape(dirName)}</strong>${role === 'notes' ? ' <button type="button" class="tx-btn" data-other-folder style="margin-left:6px;height:26px;padding:0 10px">Choose another folder</button>' : ''}</p>
       <div class="link-list">${list}</div>
       <p class="tx-note">Or start a new file:</p>
       <div class="link-new">
@@ -91,6 +96,7 @@ export async function openLinkFileDialog(role) {
     buttons: [{ label: 'Cancel' }],
     onOpen: (box, close) => {
       box.addEventListener('click', (e) => {
+        if (e.target.closest('[data-other-folder]')) { close(); openNotesFolderChooser(); return; }
         const fileBtn = e.target.closest('[data-file]');
         if (fileBtn) { linkChoose(role, fileBtn.getAttribute('data-file'), close); return; }
         if (e.target.closest('[data-new]')) {

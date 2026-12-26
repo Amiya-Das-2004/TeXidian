@@ -281,3 +281,4 @@ TeXidian/
 | `Tools/make_mermaid_guide_pictures.js` | draws the Mermaid examples' pictures once (run after changing an example) |
 | `TeXidian_API/NOTE_JSON_FORMAT.md` | the note JSON any AI can write (block types, citations, a prompt) |
 | `TeXidian_API/example-note.json` | a full example note with every block type (tested with the + box's Paste) |
+| `src/Header/notes_folder_dialog.js` | "Where is your notes folder?": main folder / this computer / Google Drive (notes have their own folder) |

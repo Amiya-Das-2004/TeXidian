@@ -18,7 +18,7 @@
 
 import { openDialog } from '../Common/dialog.js';
 import { showToast } from '../Common/toast.js';
-import { getConnection, openJsonFilesByUpload, isOldCombinedFile, readJsonFile, writeJsonFile } from '../Notes_Data/folder_storage.js';
+import { getConnection, openJsonFilesByUpload, isOldCombinedFile, readJsonFile, writeJsonFile, folderForRole } from '../Notes_Data/folder_storage.js';
 import { NotesState, SaveNotesState } from '../Notes_Data/notes_state.js';
 import { normalizeNotesFile } from '../Notes_Data/notes_format.js';
 import { copiesWithNewIds } from '../Notes_Card/note_copies.js';
@@ -134,7 +134,7 @@ function oldFileMergeBookmarks(part) {
 async function oldFileReadLinked(role) {
   const c = getConnection();
   try {
-    const parsed = JSON.parse((await readJsonFile(c.folder, c.links[role])) || '{}');
+    const parsed = JSON.parse((await readJsonFile(folderForRole(role), c.links[role])) || '{}');
     return oldFileIsObj(parsed) ? parsed : {};
   } catch (_) {
     return {};
@@ -216,7 +216,7 @@ export async function connectOldFile(picked = null) {
   const missing = needed.filter(role => !c.connected[role]);
   if (missing.length) {
     showToast(`Connect the ${missing.map(r => OLD_FILE_LABELS[r]).join(', ')} file first, then try again.`, 'error', 6000);
-    if (c.folder) openLinkFileDialog(missing[0]);
+    if (c.folder || missing[0] === 'notes') openLinkFileDialog(missing[0]);
     return;
   }
 

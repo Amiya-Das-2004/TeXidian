@@ -63,14 +63,14 @@ async function saveNow() {
   try {
     let names = [];
     const c = getConnection();
-    if (c.folder) {
-      if (c.links.notes) names.push(await saveToConnectedFolder()); // the linked notes file
-      const bm = await saveBookmarksToConnectedFolder();             // the linked bookmarks file, if bookmarks changed
+    if (c.folder || c.notesFolder) {
+      if (c.notesFolder && c.links.notes) names.push(await saveToConnectedFolder()); // the notes file (in the notes folder)
+      const bm = c.folder ? await saveBookmarksToConnectedFolder() : '';            // the linked bookmarks file, if bookmarks changed
       if (bm) names.push(bm);
       // changes with no file to go to: ask to connect one (nothing is made without asking)
       const missing = [];
       if (!c.links.notes && GetNotesUnsavedChangesCount() > 0) missing.push('notes');
-      if (!c.links.bookmarks && GetBookmarksUnsavedChangesCount() > 0) missing.push('bookmarks');
+      if (c.folder && !c.links.bookmarks && GetBookmarksUnsavedChangesCount() > 0) missing.push('bookmarks');
       if (missing.length) {
         showToast(`Not saved yet: connect a ${missing.join(' and a ')} file first`, 'error', 5000);
         openLinkFileDialog(missing[0]);
@@ -100,7 +100,7 @@ function saveShowCount(btn) {
   btn.classList.toggle('has-unsaved', count > 0);
   btn.querySelector('.save-badge').textContent = count > 99 ? '99+' : String(count);
   const c = getConnection();
-  const where = c.folder ? (c.links.notes || 'the connected files') : 'TeXidian.html (notes inside)';
+  const where = c.folder || c.notesFolder ? (c.links.notes || 'the connected files') : 'TeXidian.html (notes inside)';
   btn.title = count > 0 ? `Save to ${where} — ${count} unsaved change${count === 1 ? '' : 's'} (Ctrl+S)` : `Save to ${where} (Ctrl+S)`;
 }
 

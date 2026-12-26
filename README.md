@@ -68,7 +68,8 @@ it, and a [full example](TeXidian_API/example-note.json)), or as Markdown. Copy 
 ## Google Drive
 
 On the live site: **Connect → Connect to Google Drive**, then sign in with your Google account.
-Your files go into a **TeXidian** folder in **your own** Drive. TeXidian can see only the files it
+Your files go into a **TeXidian** folder in **your own** Drive. Your **notes** can come from any folder of their own (on the computer or in Drive): Connect → **Notes** →
+choose the folder, then the notes file (several notes files can live side by side). TeXidian can see only the files it
 creates there, never the rest of your Drive.
 
 - **A downloaded TeXidian.html** (opened as a file) can't sign in to Google — Google allows sign-in only

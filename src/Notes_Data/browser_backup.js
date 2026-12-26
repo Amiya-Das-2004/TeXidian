@@ -36,6 +36,7 @@ let backupStarted = false;
 // Which place is open: the connected folder (Google Drive or this computer), this one-file HTML, or none
 function backupSource() {
   const c = getConnection();
+  if (c.notesFolder) return `${c.notesOnDrive ? 'drive' : 'folder'}:${c.notesFolderName}`; // (notes have their own folder)
   if (c.folder) return `${c.onDrive ? 'drive' : 'folder'}:${c.folderName}`;
   if (isStandalonePage()) return `html:${location.pathname}`;
   return `none:${location.pathname}`;

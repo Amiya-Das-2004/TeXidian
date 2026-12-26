@@ -8,7 +8,7 @@
 // - Each export is remembered in this browser, so the choice doesn't come back.
 
 import { readEmbedded, hasEmbedded, embeddedFingerprint } from './embedded_data.js';
-import { getConnection, listJsonFiles, writeJsonFile, linkFile, freeFileName } from '../Notes_Data/folder_storage.js';
+import { getConnection, listJsonFiles, writeJsonFile, linkFile, freeFileName, folderForRole, useMainFolderForNotes } from '../Notes_Data/folder_storage.js';
 
 const EXPORT_KEY = 'texidian_exported::';
 
@@ -33,16 +33,18 @@ export function kindsToExport() {
 
 // Export one kind into the connected folder. Returns the file name written, or '' if cancelled.
 export async function exportEmbedded(kind) {
+  if (kind === 'notes' && !getConnection().notesFolder && getConnection().folder) await useMainFolderForNotes(); // (notes: their own folder)
   const c = getConnection();
-  if (!c.folder) throw new Error('No folder is connected.');
+  const dir = folderForRole(kind);
+  if (!dir) throw new Error(kind === 'notes' ? 'No notes folder is chosen.' : 'No folder is connected.');
   const data = readEmbedded(kind);
   if (!data) throw new Error('This HTML has no such data.');
 
-  const taken = await listJsonFiles(c.folder);
+  const taken = await listJsonFiles(dir);
   const wanted = c.links[kind] || EXPORT_DEFAULT_NAMES[kind];
   const target = freeFileName(taken, wanted, 'HTML'); // e.g. Notes-from-HTML.json if Notes.json is there
 
-  await writeJsonFile(c.folder, target, data);
+  await writeJsonFile(dir, target, data);
   if (!(await linkFile(kind, target))) return ''; // user kept their unsaved changes
   try { localStorage.setItem(exportDoneKey(kind), String(Date.now())); } catch (_) {}
   return target;

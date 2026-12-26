@@ -10,12 +10,18 @@
 // - The old app's combined file (notes + bookmarks + more in one .json) can be read, but is
 //   never written: its notes go to Notes.json and its bookmarks to Bookmarks.json (kept separate).
 // - The folder can also be in Google Drive (Gdrive/: useStorageFolder with a Drive folder).
+// - NOTES have their own folder (owner, 2026-12-26): Library, Bookmarks and Customization stay in the main
+//   folder; the notes file is chosen from a NOTES FOLDER (on the computer or in Google Drive, any folder,
+//   the main one too). Nothing opens by itself: choose the folder, then the file. The folder and the file are
+//   remembered (this browser) and come back with the next Connect. Save writes the notes there.
 // - Works in Chrome and Edge (computer). Other browsers (Firefox, Safari, phones)
 //   can't do this: there, use openJsonByUpload and downloadJson instead.
 
 import { NotesState, loadNotes, markNotesSaved, GetNotesUnsavedChangesCount } from './notes_state.js';
 import { parseNotesText } from './notes_format.js';
 import { imagesForSave } from '../../Notes/Image_Store/image_store.js';
+import { makeDriveFolder } from '../../Gdrive/drive_folder.js';
+import { GetDriveToken, GetCachedDriveToken } from '../../Gdrive/drive_auth.js';
 
 const FOLDER_DB_NAME = 'texidian-folder';
 const FOLDER_DB_STORE = 'handles';
@@ -148,6 +154,7 @@ export async function writeJsonFile(dir, name, data) {
   await writable.write(JSON.stringify(data, null, 2));
   await writable.close();
   if (dir === storageFolder) storagePresent.add(name);
+  if (dir === notesFolder) notesPresent.add(name);
 }
 
 // ---------- notes files ----------
@@ -206,6 +213,13 @@ const STORAGE_DEFAULT_NAMES = {
   customization: ['Customization.json', 'Customisation.json'],
 };
 const storagePresent = new Set(); // names of the .json files known to be in the folder
+
+// The notes folder (owner, 2026-12-26): its own place; storageLinks.notes is a file name in it
+const NOTES_PLACE_KEY = 'texidian-notes-place'; // { where: 'computer' | 'drive', name, id (Drive), file }
+const NOTES_DB_KEY = 'notes-folder';             // the computer folder's handle (IndexedDB, like the main folder)
+let notesFolder = null;
+let notesOnDrive = false;
+const notesPresent = new Set();
 const storageListeners = new Set();
 
 // { folder, folderName, notesFile, links: {…}, connected: { notes, library, customization, bookmarks }, allConnected }
@@ -213,9 +227,13 @@ const storageListeners = new Set();
 export function getConnection() {
   const connected = {};
   STORAGE_ROLES.forEach((r) => { connected[r] = Boolean(storageFolder && storageLinks[r] && storagePresent.has(storageLinks[r])); });
+  connected.notes = Boolean(notesFolder && storageLinks.notes && notesPresent.has(storageLinks.notes));
   return {
     folder: storageFolder,
     folderName: storageFolder ? storageFolder.name : '',
+    notesFolder,                                     // the notes folder (computer or Drive), or null
+    notesFolderName: notesFolder ? notesFolder.name : '',
+    notesOnDrive,
     onDrive: storageOnDrive, // a Google Drive folder (Gdrive/)
     notesFile: storageLinks.notes,
     links: { ...storageLinks },
@@ -285,22 +303,103 @@ export async function connectFolder() {
 export async function useStorageFolder(dir) {
   const files = await listJsonFiles(dir);
   const saved = storageSavedLinks(dir);
-  const links = {};
-  STORAGE_ROLES.forEach((r) => {
+  const links = { notes: storageLinks.notes }; // (notes: the notes folder's own choice, below)
+  STORAGE_ROLES.filter(r => r !== 'notes').forEach((r) => {
     links[r] = saved[r] && files.includes(saved[r]) ? saved[r] : storageDefaultFile(r, files);
   });
-
-  if (links.notes) {
-    if (!storageOkToReplace(links.notes)) return false;
-    links.notes = await storageOpenNotes(dir, links.notes);
-  }
   storageFolder = dir;
   storageLinks = links;
   storageOnDrive = dir.storage === 'google-drive';
   storagePresent.clear();
   (await listJsonFiles(dir)).forEach(n => storagePresent.add(n));
   storageChanged();
+  // the notes folder used last time comes back (this is a click: "Allow" may be asked); a notes file linked
+  // here before the notes folder existed keeps working (this folder becomes the notes folder)
+  if (!notesFolder) {
+    try {
+      if (!(await restoreNotesFolder({ ask: true })) && !notesPlace() && saved.notes && files.includes(saved.notes)) {
+        await useNotesFolder(dir, { openFile: saved.notes });
+      }
+    } catch (e) { console.warn('[notes folder]', e); }
+  }
   return true;
+}
+
+// ---------- the notes folder ----------
+
+// The notes folder used last time (this browser): { where, name, file } or null (nothing is asked)
+export function rememberedNotesPlace() {
+  return notesPlace();
+}
+
+function notesPlace() {
+  try { const p = JSON.parse(localStorage.getItem(NOTES_PLACE_KEY) || 'null'); return p && p.where ? p : null; } catch (_) { return null; }
+}
+
+function notesRememberPlace() {
+  try {
+    if (!notesFolder) { localStorage.removeItem(NOTES_PLACE_KEY); return; }
+    localStorage.setItem(NOTES_PLACE_KEY, JSON.stringify({ where: notesOnDrive ? 'drive' : 'computer', name: notesFolder.name, id: notesFolder.id || '', file: storageLinks.notes || '' }));
+  } catch (_) {}
+}
+
+// Use this folder (a computer folder or a Drive folder: makeDriveFolder) for notes. Its files are listed; no file is
+// opened unless openFile names one that is there (the one used last time). Returns true.
+export async function useNotesFolder(dir, { openFile = '' } = {}) {
+  const files = await listJsonFiles(dir);
+  let file = '';
+  if (openFile && files.includes(openFile)) {
+    if (!storageOkToReplace(openFile)) return false;
+    file = await storageOpenNotes(dir, openFile);
+  }
+  notesFolder = dir;
+  notesOnDrive = dir.storage === 'google-drive';
+  notesPresent.clear();
+  (await listJsonFiles(dir)).forEach(n => notesPresent.add(n));
+  storageLinks = { ...storageLinks, notes: file };
+  notesRememberPlace();
+  storageChanged();
+  return true;
+}
+
+// The notes folder on this computer: the browser's folder window (must be called from a click)
+export async function chooseNotesFolderOnComputer() {
+  if (!isFolderSupported()) return false;
+  let dir;
+  try { dir = await window.showDirectoryPicker({ id: 'texidian-notes', mode: 'readwrite' }); } catch (e) { if (e && e.name === 'AbortError') return false; throw e; }
+  await folderRemember(dir, NOTES_DB_KEY);
+  return useNotesFolder(dir);
+}
+
+// The notes folder in Google Drive: folder = { id, name } (picked in Google's folder window)
+export async function useNotesDriveFolder(folder) {
+  return useNotesFolder(makeDriveFolder(folder));
+}
+
+// The main folder as the notes folder too
+export async function useMainFolderForNotes() {
+  if (!storageFolder) return false;
+  if (!storageOnDrive) await folderRemember(storageFolder, NOTES_DB_KEY);
+  return useNotesFolder(storageFolder);
+}
+
+// The notes folder (and its file) used last time. ask: may show "Allow?" / Google's sign-in (from a click).
+export async function restoreNotesFolder({ ask = false } = {}) {
+  const place = notesPlace();
+  if (!place) return false;
+  if (place.where === 'drive') {
+    if (!place.id) return false;
+    if (!GetCachedDriveToken()) { if (!ask) return false; await GetDriveToken({ interactive: true }); }
+    return useNotesFolder(makeDriveFolder({ id: place.id, name: place.name }), { openFile: place.file });
+  }
+  const dir = await folderRecall(NOTES_DB_KEY);
+  if (!dir || !(await folderPermission(dir, ask))) return false;
+  return useNotesFolder(dir, { openFile: place.file });
+}
+
+// Where a role's file lives: the notes folder for notes, the main folder for the others
+export function folderForRole(role) {
+  return role === 'notes' ? notesFolder : storageFolder;
 }
 
 // Link a file in the connected folder. role: 'notes' | 'library' | 'customization' | 'bookmarks'.
@@ -309,20 +408,12 @@ export async function useStorageFolder(dir) {
 // (Bookmarks: use linkBookmarksFile in Bookmark/bookmarks_storage.js, which loads them.)
 // Returns false if the user cancelled.
 export async function linkFile(role, name) {
+  if (role === 'notes') return linkNotesFile(name);
   if (!storageFolder) throw new Error('No folder is connected.');
   if (!STORAGE_ROLES.includes(role)) throw new Error(`Unknown file role: ${role}`);
   let fileName = /\.json$/i.test(name) ? name : `${name}.json`;
 
-  if (role === 'notes') {
-    if (!storageOkToReplace(fileName)) return false;
-    const exists = (await listJsonFiles(storageFolder)).includes(fileName);
-    if (exists) {
-      fileName = await storageOpenNotes(storageFolder, fileName);
-    } else {
-      loadNotes(null);                            // a new, empty notes file…
-      await saveNotesFile(storageFolder, fileName); // …made in the folder right away
-    }
-  } else if (role === 'library' || role === 'customization') {
+  if (role === 'library' || role === 'customization') {
     if (!(await listJsonFiles(storageFolder)).includes(fileName)) {
       await writeJsonFile(storageFolder, fileName, {}); // empty for now; filled in by later steps
     }
@@ -333,11 +424,29 @@ export async function linkFile(role, name) {
   return true;
 }
 
-// Save the open notes into the connected folder. Returns the file name.
+// The notes file in the notes folder: an existing one is opened; a new name starts an empty notes file there.
+async function linkNotesFile(name) {
+  if (!notesFolder) throw new Error('No notes folder is chosen.');
+  let fileName = /\.json$/i.test(name) ? name : `${name}.json`;
+  if (!storageOkToReplace(fileName)) return false;
+  if ((await listJsonFiles(notesFolder)).includes(fileName)) {
+    fileName = await storageOpenNotes(notesFolder, fileName);
+  } else {
+    loadNotes(null);                           // a new, empty notes file…
+    await saveNotesFile(notesFolder, fileName); // …made in the notes folder right away
+  }
+  notesPresent.add(fileName);
+  storageLinks = { ...storageLinks, notes: fileName };
+  notesRememberPlace();
+  storageChanged();
+  return true;
+}
+
+// Save the open notes into the notes folder. Returns the file name.
 export async function saveToConnectedFolder() {
-  if (!storageFolder) throw new Error('No folder is connected.');
+  if (!notesFolder) throw new Error('No notes folder is chosen.');
   if (!storageLinks.notes) throw new Error('No notes file is connected.');
-  await saveNotesFile(storageFolder, storageLinks.notes);
+  await saveNotesFile(notesFolder, storageLinks.notes);
   return storageLinks.notes;
 }
 
