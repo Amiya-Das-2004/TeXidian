@@ -68,6 +68,23 @@ export async function UpdateDriveFileText(fileId, text) {
   return driveFileInfo(await res.json());
 }
 
+/** May TeXidian change this file? With drive.file Google lets it change only files it made or that were picked in
+ *  Google's window (owner, 2026-12-26: a Mathematics.json put in Drive by hand could be read — Full folder search —
+ *  but not saved). An empty metadata change asks Google without changing anything. → true / false */
+export async function CanWriteDriveFile(fileId) {
+  const token = await GetDriveToken({ interactive: false });
+  if (!token) return true; // (can't ask now: Save will tell)
+  const res = await fetch(`${DRIVE_API}/${encodeURIComponent(fileId)}?fields=id`, {
+    method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}',
+  });
+  return res.ok || (res.status !== 403 && res.status !== 404);
+}
+
+/** Is this error Google refusing TeXidian write access to a file? */
+export function isDriveNoWriteError(e) {
+  return /has not granted|insufficient(File)?Permissions|write access|appNotAuthorized|not have permission|403/i.test(String((e && e.message) || e));
+}
+
 /** Creates `name` (in My Drive, or in folderId) with this content. */
 export async function CreateDriveJsonFile(name, text, folderId = '') {
   const boundary = 'texidian' + Math.random().toString(36).slice(2);

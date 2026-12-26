@@ -149,7 +149,7 @@ export function renderTikzBlock(block, ctx) {
 
   // draw the code with the engine (when it changed since the saved picture)
   let drawing = null;
-  const draw = async (force = false) => {
+  const draw = async (force = false, quiet = false) => { // quiet: drawn by itself when the note opened (not an edit)
     const code = tikzCode(block);
     if (!code.trim()) { setStatus(''); return; }
     const key = tikzKey(code);
@@ -165,7 +165,7 @@ export function renderTikzBlock(block, ctx) {
     drawing = null;
     if (tikzKey(tikzCode(block)) !== key) return; // typed on meanwhile: the next pause draws again
     if (res.svg) {
-      if (editable) { block.svg = res.svg; block.svgKey = key; ctx.changed(block); } else shownSvg = res.svg;
+      if (editable) { block.svg = res.svg; block.svgKey = key; if (!quiet) ctx.changed(block); } else shownSvg = res.svg; // (quiet: kept with the next Save, not counted as a change)
       setStatus(editable ? 'Drawn — the picture is saved in the note' : '');
       drawView();
       refreshEditFocus();
@@ -392,6 +392,6 @@ export function renderTikzBlock(block, ctx) {
     el.classList.add('is-editing');
     ta.focus();
   });
-  if (tikzCode(block).trim() && !(block.svg && block.svgKey === tikzKey(tikzCode(block)))) draw(); // made elsewhere (API, old notes)
+  if (tikzCode(block).trim() && !(block.svg && block.svgKey === tikzKey(tikzCode(block)))) draw(false, true); // made elsewhere (API, old notes): not an edit (owner, 2026-12-26)
   return el;
 }

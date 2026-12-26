@@ -54,6 +54,13 @@ Browser pages like `chrome://…` can't be opened from a link: **copy the addres
 6. **Brave only:** if the 3D view stays blank, click the **Shields** (lion) icon and set *Block fingerprinting*
    to *Standard* (or off) for the TeXidian site.
 
+### Google Drive: "no edit access" when saving a notes file
+
+Google lets TeXidian change only the files it made, or files you pick once in Google's own window (so it never
+touches the rest of your Drive). A notes file you uploaded to Drive yourself can be opened but not saved until then:
+TeXidian asks — **Allow editing (pick it once)** (pick that file in Google's window) or **Save as a new file**
+(TeXidian makes `Name (TeXidian).json` beside it; the original stays as it was).
+
 ### Brave: "Select a folder on this computer" does nothing
 
 Brave switches off folder access (the File System Access API) by default:

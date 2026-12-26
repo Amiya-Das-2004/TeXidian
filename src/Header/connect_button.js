@@ -20,6 +20,7 @@
 // If this HTML still holds data (a saved TeXidian.html), "Export … from this HTML"
 // items appear at the top of that list.
 
+import { checkDriveNotesWritable } from './drive_write_access.js';
 import { openNotesFolderChooser } from './notes_folder_dialog.js';
 import { icon } from '../Common/icons.js';
 import { showToast } from '../Common/toast.js';
@@ -211,7 +212,7 @@ function connectNotesRow() {
           try {
             if (await restoreNotesFolder({ ask: true })) { // the folder (and file) used last time
               const now = getConnection();
-              if (now.connected.notes) { showToast(`Notes: ${now.links.notes}`); const chip = document.querySelector('.connect-chip'); if (chip) openConnectMenu(chip); } else openLinkFileDialog('notes');
+              if (now.connected.notes) { checkDriveNotesWritable(); showToast(`Notes: ${now.links.notes}`); const chip = document.querySelector('.connect-chip'); if (chip) openConnectMenu(chip); } else openLinkFileDialog('notes');
               return;
             }
           } catch (e) { console.warn(e); }

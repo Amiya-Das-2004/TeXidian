@@ -7,6 +7,8 @@
 //     nothing connected → saves the one-file TeXidian.html with the notes inside
 //     (Chrome/Edge: overwrites the same file each time; others: downloads it).
 
+import { offerDriveWriteAccess } from './drive_write_access.js';
+import { isDriveNoWriteError } from '../../Gdrive/drive_files.js';
 import { icon } from '../Common/icons.js';
 import { showToast } from '../Common/toast.js';
 import { GetNotesUnsavedChangesCount, onNotesChange } from '../Notes_Data/notes_state.js';
@@ -83,6 +85,7 @@ async function saveNow() {
     if (names.length) showToast(`Saved to ${names.join(' and ')}`);
   } catch (e) {
     console.error(e);
+    if (getConnection().notesOnDrive && isDriveNoWriteError(e)) { offerDriveWriteAccess({ retry: true }); return; } // Google: read-only for TeXidian
     showToast(`Could not save: ${e.message || e}`, 'error', 4000);
   } finally {
     saveBusy = false;

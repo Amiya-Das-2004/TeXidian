@@ -5,6 +5,10 @@ Write a note in this JSON, then either
 - **save it as a notes file:** e.g. `Mathematics.json` in your notes folder, then Connect → **Notes** → choose that
   file. When you press Save, TeXidian writes the file again in its own (longer) format — that's normal.
 
+  A file you put into **Google Drive yourself** (uploaded, or made by another app) can be read, but Google lets
+  TeXidian change only files it made or that you pick once in Google's window: TeXidian asks you once —
+  **Allow editing (pick it once)** or **Save as a new file**.
+
 Either way the note is made with all its blocks. A full, working example with every block type:
 [`example-note.json`](example-note.json).
 

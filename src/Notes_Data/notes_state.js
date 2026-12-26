@@ -40,6 +40,9 @@ function stateBlockFp(block) {
   const copy = { ...block };
   delete copy._isEditing; // screen-only flags, not real changes
   delete copy._temp;
+  // a TikZ / Mermaid picture drawn from the block's own code is not an edit (owner, 2026-12-26: opening a notes file
+  // showed unsaved changes): the code counts; the picture is kept with the next Save
+  if (copy.type === 'tikz' || copy.type === 'mermaid') { delete copy.svg; delete copy.svgKey; }
   try { return JSON.stringify(copy); } catch (_) { return String(block.id); }
 }
 

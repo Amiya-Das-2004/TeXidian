@@ -106,7 +106,7 @@ export function renderMermaidBlock(block, ctx) {
   const setStatus = (text, info = false) => { status.textContent = text || ''; status.classList.toggle('is-info', Boolean(info)); };
 
   let drawSeq = 0;
-  const draw = async () => {
+  const draw = async (quiet = false) => { // quiet: drawn by itself when the note opened (not an edit)
     const my = ++drawSeq;
     const src = code();
     if (!src.trim()) { setStatus(''); return; }
@@ -121,7 +121,7 @@ export function renderMermaidBlock(block, ctx) {
       return;
     }
     shown = res.svg;
-    if (editable) { block.svg = res.svg; block.svgKey = key; ctx.changed(block); }
+    if (editable) { block.svg = res.svg; block.svgKey = key; if (!quiet) ctx.changed(block); } // (quiet: kept with the next Save, not counted)
     setStatus('');
     drawView();
     refreshEditFocus();
@@ -129,7 +129,7 @@ export function renderMermaidBlock(block, ctx) {
 
   drawView();
   el.append(view, status);
-  if (code().trim() && !(block.svg && block.svgKey === mermaidKey(code()))) draw(); // made elsewhere (paste, API, old notes)
+  if (code().trim() && !(block.svg && block.svgKey === mermaidKey(code()))) draw(true); // made elsewhere (paste, API, a notes file): not an edit (owner, 2026-12-26)
   if (!editable) return el;
 
   el.classList.add('can-edit');

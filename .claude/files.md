@@ -282,3 +282,4 @@ TeXidian/
 | `TeXidian_API/NOTE_JSON_FORMAT.md` | the note JSON any AI can write (block types, citations, a prompt) |
 | `TeXidian_API/example-note.json` | a full example note with every block type (tested with the + box's Paste) |
 | `src/Header/notes_folder_dialog.js` | "Where is your notes folder?": main folder / this computer / Google Drive (notes have their own folder) |
+| `src/Header/drive_write_access.js` | a Drive notes file TeXidian may read but not save: Allow editing (pick it once) / Save as a new file |

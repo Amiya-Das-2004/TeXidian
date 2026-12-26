@@ -3,6 +3,7 @@
 // new name to start a new file (made in the folder right away). Used for the Notes file, Library.json, Customization.json
 // and Bookmarks.json. Notes (owner, 2026-12-26): the files of the NOTES folder, with "Choose another folder".
 
+import { checkDriveNotesWritable } from './drive_write_access.js';
 import { openDialog } from '../Common/dialog.js';
 import { showToast } from '../Common/toast.js';
 import { getConnection, listJsonFiles, linkFile } from '../Notes_Data/folder_storage.js';
@@ -52,6 +53,7 @@ async function linkChoose(role, name, close) {
       } else {
         showToast(`Linked ${linked}`);
       }
+      if (role === 'notes') checkDriveNotesWritable(); // a Drive file TeXidian may only read: say so now, not at Save
     }
   } catch (e) {
     console.error(e);

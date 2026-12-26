@@ -81,3 +81,5 @@ The note page is its own layer (fixed, z-index 50), so anything that must sit ju
 
 - 2026-12-26 — folder_storage.js must not import the paste code (note_json_paste.js → block_editor → … → folder_storage): the loop made a module run before its own variables existed and the app didn't start. Use a hook set by the other side (setNotesFileFixer).
 - 2026-12-26 — A format documented for Paste must also open as a notes file: test both ways with the same JSON.
+
+- 2026-12-26 — Google Drive with drive.file: TeXidian can only WRITE files it created or that were picked in Google's Picker. Full folder search (drive.readonly) makes other files readable, not writable. Check before the user edits, and offer the Picker or a new file.
