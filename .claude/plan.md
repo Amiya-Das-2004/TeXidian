@@ -279,3 +279,35 @@ Step 5 — Extras (one at a time)
 - ✔ (2026-12-24) Snip a picture from a PDF into the note.
 - Export .bib (whole library / only what a note cites). Add a paper from its DOI (internet needed).
 - TeXidianAPI + skill: library, citations and PDF calls.
+
+## 💭 Ideas to discuss — NOT started (owner, 2026-12-27). Temporary plan: we discuss each in detail, one after the other, before any building.
+
+### Idea 1 — Slides (a Beamer-level presenter, no LaTeX template fights)
+What the owner described:
+- The notes "+" (add) button gets a switch: **Note** / **Slide**. Note → a note (as now); Slide → a slide deck.
+- Deck cards look like note cards; a small **Note** / **Slide** label tells them apart (place not decided — maybe beside the ⋯ button).
+- A deck can be **copied**, but there is no Duplicate.
+- Export: **HTML** (not PDF).
+- A deck has two kinds of page, both designable and Beamer-looking: the **title (front) page** and the **normal page**.
+- A **Present** button (full-screen show).
+- Blocks work on slides, but **freely placed and resized**: in one slide window, Add block, then drag and arrange anywhere (image, 3D, …).
+- Title-page and normal-page styles are kept in **Customization.json**. Hosted page: no Customization file connected → no slides (warning). Single-file TeXidian.html / exported HTML: everything inside the HTML, no JSON, no warning (owner's standing rule, saved in memory).
+Open questions for later:
+- Data: where decks live (Notes.json with type 'slides', or their own file), and what one slide holds (blocks with x / y / w / h).
+- Slide size (16:9, 4:3), grid / snap, layering (front / back), text size on slides.
+- The style designer: what can be set (colours, title bar, footer, logo, fonts, page numbers, section names) and the Beamer themes to start from.
+- Present mode: keys, slide numbers, step-by-step reveals (Beamer \pause), presenter notes, phone use.
+- Which blocks make sense on a slide (Desmos / 3D live while presenting?), and figure numbers / citations on slides.
+- Exported HTML: one file that presents on its own.
+
+### Idea 2 — Import / Export window (a new design, not the old app's)
+What the owner described:
+- An **Import / Export** button opens a window: **Import** on the left, **Export** on the right.
+- Import side: "choose a file to import"; below it a **Paste the code** button with the file type written in a box beside it; on the right an **Import as block** checkbox, and when ticked a drop-down **Import as** (SVG, 3D, TikZ picture, …).
+- The pasted code is the user's own (e.g. written by an AI): a small converter that turns a file into TeXidian blocks. Example: a **.vtu** file → a 3D (three.js) block, by turning the VTU data into three.js code.
+- Export side: the same idea backwards — the user's own JavaScript turns a TeXidian note into any file (zip, LaTeX, Markdown, Word …) and decides how each block looks.
+Open questions for later:
+- Safety: the user's code runs in the page — where it runs (a sandbox, a Web Worker), what it may touch, and how it is kept (Customization.json? per file type?).
+- The shape the code receives and returns (a note's JSON in, blocks / a file out), and a small guide + examples to give an AI.
+- Saving converters for reuse, and naming them by file type (.vtu, .md, .docx …).
+- How it sits with today's Markdown / JSON paste and the HTML / PDF exports.
