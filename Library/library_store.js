@@ -86,7 +86,7 @@ async function libWrite(entries, style, groups = getPaperGroups(entries)) {
       return false;
     }
   }
-  if (!libWarned) {
+  if (!libWarned && !window.__TEXIDIAN_STANDALONE__) { // (the single-file page keeps it inside the HTML: no message)
     libWarned = true;
     showToast('Kept for now — connect a Library file (Connect menu) to keep your library for good', 'ok', 4500);
   }

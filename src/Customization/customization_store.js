@@ -58,7 +58,7 @@ export async function setCustomization(key, value) {
       return false;
     }
   }
-  if (!customWarned) {
+  if (!customWarned && !window.__TEXIDIAN_STANDALONE__) { // (the single-file page keeps it inside the HTML: no message)
     customWarned = true;
     showToast('Kept for now — connect a Customization file (Connect menu) to keep it for good', 'ok', 4500);
   }

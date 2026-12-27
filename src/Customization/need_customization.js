@@ -7,13 +7,15 @@
 import { openDialog } from '../Common/dialog.js';
 import { getConnection, onConnectionChange } from '../Notes_Data/folder_storage.js';
 import { connectChooseFile } from '../Header/connect_button.js';
+import { isStandalonePage } from '../Standalone/build_standalone.js';
 
 function needEscape(text) {
   return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
 export function withCustomizationFile(what, then) {
-  if (getConnection().connected.customization) { then(); return; }
+  // the single-file TeXidian.html keeps it inside the HTML: no box (owner's rule, 2026-12-27 — the box is for the hosted page)
+  if (getConnection().connected.customization || isStandalonePage()) { then(); return; }
   const c = getConnection();
   openDialog({
     title: 'Customization file needed',

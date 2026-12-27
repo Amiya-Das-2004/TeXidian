@@ -24,12 +24,13 @@ export function desmosGuideHtml() {
     </ol>
     <h4>2. Put it in TeXidian</h4>
     <ol>
-      <li>Connect your <b>Customization file</b> first (Connect menu → Customization file).</li>
+      <li>Connect your <b>Customization file</b> first (Connect menu → Customization file). In a downloaded <b>TeXidian.html</b> this isn't needed:
+        the key is kept in that browser only.</li>
       <li>In a Desmos block press <b>Add my Desmos key</b> (or <b>Key</b> in its strip), paste the key, <b>Save</b>.</li>
     </ol>
     <h4>Where it is kept</h4>
     <ul>
-      <li>Only in <b>your Customization.json</b> (<code>"desmos": { "apiKey": … }</code>) — in your own folder (computer or Google Drive).</li>
+      <li>On the website: only in <b>your Customization.json</b> (<code>"desmos": { "apiKey": … }</code>) — in your own folder (computer or Google Drive).</li>
       <li><b>Not</b> in TeXidian's code, and <b>left out</b> of saved TeXidian.html files and HTML exports, so sharing a note never shares it.</li>
     </ul>
     <div class="dsg-warn"><b>Don't share your key.</b> Desmos's terms say to keep it private ("You will keep your API Key confidential").
