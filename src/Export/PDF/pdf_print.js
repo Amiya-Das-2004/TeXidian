@@ -6,7 +6,7 @@
 //   article-like margins, page numbers, a \maketitle-style title, and "keep blocks whole" — equations, tables,
 //   pictures, code and callouts never split unless the block is Breakable (block_breakable.js); headings never
 //   end a page; at least 3 lines of a paragraph at a page edge. Text stays real text in the PDF.
-// printNotePdf(noteId, opts) · PDF_MARGINS · PDF_BREAK_MODES
+// printNotePdf(noteId, opts) · PDF_A4_DEFAULT_MARGINS · pdfMarginsFrom · PDF_BREAK_MODES
 
 import { NotesState } from '../../Notes_Data/notes_state.js';
 import { ensurePdfFont, PDF_MONO_FAMILY } from './pdf_fonts.js';
@@ -15,11 +15,21 @@ import { openNoteId } from '../../../Notes/Note_Page/note_page.js';
 import { isReadingMode, setReadingMode } from '../../../Notes/Note_Page/reading_mode.js';
 import { imageUrl } from '../../../Notes/Image_Store/image_store.js';
 
-export const PDF_MARGINS = { // owner, 2026-12-24: the same on all four sides
-  latex: { label: 'LaTeX article (3 cm)', top: 30, bottom: 30, side: 30 },
-  narrow: { label: 'Narrow (1 cm)', top: 10, bottom: 10, side: 10 },
-  minimal: { label: 'Minimal (5 mm)', top: 5, bottom: 5, side: 5 },
-};
+// Margins (owner, 2026-12-27): four boxes in the dialog — top, bottom, left, right, in mm — on an A4 page.
+// The A4 default is the LaTeX article look the owner chose (3 cm all round). The old named choices still read.
+export const PDF_A4_DEFAULT_MARGINS = { top: 30, bottom: 30, left: 30, right: 30 };
+const PDF_OLD_MARGINS = { latex: 30, narrow: 10, minimal: 5 };
+export const PDF_MARGIN_MAX = 80; // mm, each side
+// { top, bottom, left, right } in mm from anything (an old name like 'narrow', or numbers); safe values
+export function pdfMarginsFrom(v) {
+  if (typeof v === 'string' && PDF_OLD_MARGINS[v] != null) { const n = PDF_OLD_MARGINS[v]; return { top: n, bottom: n, left: n, right: n }; }
+  const out = {};
+  for (const k of ['top', 'bottom', 'left', 'right']) {
+    const n = Number(v && v[k]);
+    out[k] = Number.isFinite(n) ? Math.round(Math.min(PDF_MARGIN_MAX, Math.max(0, n)) * 10) / 10 : PDF_A4_DEFAULT_MARGINS[k];
+  }
+  return out;
+}
 export const PDF_BREAK_MODES = { // (owner, 2026-12-25: no per-block switch — this choice decides)
   all: 'Break blocks across pages',
   none: 'Keep blocks whole',
@@ -34,18 +44,18 @@ function pdfEscape(t) {
   return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
-function pdfPrintCss(font, { sizePt, margins }) {
-  const m = PDF_MARGINS[margins] || PDF_MARGINS.latex;
+function pdfPrintCss(font, { sizePt, margins, splitWords = true }) {
+  const m = pdfMarginsFrom(margins);
   const fam = `'${font.family}', 'Latin Modern Roman', 'Times New Roman', serif`;
   const r = '#tix-print-root';
   return `
-    @page { size: A4; margin: ${m.top}mm ${m.side}mm ${m.bottom}mm ${m.side}mm;
+    @page { size: A4; margin: ${m.top}mm ${m.right}mm ${m.bottom}mm ${m.left}mm;
       @bottom-center { content: ${m.noPageNumbers ? "''" : 'counter(page)'}; font-family: ${fam}; font-size: ${m.bottom < 12 ? Math.min(sizePt, 9) : sizePt}pt; color: #000; }
       /* Empty margin boxes: Chrome / Edge / Brave leave out their own header / footer text (date, title, URL,
          page x/y) where the page already uses that margin. "Headers and footers" can stay on. */
       @top-left { content: ''; } @top-center { content: ''; } @top-right { content: ''; }
       @bottom-left { content: ''; } @bottom-right { content: ''; } }
-    @media screen { ${r} { position: fixed; left: -20000px; top: 0; width: ${PDF_A4_WIDTH_MM - 2 * m.side}mm; } }
+    @media screen { ${r} { position: fixed; left: -20000px; top: 0; width: ${Math.max(40, PDF_A4_WIDTH_MM - m.left - m.right)}mm; } }
     @media print {
       :root { color-scheme: light !important; }
       html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; height: auto !important; }
@@ -65,6 +75,9 @@ function pdfPrintCss(font, { sizePt, margins }) {
     ${r} code, ${r} pre, ${r} code *, ${r} pre * { font-family: '${PDF_MONO_FAMILY}', 'Courier New', monospace !important; }
     /* paragraphs: justified and hyphenated like LaTeX */
     ${r} .blk-line { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+    ${splitWords ? '' : `/* "Word break" off (owner, 2026-12-27): no bre-aking — a word that doesn't fit moves to the next line
+       (only a word longer than the whole line is still cut, so nothing runs off the page) */
+    ${r}, ${r} * { hyphens: manual !important; -webkit-hyphens: manual !important; word-break: normal !important; overflow-wrap: break-word !important; }`}
     ${r} [data-pdf-type="text"] + [data-pdf-type="text"] { margin-top: 0.55em !important; }
     ${r} .fmt-marker { color: #000 !important; }
     /* the LaTeX look: no cards, no rounded boxes — but YOUR colours stay (owner, 2026-12-27), in their light-theme shades */
@@ -73,6 +86,7 @@ function pdfPrintCss(font, { sizePt, margins }) {
     ${r} [data-pdf-type="equation"] *:not(svg *):not(.katex *) { border-color: transparent !important; background: transparent !important; }
     ${r} [data-pdf-type="code"] .blk-code-view, ${r} [data-pdf-type="code"] .blk-code-view *, ${r} [data-pdf-type="code"] .blk-code-head { background: transparent !important; border-color: transparent !important; }
     ${r} [data-pdf-type="code"] .blk-code-view, ${r} [data-pdf-type="code"] .blk-code-head { color: #000 !important; }
+    ${r} [data-pdf-type="code"] .blk-code-view { background: #f3f4f6 !important; } /* a light grey shade, no border (owner, 2026-12-27) */
     ${r} [data-pdf-type="code"] pre { font-size: 0.86em !important; line-height: 1.35 !important; white-space: pre-wrap !important; overflow: visible !important; }
     ${r} [data-pdf-type="code"] .blk-code-nums { display: none !important; }
     ${r} th { text-transform: none !important; letter-spacing: 0 !important; font-weight: 700 !important; background: transparent !important; }
@@ -150,11 +164,12 @@ export function cleanupNotePdf() {
 }
 
 // Builds the print copy of one note (nothing is printed yet).
-// opts: { font, sizePt: 10|11|12, margins: 'latex'|'narrow'|'minimal', title, date, breaks: 'all'|'none' }
+// opts: { font, sizePt: 10|11|12, margins: { top, bottom, left, right } (mm), title, date, breaks: 'all'|'none', splitWords }
 export async function prepareNotePdf(noteId, opts = {}) {
   const note = (NotesState.notes || []).find(n => n.id === noteId);
   if (!note) throw new Error('Note not found.');
-  const options = { font: 'lmodern', sizePt: 11, margins: 'latex', title: true, date: true, breaks: 'all', ...opts };
+  const options = { font: 'lmodern', sizePt: 11, margins: { ...PDF_A4_DEFAULT_MARGINS }, title: true, date: true, breaks: 'all', splitWords: true, ...opts };
+  options.margins = pdfMarginsFrom(options.margins);
   if (!PDF_BREAK_MODES[options.breaks]) options.breaks = 'all';
   cleanupNotePdf();
   const font = await ensurePdfFont(options.font);
