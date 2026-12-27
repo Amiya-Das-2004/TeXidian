@@ -67,19 +67,35 @@ function pdfPrintCss(font, { sizePt, margins }) {
     ${r} .blk-line { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
     ${r} [data-pdf-type="text"] + [data-pdf-type="text"] { margin-top: 0.55em !important; }
     ${r} .fmt-marker { color: #000 !important; }
-    /* the LaTeX look: no cards, no colours, no rounded boxes */
+    /* the LaTeX look: no cards, no rounded boxes — but YOUR colours stay (owner, 2026-12-27), in their light-theme shades */
     ${r} *:not(svg):not(svg *) { border-radius: 0 !important; box-shadow: none !important; }
     ${r} [data-pdf-type] { border-color: transparent !important; background: transparent !important; padding-left: 0 !important; padding-right: 0 !important; margin: 0.35em 0 !important; }
     ${r} [data-pdf-type="equation"] *:not(svg *):not(.katex *) { border-color: transparent !important; background: transparent !important; }
-    ${r} [data-pdf-type="code"] .blk-code-view, ${r} [data-pdf-type="code"] .blk-code-view *, ${r} [data-pdf-type="code"] .blk-code-head { background: #f5f5f5 !important; color: #000 !important; border-color: #d0d0d0 !important; }
+    ${r} [data-pdf-type="code"] .blk-code-view, ${r} [data-pdf-type="code"] .blk-code-view *, ${r} [data-pdf-type="code"] .blk-code-head { background: transparent !important; border-color: transparent !important; }
+    ${r} [data-pdf-type="code"] .blk-code-view, ${r} [data-pdf-type="code"] .blk-code-head { color: #000 !important; }
     ${r} [data-pdf-type="code"] pre { font-size: 0.86em !important; line-height: 1.35 !important; white-space: pre-wrap !important; overflow: visible !important; }
     ${r} [data-pdf-type="code"] .blk-code-nums { display: none !important; }
     ${r} th { text-transform: none !important; letter-spacing: 0 !important; font-weight: 700 !important; background: transparent !important; }
-    ${r} table, ${r} thead, ${r} tbody, ${r} tr { background: transparent !important; color: #000 !important; }
+    ${r} table, ${r} thead, ${r} tbody, ${r} tr { background-color: transparent; color: #000 !important; } /* (a row / cell colour you chose stays) */
     ${r} .blk-text .blk-line + .blk-line { margin-top: 0.15em; }
-    ${r} td, ${r} th { border-color: #777 !important; color: #000 !important; background: transparent !important; }
-    ${r} .tix-callout { background: transparent !important; border-color: #000 !important; color: #000 !important; }
-    ${r} .tix-callout * { color: #000 !important; }
+    ${r} td, ${r} th { border-color: #777 !important; color: #000 !important; background-color: transparent; }
+    /* callouts: their own light colours (tint, name, icon), no thick bar on the left (owner, 2026-12-27) */
+    ${r} .tix-callout { --co-bg: var(--co-bg-l) !important; --co-ac: var(--co-ac-l) !important; color: #000 !important; }
+    ${r} .tix-callout.has-bar { border-left: 0 !important; padding-left: 1em !important; }
+    ${r} .tix-callout-name, ${r} .tix-callout-icon, ${r} .tix-callout-qed { color: var(--co-ac) !important; }
+    /* inline code: no box around it, just the code font (owner, 2026-12-27) */
+    ${r} .fmt-code { border: 0 !important; background: transparent !important; padding: 0 !important; }
+    /* your colours, in their light-theme shades (readable on white paper whatever theme you use) */
+    ${r} .fmt-color, ${r} .fmt-color * { color: var(--c-light) !important; }
+    ${r} .fmt-mark { background: rgba(250, 204, 21, 0.45) !important; }
+    ${r} .hl-own { color: var(--hl-light) !important; }
+    ${r} .hl-kw, ${r} .hl-env { color: #7c3aed !important; }
+    ${r} .hl-str, ${r} .hl-num { color: #15803d !important; }
+    ${r} .hl-fn, ${r} .hl-cmd { color: #0369a1 !important; }
+    ${r} .hl-var, ${r} .hl-brace { color: #b45309 !important; }
+    ${r} .hl-deco, ${r} .hl-flag, ${r} .hl-op { color: #be185d !important; }
+    ${r} .hl-bracket { color: #57534e !important; }
+    ${r} .hl-comment { color: #6b7280 !important; }
     ${r} button, ${r} .blk-actions, ${r} .blk-selbox, ${r} .blk-gap, ${r} .blk-add, ${r} .blk-code-copy, ${r} [contenteditable="false"].blk-actions,
       ${r} .note-refs-edit, ${r} .tx-pdf-chip, ${r} .blk-resize, ${r} .img-handle { display: none !important; }
     ${r} .blk-heading { font-family: ${fam} !important; font-weight: 700 !important; color: #000 !important; letter-spacing: 0 !important; line-height: 1.25 !important; }
@@ -87,7 +103,7 @@ function pdfPrintCss(font, { sizePt, margins }) {
     ${r} .blk-hwrap .h1 { font-size: 1.31em !important; }
     ${r} .blk-hwrap .h2 { font-size: 1.09em !important; }
     ${r} .blk-hwrap .h3, ${r} .blk-hwrap .h4, ${r} .blk-hwrap .h5, ${r} .blk-hwrap .h6 { font-size: 1em !important; }
-    ${r} a, ${r} .fmt-link, ${r} .tx-cite { color: #000 !important; text-decoration: none !important; }
+    ${r} a, ${r} a *:not(.fmt-color):not(.fmt-color *), ${r} .fmt-link, ${r} .tx-cite { color: #4f6ef7 !important; text-decoration: none !important; } /* (the light theme's link blue) */
     ${r} .note-refs { border-top: 0 !important; margin-top: 1.6em !important; }
     ${r} .note-refs-head { font-family: ${fam} !important; font-size: 1.09em !important; }
     ${r} .note-refs li { font-size: 0.95em !important; break-inside: avoid; page-break-inside: avoid; }
