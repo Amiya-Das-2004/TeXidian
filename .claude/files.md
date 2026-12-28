@@ -291,3 +291,6 @@ TeXidian/
 | `Desmos/desmos_guide.js` | the ? box's Desmos tab: get your free key, where it is kept, don't share it |
 | `Notes/Blocks/Media/media_block.js` | the Video / GIF block: choose / drop, player, frame for PDF, strip |
 | `Notes/Blocks/Media/media_files.js` | where media lives: inside the notes file (≤ 10 MB) or the access folder; puts it inside HTML files |
+| `FFmpeg/ffmpeg_convert.js` | Convert to mp4 inside the browser (FFmpeg in a background worker) |
+| `FFmpeg/lib/` | the ffmpeg.wasm program (GPL; licence + notice in FFmpeg/) |
+| `ACKNOWLEDGEMENTS.md` | every open-source project TeXidian uses, with GitHub links and licences |

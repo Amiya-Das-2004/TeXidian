@@ -124,4 +124,4 @@ Project notes, rules and the build plan are in [`.claude/`](.claude/).
 
 ## License
 
-MIT
+MIT — TeXidian's own code. The open-source projects it includes keep their own licences: see [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md).

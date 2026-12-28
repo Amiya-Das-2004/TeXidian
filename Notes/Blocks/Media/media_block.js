@@ -8,6 +8,8 @@
 //     inside the notes file". The single-file TeXidian.html always keeps it inside, with no box (owner's rule).
 //   · PDF: the picture of a frame — "📷 Use this frame" keeps the frame on screen; else the first frame (taken by
 //     itself when the media is added). HTML export / TeXidian.html: the video is put inside the HTML.
+//   · Convert to mp4 (owner, 2026-12-28): a file the browser can't play (.avi, .ogv / Theora, .wmv, .flv …) is converted
+//     inside the browser with FFmpeg (FFmpeg/ffmpeg_convert.js), then kept like any added file.
 // Strip: 📷 Use this frame · Loop · Mute · Replace · Fig No. · style ▾ · Tag · − / + width.
 
 import { putImage, imageUrl } from '../../Image_Store/image_store.js';
@@ -19,6 +21,7 @@ import { formatInline } from '../../Writing_Engine/inline_format.js';
 import { refreshEditFocus } from '../Block_Frame/edit_focus.js';
 import { allowExtraLocal } from '../../../src/Notes_Data/extra_folders.js';
 import { MEDIA_INSIDE_MAX, mediaPlayUrl, storeMediaFile, mediaAccessPlace, mediaTypeOf } from './media_files.js';
+import { convertToMp4, stopConversion } from '../../../FFmpeg/ffmpeg_convert.js';
 
 export const MEDIA_CSS = `
   .blk-media { margin: 0.6em 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -172,7 +175,7 @@ export function renderMediaBlock(block, ctx) {
       player.addEventListener('error', () => {
         const old = /\.(avi|wmv|flv)$/i.test(block.name || '');
         stage.innerHTML = `<div class="blk-media-msg">${old ? `No web browser can play ${mediaEsc((block.name.match(/\.(\w+)$/) || [])[1].toUpperCase())} files (“${mediaEsc(block.name)}”).` : `This browser can't play “${mediaEsc(block.name || 'this file')}”${block.mime ? ` (${mediaEsc(block.mime)})` : ''}.`}
-          <span style="font-size:12px">Convert it to mp4 or webm (e.g. with the free VLC or HandBrake), then Replace.</span></div>`;
+          ${editable ? '<button type="button" data-m="convert">Convert to mp4</button>' : '<span style="font-size:12px">Convert it to mp4 or webm, then add it again.</span>'}</div>`;
       }, { once: true });
       // sound but no picture (an audio-only .ogg, or old Theora video, which Chrome / Edge no longer show): a slim player + a note
       player.addEventListener('loadedmetadata', () => {
@@ -180,7 +183,7 @@ export function renderMediaBlock(block, ctx) {
         player.style.height = '54px';
         stage.style.background = 'transparent';
         say(/\.og[gv]$/i.test(block.name || '')
-          ? 'Only the sound of this file plays here. If it has a picture, it is in the old Theora format, which Chrome and Edge no longer show (Firefox does) — convert it to webm or mp4 to see it everywhere.'
+          ? `Only the sound of this file plays here. If it has a picture, it is in the old Theora format, which Chrome and Edge no longer show (Firefox does)${editable ? ' — Convert to mp4 (in the strip) shows it everywhere' : ''}.`
           : 'This file has sound only.');
       }, { once: true });
       player.src = url;
@@ -197,13 +200,14 @@ export function renderMediaBlock(block, ctx) {
         openDialog({
           title: 'Browsers can\'t play this file',
           body: `<p style="margin:0 0 8px">No web browser can play <b>${mediaEsc((file.name.match(/\.(\w+)$/) || [])[1].toUpperCase())}</b> files, so “${mediaEsc(file.name)}” would not play in your note.</p>
-            <p style="margin:0;color:var(--text-secondary);font-size:13px">Convert it to <b>mp4</b> or <b>webm</b> first — for example with the free
-            <b>VLC</b> (Media → Convert / Save) or <b>HandBrake</b> — then add that file.</p>`,
-          buttons: [{ label: 'Keep it anyway', onClick: () => res(true) }, { label: 'OK, I\'ll convert it', primary: true, onClick: () => res(false) }],
-          onDismiss: () => res(false),
+            <p style="margin:0;color:var(--text-secondary);font-size:13px"><b>Convert to mp4</b> does it here, inside your browser (nothing is uploaded;
+            the first time it downloads the 35 MB converter). Long videos take a while — for very big files the free <b>VLC</b> or <b>HandBrake</b> is faster.</p>`,
+          buttons: [{ label: 'Cancel', onClick: () => res('') }, { label: 'Keep it anyway', onClick: () => res('keep') }, { label: 'Convert to mp4', primary: true, onClick: () => res('convert') }],
+          onDismiss: () => res(''),
         });
       });
       if (!go) return;
+      if (go === 'convert') { convertThen(file); return; }
     }
     let whereTo = 'inside';
     if (file.size > MEDIA_INSIDE_MAX && !window.__TEXIDIAN_STANDALONE__) {
@@ -234,11 +238,44 @@ export function renderMediaBlock(block, ctx) {
     ctx.redrawAll(block);
   };
 
+  // Convert to mp4 inside the browser, then keep the result like an added file
+  let converting = false;
+  const convertThen = async (file) => {
+    if (converting) return;
+    converting = true;
+    const stopBtn = document.createElement('button');
+    stopBtn.type = 'button';
+    stopBtn.textContent = 'Stop';
+    stopBtn.style.cssText = 'margin-left:8px;height:22px;padding:0 10px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font:600 11px var(--font-ui)';
+    stopBtn.addEventListener('click', () => stopConversion());
+    const show = (text) => { say(text); status.appendChild(stopBtn); };
+    try {
+      const mp4 = await convertToMp4(file, file.name || block.name || 'video', {
+        onStage: show,
+        onProgress: v => show(`Converting “${file.name || block.name}” to mp4… ${Math.round(v * 100)} %`),
+      });
+      say('');
+      converting = false;
+      await useFile(mp4);
+    } catch (e) {
+      converting = false;
+      say(e && e.stopped ? 'Conversion stopped.' : `Could not convert: ${(e && e.message) || e}`, !(e && e.stopped));
+    }
+  };
+  const convertStored = async () => {
+    try {
+      const url = await mediaPlayUrl(block);
+      const blob = await (await fetch(url)).blob();
+      convertThen(new File([blob], block.name || 'video', { type: block.mime || blob.type }));
+    } catch (e) { say(String((e && e.message) || e), true); }
+  };
+
   stage.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-m]');
     if (!b) return;
     if (b.dataset.m === 'choose') picker.click();
     if (b.dataset.m === 'allow') { if (await allowExtraLocal('access')) drawMedia(); }
+    if (b.dataset.m === 'convert') convertStored();
   });
   picker.addEventListener('change', () => { const f = picker.files && picker.files[0]; picker.value = ''; if (f) useFile(f); });
   if (editable) {
@@ -273,6 +310,7 @@ export function renderMediaBlock(block, ctx) {
   tools.innerHTML = `${block.src || block.file ? `<button type="button" data-t="frame" title="Use the frame on screen now as the picture for PDFs (pause the video where you want it)">📷 Use this frame</button>` : ''}
     ${isVideo ? `<button type="button" data-t="loop" class="${block.loop ? 'is-on' : ''}" title="Play again from the start when it ends">Loop</button>
       <button type="button" data-t="mute" class="${block.muted ? 'is-on' : ''}" title="Start without sound">Mute</button>` : ''}
+    ${isVideo ? '<button type="button" data-t="convert" title="Convert this video to mp4 inside your browser (for files that don\'t play, or play without picture)">→ mp4</button>' : ''}
     <button type="button" data-t="replace" title="Choose another video or GIF">${block.src || block.file ? 'Replace' : 'Choose'}</button>
     <button type="button" data-t="number" class="${block.allowNumbering !== false ? 'is-on' : ''}" title="Number this figure (Fig. 1, 2 … — counted with the other figures)">Fig No.</button>
     <button type="button" data-t="style" title="How figures are numbered in this note">${stName} ▾</button>
@@ -291,6 +329,7 @@ export function renderMediaBlock(block, ctx) {
       b.classList.toggle('is-on', Boolean(block[k]));
       if (player && player.tagName === 'VIDEO') player[k] = Boolean(block[k]);
     } else if (t === 'replace') picker.click();
+    else if (t === 'convert') convertStored();
     else if (t === 'number') {
       block.allowNumbering = block.allowNumbering === false;
       ctx.changed(block);
