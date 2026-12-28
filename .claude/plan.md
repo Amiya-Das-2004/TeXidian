@@ -292,6 +292,18 @@ What the owner described:
 - A **Present** button (full-screen show).
 - Blocks work on slides, but **freely placed and resized**: in one slide window, Add block, then drag and arrange anywhere (image, 3D, …).
 - Title-page and normal-page styles are kept in **Customization.json**. Hosted page: no Customization file connected → no slides (warning). Single-file TeXidian.html / exported HTML: everything inside the HTML, no JSON, no warning (owner's standing rule, saved in memory).
+Media — pictures, GIFs, videos (agreed with the owner, 2026-12-28):
+- Default: the media is kept INSIDE the JSON (like pictures today: once, in "assets", the block holds "asset:<hash>").
+- Per media, the user can choose instead: "Keep in my access folder" — for very large files (videos). The file goes
+  into the access folder (computer or Google Drive; Connect menu → access folder, already built: extra_folders.js),
+  the note keeps only its name / Drive id, and it still plays INSIDE the note / slide.
+- Hosted page: the access-folder choice needs that folder connected (else the box says so). Single-file TeXidian.html:
+  everything inside the HTML, no warning (owner's rule).
+- Why not "read one note / append changes": a JSON has no table of contents (the whole file is read to find a note),
+  Google Drive can only replace a whole file, and Chrome saves a fresh copy each time (crash-safe). So the fix for
+  slow, big files is to keep big media OUT of the JSON. Later idea, not agreed: one file per note (like Obsidian).
+- Still to settle: the size where TeXidian suggests the access folder (e.g. over 10 MB), which video types
+  (mp4 / webm), and what the PDF / HTML export does with a video kept in the access folder.
 Open questions for later:
 - Data: where decks live (Notes.json with type 'slides', or their own file), and what one slide holds (blocks with x / y / w / h).
 - Slide size (16:9, 4:3), grid / snap, layering (front / back), text size on slides.
