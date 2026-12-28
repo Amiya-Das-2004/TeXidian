@@ -18,7 +18,7 @@ import { FIGURE_STYLES_LIST } from '../../Writing_Engine/numbering.js';
 import { formatInline } from '../../Writing_Engine/inline_format.js';
 import { refreshEditFocus } from '../Block_Frame/edit_focus.js';
 import { allowExtraLocal } from '../../../src/Notes_Data/extra_folders.js';
-import { MEDIA_INSIDE_MAX, mediaPlayUrl, storeMediaFile, mediaAccessPlace } from './media_files.js';
+import { MEDIA_INSIDE_MAX, mediaPlayUrl, storeMediaFile, mediaAccessPlace, mediaTypeOf } from './media_files.js';
 
 export const MEDIA_CSS = `
   .blk-media { margin: 0.6em 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -170,8 +170,18 @@ export function renderMediaBlock(block, ctx) {
       if (block.poster) player.poster = imageUrl(block.poster);
       player.addEventListener('loadeddata', () => { if (!block.poster) takeFrame(false); }, { once: true });
       player.addEventListener('error', () => {
-        stage.innerHTML = `<div class="blk-media-msg">This browser can't play “${mediaEsc(block.name || 'this file')}”${block.mime ? ` (${mediaEsc(block.mime)})` : ''}.
-          <span style="font-size:12px">mp4 (H.264) and webm play everywhere — convert it to one of those, then Replace.</span></div>`;
+        const old = /\.(avi|wmv|flv)$/i.test(block.name || '');
+        stage.innerHTML = `<div class="blk-media-msg">${old ? `No web browser can play ${mediaEsc((block.name.match(/\.(\w+)$/) || [])[1].toUpperCase())} files (“${mediaEsc(block.name)}”).` : `This browser can't play “${mediaEsc(block.name || 'this file')}”${block.mime ? ` (${mediaEsc(block.mime)})` : ''}.`}
+          <span style="font-size:12px">Convert it to mp4 or webm (e.g. with the free VLC or HandBrake), then Replace.</span></div>`;
+      }, { once: true });
+      // sound but no picture (an audio-only .ogg, or old Theora video, which Chrome / Edge no longer show): a slim player + a note
+      player.addEventListener('loadedmetadata', () => {
+        if (player.videoWidth || player.videoHeight) return;
+        player.style.height = '54px';
+        stage.style.background = 'transparent';
+        say(/\.og[gv]$/i.test(block.name || '')
+          ? 'Only the sound of this file plays here. If it has a picture, it is in the old Theora format, which Chrome and Edge no longer show (Firefox does) — convert it to webm or mp4 to see it everywhere.'
+          : 'This file has sound only.');
       }, { once: true });
       player.src = url;
     }
@@ -181,6 +191,20 @@ export function renderMediaBlock(block, ctx) {
   // a file chosen or dropped → kept inside, or in the access folder (asked when over 10 MB)
   const useFile = async (file) => {
     if (!mediaIsFile(file)) { showToast('Choose a video or a GIF', 'error'); return; }
+    // AVI / WMV / FLV: no browser plays them (owner, 2026-12-28) — say so first
+    if (/\.(avi|wmv|flv)$/i.test(file.name || '')) {
+      const go = await new Promise((res) => {
+        openDialog({
+          title: 'Browsers can\'t play this file',
+          body: `<p style="margin:0 0 8px">No web browser can play <b>${mediaEsc((file.name.match(/\.(\w+)$/) || [])[1].toUpperCase())}</b> files, so “${mediaEsc(file.name)}” would not play in your note.</p>
+            <p style="margin:0;color:var(--text-secondary);font-size:13px">Convert it to <b>mp4</b> or <b>webm</b> first — for example with the free
+            <b>VLC</b> (Media → Convert / Save) or <b>HandBrake</b> — then add that file.</p>`,
+          buttons: [{ label: 'Keep it anyway', onClick: () => res(true) }, { label: 'OK, I\'ll convert it', primary: true, onClick: () => res(false) }],
+          onDismiss: () => res(false),
+        });
+      });
+      if (!go) return;
+    }
     let whereTo = 'inside';
     if (file.size > MEDIA_INSIDE_MAX && !window.__TEXIDIAN_STANDALONE__) {
       whereTo = await new Promise((res) => {
@@ -204,7 +228,7 @@ export function renderMediaBlock(block, ctx) {
     try { kept = await storeMediaFile(file, whereTo); } catch (e) { say(String(e.message || e), true); return; }
     ctx.updateBlock(block, () => {
       delete block.src; delete block.file; delete block.poster; delete block.posterTime;
-      Object.assign(block, kept, { name: file.name, mime: file.type || '', size: file.size });
+      Object.assign(block, kept, { name: file.name, mime: mediaTypeOf(file.name, file.type), size: file.size });
     });
     say('');
     ctx.redrawAll(block);

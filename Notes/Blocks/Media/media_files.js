@@ -14,6 +14,17 @@ import { CreateDriveLargeFile, ReadDriveFileBlob } from '../../../Gdrive/drive_f
 
 export const MEDIA_INSIDE_MAX = 10 * 1024 * 1024;
 
+// A file's type from its name, when the computer gives none (owner, 2026-12-28: an .ogg / .avi with no type would not
+// play at all — the browser needs the type)
+const MEDIA_TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mkv: 'video/webm', mov: 'video/quicktime', ogv: 'video/ogg', ogg: 'video/ogg',
+  oga: 'audio/ogg', avi: 'video/x-msvideo', wmv: 'video/x-ms-wmv', flv: 'video/x-flv', '3gp': 'video/3gpp', mpeg: 'video/mpeg', mpg: 'video/mpeg', gif: 'image/gif' };
+export function mediaTypeOf(name, given = '') {
+  if (given && given !== 'application/octet-stream') return given;
+  const ext = (String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || '';
+  return MEDIA_TYPES[ext] || given || '';
+}
+const mediaTyped = (blob, name, mime) => (blob.type && blob.type !== 'application/octet-stream' ? blob : new Blob([blob], { type: mediaTypeOf(name, mime) || 'video/mp4' }));
+
 // File / Blob → "data:…" text
 export function mediaReadDataUrl(file) {
   return new Promise((res, rej) => {
@@ -48,7 +59,7 @@ async function mediaFreeName(dir, name) {
 // Keep a file: where = 'inside' → { src: 'asset:…' }; 'access' → { file: { where, name, id } } (in the access folder)
 export async function storeMediaFile(file, where) {
   const name = String(file.name || 'media').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'media';
-  if (where !== 'access') return { src: putImage(await mediaReadDataUrl(file)) };
+  if (where !== 'access') return { src: putImage(await mediaReadDataUrl(mediaTyped(file, name, file.type))) };
   const place = mediaAccessPlace();
   if (place === 'local') {
     const dir = extraLocalHandle('access');
@@ -79,7 +90,7 @@ export async function mediaPlayUrl(block) {
   if (!f || !f.name) return '';
   const key = `${f.where}:${f.where === 'drive' ? f.id : f.name}`;
   if (mediaUrls.has(key)) return mediaUrls.get(key);
-  const blob = await mediaFileBlob(f);
+  const blob = mediaTyped(await mediaFileBlob(f), f.name, block.mime);
   const url = URL.createObjectURL(blob);
   mediaUrls.set(key, url);
   return url;
