@@ -302,8 +302,14 @@ Media — pictures, GIFs, videos (agreed with the owner, 2026-12-28):
 - Why not "read one note / append changes": a JSON has no table of contents (the whole file is read to find a note),
   Google Drive can only replace a whole file, and Chrome saves a fresh copy each time (crash-safe). So the fix for
   slow, big files is to keep big media OUT of the JSON. Later idea, not agreed: one file per note (like Obsidian).
-- Still to settle: the size where TeXidian suggests the access folder (e.g. over 10 MB), which video types
-  (mp4 / webm), and what the PDF / HTML export does with a video kept in the access folder.
+- Settled (owner, 2026-12-28): TeXidian suggests the access folder for media over 10 MB. All video types plus GIF are
+  accepted (it plays what the browser can play — mp4, webm, ogg, mov in most; others show a plain message).
+  PDF: a picture of one frame — the user can pick a frame ("use this frame"); if not chosen, the first frame.
+  HTML export: the video is put INSIDE the HTML before exporting (also one kept in the access folder), so the file
+  plays on its own.
+- Deck basics agreed (owner, 2026-12-28): decks live in Notes.json as notes marked "slides" (card label "Slide");
+  16:9 by default, 4:3 per deck; each block keeps its place and size as a share of the slide (snap to a grid and to
+  other blocks, front / back); two page kinds — title page and normal page (title bar, free area, footer).
 Open questions for later:
 - Data: where decks live (Notes.json with type 'slides', or their own file), and what one slide holds (blocks with x / y / w / h).
 - Slide size (16:9, 4:3), grid / snap, layering (front / back), text size on slides.
