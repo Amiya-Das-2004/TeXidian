@@ -109,7 +109,8 @@ export function figureNumbers(note) {
   const style = figureNumberStyle(note);
   let n = 0;
   ((note && note.blocks) || []).forEach((block) => {
-    if (!block || !['image', 'tikz', 'three', 'svg', 'mermaid', 'desmos'].includes(block.type)) return;
+    if (!block || !['image', 'tikz', 'three', 'svg', 'mermaid', 'desmos', 'media'].includes(block.type)) return;
+    if (block.type === 'media' && !block.src && !block.file) return; // (an empty Video / GIF block is not a figure yet)
     let label = '';
     if (block.allowNumbering !== false) { n++; label = figureLabelFor(n, style); byBlock.set(block.id, label); }
     const tag = String(block.tag || '').trim().toLowerCase();

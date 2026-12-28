@@ -213,6 +213,8 @@ export async function prepareNotePdf(noteId, opts = {}) {
     el.setAttribute('data-pdf-break', pdfBreakValue(b, options.breaks));
     // a Desmos graph (live calculator) → its saved picture
     if (b.type === 'desmos') { const stage = el.querySelector('.blk-dsm-stage'); const src = b.picture ? imageUrl(b.picture) : ''; if (stage) stage.innerHTML = src ? `<img src="${src}" style="width:100%;height:100%;object-fit:contain">` : (b.link ? `<p style="padding:8px">Desmos graph: ${String(b.link).replace(/[<>&"]/g, '')}</p>` : ''); if (stage && !src) stage.style.height = 'auto'; }
+    // a video / GIF → the picture of its chosen frame (else the first frame; owner, 2026-12-28)
+    if (b.type === 'media') { const stage = el.querySelector('.blk-media-stage'); const src = b.poster ? imageUrl(b.poster) : ''; if (stage) stage.innerHTML = src ? `<img src="${src}" style="width:100%;display:block">` : `<p style="padding:8px">Video: ${String(b.name || '').replace(/[<>&"]/g, '')}</p>`; el.querySelectorAll('.blk-media-where').forEach(x => x.remove()); }
     // a 3D view (a live frame) → its saved picture
     el.querySelectorAll('iframe').forEach((f) => {
       const src = b.snapshot ? imageUrl(b.snapshot) : '';

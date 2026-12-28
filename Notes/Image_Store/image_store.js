@@ -115,7 +115,9 @@ export function forEachBlockImage(block, fn) {
     const next = fn(obj[key]);
     if (typeof next === 'string') obj[key] = next;
   };
-  if (block.type === 'three') { visit(block, 'snapshot'); return; } // a 3D view's picture (later step)
+  if (block.type === 'three') { visit(block, 'snapshot'); return; } // a 3D view's picture
+  if (block.type === 'media') { visit(block, 'src'); visit(block, 'poster'); return; } // a video / GIF and its frame picture (owner, 2026-12-28)
+  if (block.type === 'desmos') { visit(block, 'picture'); return; } // a Desmos graph's picture (2026-12-28: it was missing, so the picture was not saved)
   if (block.type === 'image') {
     visit(block, 'url');
     visit(block, 'content');

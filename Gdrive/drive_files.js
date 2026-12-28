@@ -115,6 +115,23 @@ export async function CreateDriveBinaryFile(name, blob, mimeType = 'application/
   return driveFileInfo(await res.json());
 }
 
+/** Uploads a LARGE file (e.g. a video for a Media block; owner, 2026-12-28) into folderId with Google's resumable
+ *  upload (the multipart one above is for small files, about 5 MB). The second step needs no token: Google's upload
+ *  address is the permission. */
+export async function CreateDriveLargeFile(name, blob, mimeType = 'application/octet-stream', folderId = '') {
+  const meta = { name, mimeType, ...(folderId ? { parents: [folderId] } : {}) };
+  const start = await driveFetch(`${DRIVE_UPLOAD_API}?uploadType=resumable&fields=${DRIVE_FILE_FIELDS}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': mimeType, 'X-Upload-Content-Length': String(blob.size) },
+    body: JSON.stringify(meta),
+  });
+  const at = start.headers.get('Location');
+  if (!at) throw new Error('Google Drive did not give an upload address.');
+  const res = await fetch(at, { method: 'PUT', headers: { 'Content-Type': mimeType }, body: blob });
+  if (!res.ok) throw new Error(`Google Drive: the upload stopped (${res.status} ${res.statusText}).`);
+  return driveFileInfo(await res.json());
+}
+
 /**
  * Files and folders directly inside folderId: [{ id, name, mimeType }].
  * opts: { extraScopes, interactive } — listing folders the user did not pick file by file needs

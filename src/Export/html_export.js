@@ -8,6 +8,7 @@
 // exportNotesAsHtml(notes, title)
 
 import { desmosStripKey } from '../../Desmos/desmos_key.js';
+import { embedMediaInCopies, notesHaveAccessMedia } from '../../Notes/Blocks/Media/media_files.js';
 import { NotesState } from '../Notes_Data/notes_state.js';
 import { buildStandaloneHtml } from '../Standalone/build_standalone.js';
 import { imagesForSave } from '../../Notes/Image_Store/image_store.js';
@@ -38,7 +39,13 @@ export async function exportNotesAsHtml(notes, title) {
   showToast('Making the HTML file…', 'ok', 2500);
   try {
     const keep = new Set(list.map(n => String(n.title || '').trim().toLowerCase()));
-    const copies = JSON.parse(JSON.stringify(list)).map((n) => {
+    let source = list;
+    if (notesHaveAccessMedia(list)) { // videos kept in the access folder go INSIDE the HTML (owner, 2026-12-28)
+      const done = await embedMediaInCopies(list);
+      source = done.notes;
+      if (done.missing.length) showToast(`Not put in the HTML (could not be read from your access folder): ${done.missing.join(', ')}`, 'error', 6000);
+    }
+    const copies = JSON.parse(JSON.stringify(source)).map((n) => {
       (n.blocks || []).forEach((b) => {
         if (!b || ['code', 'tikz', 'three', 'svg', 'mermaid'].includes(b.type)) return;
         EXPORT_TEXT_FIELDS.forEach((f) => { if (typeof b[f] === 'string') b[f] = exportLinks(b[f], keep); });

@@ -289,3 +289,5 @@ TeXidian/
 | `Desmos/desmos_api.js` | loads Desmos's calculator kit with the person's own key, once |
 | `Desmos/desmos_key.js` | the Desmos key box; key kept in Customization.json, stripped from shared HTML files |
 | `Desmos/desmos_guide.js` | the ? box's Desmos tab: get your free key, where it is kept, don't share it |
+| `Notes/Blocks/Media/media_block.js` | the Video / GIF block: choose / drop, player, frame for PDF, strip |
+| `Notes/Blocks/Media/media_files.js` | where media lives: inside the notes file (≤ 10 MB) or the access folder; puts it inside HTML files |

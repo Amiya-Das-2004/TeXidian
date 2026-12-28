@@ -6,6 +6,7 @@
 // - Other browsers: each Save downloads a new TeXidian.html.
 
 import { desmosStripKey } from '../../Desmos/desmos_key.js';
+import { embedMediaInCopies, notesHaveAccessMedia } from '../../Notes/Blocks/Media/media_files.js';
 import { NotesState, markNotesSaved } from '../Notes_Data/notes_state.js';
 import { buildStandaloneHtml } from './build_standalone.js';
 import { getBookmarksData, markBookmarksSaved } from '../../Bookmark/bookmarks_storage.js';
@@ -86,8 +87,10 @@ function htmlSuggestedName() {
 // Returns the saved file's name, or '' if the user cancelled.
 export async function saveHtmlFile() {
   const savedAt = Date.now();
+  // videos kept in the access folder go INSIDE this file (owner, 2026-12-28: the single file holds everything)
+  const notesList = notesHaveAccessMedia(NotesState.notes) ? (await embedMediaInCopies(NotesState.notes)).notes : NotesState.notes;
   const html = await buildStandaloneHtml({
-    notes: { ...NotesState, vaultMeta: { ...NotesState.vaultMeta, lastSaved: savedAt }, assets: imagesForSave() },
+    notes: { ...NotesState, notes: notesList, vaultMeta: { ...NotesState.vaultMeta, lastSaved: savedAt }, assets: imagesForSave({ notes: notesList }) },
     bookmarks: getBookmarksData(),
     library: getLibraryData(),
     customization: desmosStripKey(getCustomizationData()), // (your Desmos key stays out of the file: Desmos/desmos_key.js)

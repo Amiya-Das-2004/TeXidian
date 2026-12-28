@@ -215,6 +215,7 @@ function jpBlock(b) {
     const ids = inside.filter(x => !inside.some(y => Array.isArray(y.members) && y.members.includes(x.id))).map(x => x.id); // (a callout's own blocks go with it)
     return [{ type: 'columns', members: ids, rows: [ids.slice()], rowRatios: [ids.map(() => 1)] }, ...inside];
   }
+  if (type === 'desmos' || type === 'media') return [{ ...keep, type }]; // (a Media block: kept whole, owner 2026-12-28)
   if (type === 'desmos') return [{ ...keep, type: 'desmos' }]; // TeXidian's own Desmos block: kept whole (owner, 2026-12-26: it was dropped on reopening)
   if (['tikz', 'svg', 'three', 'columns'].includes(type)) { // TeXidian's own (as written)
     const out = { ...keep, type, ...jpFig(b) };
@@ -250,7 +251,7 @@ function jpBlocks(list) {
 // A notes FILE written in this forgiving format (e.g. by another AI: "callout" with "children", "paragraph" …):
 // its blocks in TeXidian's own shape, or null when they already are (owner, 2026-12-26: such a file opened from the
 // notes folder showed "callout block — shown in a later step").
-const JP_NATIVE_TYPES = new Set(['text', 'heading', 'equation', 'code', 'table', 'tables', 'image', 'block', 'theorem', 'columns', 'multicolumn', 'multi-column', 'tikz', 'svg', 'three', '3d', 'mermaid', 'desmos']);
+const JP_NATIVE_TYPES = new Set(['text', 'heading', 'equation', 'code', 'table', 'tables', 'image', 'block', 'theorem', 'columns', 'multicolumn', 'multi-column', 'tikz', 'svg', 'three', '3d', 'mermaid', 'desmos', 'media']);
 export function nativeBlocksFor(blocks) {
   if (!Array.isArray(blocks)) return null;
   const needs = blocks.some(b => typeof b === 'string' || !b || typeof b !== 'object' || !JP_NATIVE_TYPES.has(String(b.type || '')) || Array.isArray(b.children)
