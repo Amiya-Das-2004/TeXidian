@@ -294,3 +294,4 @@ TeXidian/
 | `FFmpeg/ffmpeg_convert.js` | Convert to mp4 inside the browser (FFmpeg in a background worker) |
 | `FFmpeg/lib/` | the ffmpeg.wasm program (GPL; licence + notice in FFmpeg/) |
 | `ACKNOWLEDGEMENTS.md` | every open-source project TeXidian uses, with GitHub links and licences |
+| `Notes/Blocks/Callout/callout_fold.js` | "Fold here" line in a collapsible callout: blocks above stay visible when folded |

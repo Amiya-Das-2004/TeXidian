@@ -20,6 +20,7 @@ import { calloutMembers } from './callout_members.js';
 import { openCalloutPicker } from './callout_picker.js';
 import { refreshEditFocus } from '../Block_Frame/edit_focus.js';
 import { openPopupMenu } from '../../../src/Common/popup_menu.js';
+import { calloutFoldIndex } from './callout_fold.js';
 
 export const CALLOUT_BLOCK_CSS = `
   .blk-callout { margin: 0.6em 0; display: flex; flex-direction: column; gap: 6px; }
@@ -71,12 +72,16 @@ export function renderCalloutBlock(block, ctx) {
       collapsible: Boolean(block.collapsible), collapsed: Boolean(block.collapsed) });
     const body = view.querySelector('.tix-callout-body');
     if (body) body.prepend(slot);
+    const box = view.querySelector('.tix-callout'); // a fold line: collapsed, the blocks above it stay (callout_fold.js)
+    if (box && calloutFoldIndex(block, calloutMembers(block)) > 0) box.classList.add('has-fold');
   };
   drawView();
   el.appendChild(view);
   // collapsible: a click on the header folds / unfolds (reading: for now only; editing: saved in the note)
   view.addEventListener('click', (e) => {
-    if (!block.collapsible || !e.target.closest('.tix-callout-head')) return;
+    // its own header or "Show the rest ▾" (not those of a callout inside it)
+    const hit = e.target.closest('.tix-callout-head, .blk-fold-more');
+    if (!block.collapsible || !hit || hit.closest('.blk-callout-view') !== view) return;
     const box = view.querySelector('.tix-callout');
     const folded = !box.classList.contains('is-collapsed');
     box.classList.toggle('is-collapsed', folded);
@@ -102,7 +107,7 @@ export function renderCalloutBlock(block, ctx) {
     const t = GetCalloutType(calloutEnv(block));
     tools.innerHTML = `<button type="button" class="blk-callout-type" title="Callout type" style="--co-ac:${calloutEscape(document.documentElement.dataset.theme === 'light' ? t.light.accent : t.dark.accent)}">${calloutIcon(t.icon, 13)}${calloutEscape(t.name)} ▾</button>
       <input type="text" class="blk-callout-title" placeholder="Title" spellcheck="false" autocomplete="off" value="${calloutEscape(block.title || '')}">
-      <button type="button" class="blk-callout-add${block.collapsible ? ' is-on' : ''}" data-co="fold" title="Collapsible: a click on its header folds / unfolds it">Collapsible</button>
+      <button type="button" class="blk-callout-add${block.collapsible ? ' is-on' : ''}" data-co="fold" title="Collapsible: a click on its header folds / unfolds it. Between its blocks, “Fold here” keeps the blocks above visible when folded">Collapsible</button>
       <button type="button" class="blk-callout-add" data-co="add" title="Choose the blocks inside this callout">+ Add blocks</button>`;
   };
   drawTools();
@@ -145,6 +150,7 @@ export function renderCalloutBlock(block, ctx) {
   let swallowClick = false;
   slot.addEventListener('mousedown', (e) => {
     swallowClick = false;
+    if (e.target.closest('.blk-fold-gap, .blk-fold-more')) return; // "Fold here" / "Show the rest": one click is enough
     const item = el.closest('.blk-item');
     if (item && item.contains(document.activeElement)) return; // already selected: the block gets the click
     e.preventDefault();

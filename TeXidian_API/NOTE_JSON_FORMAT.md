@@ -57,7 +57,7 @@ Ids are not needed: TeXidian gives every note and block a fresh id.
 | `equation` | `tex`, `numbered` (true / false), `tag` | Display maths, **without** `$$`. Refer to it in text: `$\eq{tag}$` → "Eq. 1" |
 | `code` | `language` (`python`, `bash`, `javascript`, `latex`, `xml`, `plain` …), `code` | |
 | `table` | `content` (a Markdown table, or LaTeX `\begin{tabular}…`), `numbered`, `tag` | `$\table{tag}$` → "Table 1" |
-| `callout` | `env`, `title`, `children` (blocks) | `env`: Theorem, Lemma, Corollary, Proposition, Definition, Example, Remark, Note, Proof, Tip, Warning, Important, Info. `children` may not hold headings or callouts. `"collapsed": true` = folded |
+| `callout` | `env`, `title`, `children` (blocks) | `env`: Theorem, Lemma, Corollary, Proposition, Definition, Example, Remark, Note, Proof, Tip, Warning, Important, Info. `children` may not hold headings or callouts. `"collapsed": true` = folded. `"foldFrom": 2` = a fold line before the 2nd child: folded, the 1st child stays visible (a question) and the rest hide (the answer) |
 | `columns` | `children` (blocks) | The children side by side (no headings, columns or 3D inside) |
 | `mermaid` | `code`, `caption`, `tag` | A Mermaid diagram (flowchart, sequenceDiagram, pie …), drawn by TeXidian; `$\\omega$`, `$x^2$` in labels show as ω, x² |
 | `tikz` | `code`, `caption`, `tag` | `\begin{tikzpicture}…\end{tikzpicture}` (`\usetikzlibrary{…}` lines may go first), drawn by TeXidian |

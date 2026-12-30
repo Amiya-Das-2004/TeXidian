@@ -206,6 +206,9 @@ function jpBlock(b) {
     const members = !kids && !text && Array.isArray(b.members) ? b.members.map(String) : inside.map(x => x.id); // (a TeXidian callout: its members' old ids)
     const box = { type: 'block', env, title: jpTitle(jpStr(b.title, b.heading, b.label)), members };
     if (b.collapsed || b.folded) { box.collapsible = true; box.collapsed = true; }
+    if (b.collapsible) box.collapsible = true;
+    if (b.foldAt != null && !kids && !text) box.foldAt = String(b.foldAt); // (the fold line: its old id, remapped below)
+    if (kids && Number(b.foldFrom) >= 2 && members[Number(b.foldFrom) - 1]) { box.foldAt = members[Number(b.foldFrom) - 1]; box.collapsible = true; } // AI format: "foldFrom": 2 → the 2nd block on hides
     return [box, ...inside];
   }
   if (type === 'mermaid' || type === 'diagram') return [{ type: 'mermaid', code: jpStr(b.code, b.content, b.text, b.mermaid), caption: jpStr(b.caption), allowNumbering: b.numbered !== false, ...jpFig(b) }];
@@ -242,6 +245,7 @@ function jpBlocks(list) {
   const have = new Set(out.map(x => x.id));
   out.forEach((x) => {
     if (Array.isArray(x.members)) x.members = x.members.map(m => remap.get(String(m)) || m).filter(m => have.has(m));
+    if (x.foldAt != null) { x.foldAt = remap.get(String(x.foldAt)) || x.foldAt; if (!(x.members || []).includes(x.foldAt)) delete x.foldAt; }
     delete x.rows;
   });
   calloutTidy(out);

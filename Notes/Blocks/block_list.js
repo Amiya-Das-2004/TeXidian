@@ -18,6 +18,7 @@ import { renderCodeBlock, CODE_BLOCK_CSS } from './Code/code_block.js';
 import { renderTableBlock, TABLE_CSS } from './Table/table_block.js';
 import { renderCalloutBlock, CALLOUT_BLOCK_CSS } from './Callout/callout_block.js';
 import { calloutHolders, calloutMembers, isCallout } from './Callout/callout_members.js';
+import { CALLOUT_FOLD_CSS, calloutFoldIndex, calloutFoldGap, calloutFoldMore } from './Callout/callout_fold.js';
 import { renderColumnsBlock, COLUMNS_CSS } from './Columns/columns_block.js';
 import { renderTikzBlock, TIKZ_CSS } from './TikZ/tikz_block.js';
 import { renderThreeBlock, THREE_CSS } from './Three_D/three_block.js';
@@ -93,7 +94,7 @@ function listEnsureStyle() {
   if (document.getElementById('blk-list-style')) return;
   const style = document.createElement('style');
   style.id = 'blk-list-style';
-  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS + EQUATION_CSS + IMAGE_CSS + CODE_BLOCK_CSS + TABLE_CSS + CALLOUT_BLOCK_CSS + COLUMNS_CSS + TIKZ_CSS + THREE_CSS + SVG_CSS + MERMAID_CSS + DESMOS_CSS + MEDIA_CSS + PICKER_CSS + BLOCK_BAR_CSS;
+  style.textContent = LIST_CSS + TEXT_CSS + HEADING_CSS + FORMAT_CSS + EQUATION_CSS + IMAGE_CSS + CODE_BLOCK_CSS + TABLE_CSS + CALLOUT_BLOCK_CSS + COLUMNS_CSS + TIKZ_CSS + THREE_CSS + SVG_CSS + MERMAID_CSS + DESMOS_CSS + MEDIA_CSS + CALLOUT_FOLD_CSS + PICKER_CSS + BLOCK_BAR_CSS;
   document.head.appendChild(style);
 }
 
@@ -150,10 +151,18 @@ export function renderBlockList(blocks, ctx) {
     const el = draw ? draw(block, ctx) : listLater(block);
     el.dataset.blockId = block.id || '';
     if (isCallout(block) && el._dockSlot) { // its blocks, one under another
-      calloutMembers(block).forEach((id) => {
+      const ids = calloutMembers(block);
+      const foldK = calloutFoldIndex(block, ids); // "Fold here" line (owner, 2026-12-30: callout_fold.js)
+      let shown = 0;
+      ids.forEach((id, k) => {
         const i = blocks.findIndex(b => b && b.id === id);
         const inner = i >= 0 ? drawOne(blocks[i], i) : null;
-        if (inner) el._dockSlot.appendChild(inner);
+        if (!inner) return;
+        if (editing && block.collapsible && shown > 0) el._dockSlot.appendChild(calloutFoldGap(block, id, ctx));
+        if (foldK > 0 && k === foldK) el._dockSlot.appendChild(calloutFoldMore());
+        if (foldK > 0 && k >= foldK) inner.classList.add('blk-fold-below');
+        el._dockSlot.appendChild(inner);
+        shown++;
       });
     }
     if (isColumns(block) && !editing && el._dockRows) { // reading: the columns' blocks in their row(s)
