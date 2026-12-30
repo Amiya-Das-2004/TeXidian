@@ -1,4 +1,6 @@
-// texidian_api.js — window.TeXidianAPI (version 8, 2026-12-26; version 6 rebuilt it for the new app, 2026-12-23).
+// texidian_api.js — window.TeXidianAPI (version 9, 2026-12-30; version 6 rebuilt it for the new app, 2026-12-23).
+// Version 9 adds the Desmos and Video / GIF (media) blocks, addMediaFromAccess(), and the callout fold line
+// (setCalloutFold, foldFrom).
 // Version 8 adds suggest(): the suggestions the app shows while typing (notes, papers, a note's tags, web links).
 // Version 7 adds: TikZ / SVG / 3D / Mermaid / Columns blocks, Markdown and JSON → blocks or notes (as the app's
 // paste does), the BibTeX library and citations, macros, moving blocks and HTML export.
@@ -28,9 +30,11 @@ import { getLibraryEntries, readBibtexForLibrary, addParsedToLibrary, getPaperGr
 import { NOTE_CITATION_STYLES } from '../Library/cite_render.js';
 import { exportNotesAsHtml } from '../src/Export/html_export.js';
 import { suggestionList } from '../Notes/Writing_Engine/suggest.js';
+import { MEDIA_INSIDE_MAX, mediaReadDataUrl, mediaTypeOf } from '../Notes/Blocks/Media/media_files.js';
+import { DESMOS_TOOLS } from '../Desmos/desmos_block.js';
 
-export const TEXIDIAN_API_VERSION = 8;
-const API_TYPES = ['text', 'heading', 'equation', 'code', 'table', 'image', 'block', 'tikz', 'svg', 'three', 'mermaid', 'columns'];
+export const TEXIDIAN_API_VERSION = 9;
+const API_TYPES = ['text', 'heading', 'equation', 'code', 'table', 'image', 'block', 'tikz', 'svg', 'three', 'mermaid', 'desmos', 'media', 'columns'];
 const API_IMAGE_RE = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
 
 // ---------- notes ----------
@@ -85,6 +89,18 @@ function apiNewBlock(type, o = {}) {
   if (t === 'svg') return { id, type: 'svg', code: String(o.code || ''), ...fig, ...(o.width ? { width: Math.max(10, Math.min(100, Number(o.width))) } : {}) };
   if (t === 'mermaid') return { id, type: 'mermaid', code: String(o.code || ''), ...fig, ...(o.width ? { width: Math.max(10, Math.min(100, Number(o.width))) } : {}) };
   if (t === 'three') return { id, type: 'three', code: String(o.code || ''), height: Number(o.height) || 400, width: Math.max(10, Math.min(100, Number(o.width) || 100)), ...fig };
+  if (t === 'desmos') { // a Desmos graph: drawn by Desmos with the user's own key (equations as LaTeX, drawn when it opens)
+    const tool = DESMOS_TOOLS[o.tool] ? String(o.tool) : 'graphing';
+    const link = String(o.link || '').trim();
+    return { id, type: 'desmos', state: null, height: Math.max(200, Math.min(900, Number(o.height) || 400)), width: 100, ...fig,
+      ...(tool !== 'graphing' ? { tool } : {}), ...(Array.isArray(o.expressions) && o.expressions.length ? { expressions: o.expressions.map(String) } : {}),
+      ...(o.showList ? { showList: true } : {}), ...(link ? { link } : {}), ...(DESMOS_TOOLS[tool][3] ? {} : { allowNumbering: false }) };
+  }
+  if (t === 'media') { // a video / GIF: o.src = a "data:video/…" text (kept inside the notes file) or a web address
+    const src = String(o.src || o.url || '');
+    return { id, type: 'media', ...(src ? { src: src.startsWith('data:') ? putImage(src) : src } : {}), name: String(o.name || ''), mime: String(o.mime || (src.startsWith('data:') ? src.slice(5, src.indexOf(';')) : '')),
+      ...fig, width: Math.max(20, Math.min(100, Number(o.width) || 100)), ...(o.loop ? { loop: true } : {}), ...(o.muted ? { muted: true } : {}) };
+  }
   if (t === 'columns') return { id, type: 'columns', members: [], rows: [], rowRatios: [] }; // fill with setColumnsBlocks
   // callout: its text (o.content) becomes a text block inside it
   return { id, type: 'block', env: String(o.env || 'Theorem'), title: String(o.title || ''), ...(o.content ? { content: String(o.content) } : {}), ...(o.collapsible ? { collapsible: true } : {}) };
@@ -222,6 +238,20 @@ export const TeXidianAPI = {
     return c.members.slice();
   },
   // the same, keeping what is inside already (new blocks go after them)
+  // The fold line of a collapsible callout: folded, its blocks ABOVE blockId stay visible (a question), blockId and the
+  // ones after it hide (the answer). blockId = null takes the line away. Makes the callout collapsible.
+  setCalloutFold: (noteRef, calloutId, blockId = null, { collapsed } = {}) => {
+    const note = apiNote(noteRef);
+    const c = apiBlock(note, calloutId);
+    if (!isCallout(c)) throw new Error(`"${calloutId}" is not a callout.`);
+    const ids = Array.isArray(c.members) ? c.members : [];
+    if (blockId != null && ids.indexOf(blockId) < 1) throw new Error('blockId must be a block inside the callout, not its first one (setCalloutBlocks first).');
+    c.collapsible = true;
+    if (blockId == null) delete c.foldAt; else c.foldAt = blockId;
+    if (collapsed != null) { if (collapsed) c.collapsed = true; else delete c.collapsed; }
+    apiChanged(note);
+    return { calloutId, foldAt: c.foldAt || null };
+  },
   addToCallout: (noteRef, calloutId, blockIds = []) => {
     const note = apiNote(noteRef);
     const c = apiBlock(note, calloutId);
@@ -318,6 +348,27 @@ export const TeXidianAPI = {
   // images
   addImageFromAccess: async (noteRef, fileName, opts = {}) => apiAddImageRefs(noteRef, await imagesFromFilesQuiet([await apiReadFile('access', fileName)]), opts),
   addImageFromInbox: (noteRef, fileName, opts) => TeXidianAPI.addImageFromAccess(noteRef, fileName, opts), // old name
+  // A video / GIF from the access folder: up to 10 MB inside the notes file; bigger, the block points at the file in the
+  // access folder (computer or Google Drive) and plays it from there (as the app does).
+  addMediaFromAccess: async (noteRef, fileName, { caption = '', width = 100, tag = '', at = 'end', numbered, loop, muted } = {}) => {
+    const file = await apiReadFile('access', fileName);
+    const mime = mediaTypeOf(fileName, file.type);
+    const base = { name: fileName, mime, size: file.size, caption, width, tag, numbered, loop, muted };
+    let block;
+    if (file.size <= MEDIA_INSIDE_MAX || window.__TEXIDIAN_STANDALONE__) block = apiNewBlock('media', { ...base, src: await mediaReadDataUrl(file.type ? file : new Blob([file], { type: mime })) });
+    else {
+      block = apiNewBlock('media', base);
+      if (extraLocalHandle('access')) block.file = { where: 'local', name: fileName };
+      else {
+        const list = await ListDriveFolderChildren(getExtraFolders().access.drive.id, driveListOptions());
+        const hit = list.find(f => f.name === fileName);
+        block.file = { where: 'drive', name: fileName, id: hit ? hit.id : '' };
+      }
+    }
+    block.size = file.size;
+    const res = apiInsert(noteRef, block, at);
+    return { ...res, kept: block.src ? 'inside the notes file' : 'in the access folder' };
+  },
   addImageFromDataUrl: async (noteRef, dataUrl, opts = {}) => {
     const blob = await (await fetch(dataUrl)).blob();
     const refs = /svg/.test(blob.type) ? [putImage(dataUrl)] : await imagesFromFilesQuiet([new File([blob], 'image', { type: blob.type })]);

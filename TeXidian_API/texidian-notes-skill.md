@@ -1,6 +1,6 @@
 ---
 name: "texidian-notes"
-description: "Read, search, add, edit, move or delete notes and blocks (text, headings, equations, code, tables, callouts, images, TikZ, SVG, Mermaid, 3D, columns), add Markdown, cite papers from the library and edit macros in the TeXidian notes app open in Chrome, using very few tokens."
+description: "Read, search, add, edit, move or delete notes and blocks (text, headings, equations, code, tables, callouts, images, videos / GIFs, TikZ, SVG, Mermaid, Desmos graphs, 3D, columns), add Markdown, cite papers from the library and edit macros in the TeXidian notes app open in Chrome, using very few tokens."
 ---
 
 # TeXidian notes — cheap reading and editing
@@ -20,10 +20,11 @@ in-memory object, `NotesState`. They are kept in **Notes.json**, in the folder t
 - Edits change the app's memory. The screen updates at once and the Save button shows an unsaved count.
   Never click Save: saving is the user's choice. Unsaved edits are lost if the page reloads.
 - Batch several calls with `browser_batch` when you know the next steps.
-- The app's own API is `window.TeXidianAPI` (**version 8**, December 2026; documented in the app's
-  repository: `TeXidian_API/README.md`). The helper below uses it. If `TeXidianAPI.version` is above 8,
-  list `Object.keys(TeXidianAPI)` first: new functions may exist. If it is below 8 (an old copy of the
-  app), some commands below (Markdown, library, macros, new blocks, suggestions) are missing: tell the user to reload.
+- The app's own API is `window.TeXidianAPI` (**version 9**, December 2026; documented in the app's
+  repository: `TeXidian_API/README.md`). The helper below uses it. If `TeXidianAPI.version` is above 9,
+  list `Object.keys(TeXidianAPI)` first: new functions may exist. If it is below 9 (an old copy of the
+  app), some commands below (Desmos / video blocks, fold lines; below 8 also Markdown, library, macros, suggestions)
+  are missing: tell the user to reload.
 - Which note is open (~150 tokens):
   `const h=decodeURIComponent(location.hash);(NotesState.notes.find(x=>h.includes(x.id))||{title:'none'}).title`
 
@@ -35,8 +36,8 @@ Check with `typeof __T`. If it's `"undefined"` (fresh page or after a reload), s
 ```js
 window.__T=(()=>{const S=()=>NotesState,A=TeXidianAPI;
 const N=q=>{const ns=S().notes,l=String(q).toLowerCase();return ns.find(n=>n.id===q)||ns.find(n=>n.title.toLowerCase()===l)||ns.find(n=>n.title.toLowerCase().includes(l))||(()=>{throw Error('no note: '+q)})()};
-const F={heading:'title',text:'content',equation:'tex',code:'code',table:'content',image:'caption',tikz:'code',svg:'code',mermaid:'code',three:'code'};
-const tx=b=>b.type==='block'?`${b.env}${b.title?' ('+b.title+')':''} [${(b.members||[]).length} inside]`:b.type==='columns'?`Columns [${(b.members||[]).length}]`:b.type==='code'?`[${b.language}] ${b.code}`:String(b[F[b.type]]??'');
+const F={heading:'title',text:'content',equation:'tex',code:'code',table:'content',image:'caption',tikz:'code',svg:'code',mermaid:'code',three:'code',desmos:'caption',media:'caption'};
+const tx=b=>b.type==='block'?`${b.env}${b.title?' ('+b.title+')':''} [${(b.members||[]).length} inside${b.foldAt?', fold line':''}]`:b.type==='desmos'?`Desmos ${b.tool||'graphing'}${b.caption?': '+b.caption:''}`:b.type==='media'?`${b.name||'video'}${b.caption?': '+b.caption:''}`:b.type==='columns'?`Columns [${(b.members||[]).length}]`:b.type==='code'?`[${b.language}] ${b.code}`:String(b[F[b.type]]??'');
 const cut=(s,k)=>{s=String(s||'').replace(/\s+/g,' ');return s.length>k?s.slice(0,k)+'…':s};
 const hold=n=>{const m={};n.blocks.forEach((b,i)=>(b.members||[]).forEach(id=>m[id]=(b.type==='columns'?'columns ':'callout ')+i));return m};
 const ok=()=>'ok, unsaved='+A.unsavedChanges();
@@ -46,12 +47,13 @@ return{
 list:()=>S().notes.map(n=>`${n.title} | ${n.folder} | ${n.blocks.length}b`).join('\n'),
 outline:(q,k=50)=>{const n=N(q),h=hold(n);return n.blocks.map((b,i)=>`${i} ${b.type}${b.level?' '+b.level:''}${h[b.id]!=null?' (in '+h[b.id]+')':''}: ${cut(tx(b),k)}`).join('\n')},
 read:(q,i=0,j)=>N(q).blocks.slice(i,(j??i)+1).map((b,x)=>`[${i+x} ${b.type}] ${tx(b)}`).join('\n'),
-raw:(q,i)=>{const b=B(q,i);return JSON.stringify(b.type==='image'?{...b,url:cut(b.url,30)}:b)},
+raw:(q,i)=>{const b=B(q,i);return JSON.stringify(b.type==='image'?{...b,url:cut(b.url,30)}:b.type==='desmos'?{...b,state:b.state?'(Desmos state)':null}:b)},
 find:(s,k=60)=>{const l=s.toLowerCase(),r=[];for(const n of S().notes){if(n.title.toLowerCase().includes(l))r.push(`${n.title} | title`);if((n.tags||[]).some(t=>String(t).toLowerCase().includes(l)))r.push(`${n.title} | tag`);n.blocks.forEach((b,i)=>{const t=tx(b),p=t.toLowerCase().indexOf(l);if(p>=0)r.push(`${n.title} | ${i} | ${cut(t.slice(Math.max(0,p-20)),k)}`)})}return r.join('\n')||'none'},
 set:(q,i,v)=>{const n=N(q),b=B(q,i);A.updateBlock(n.id,b.id,typeof v==='string'?{[F[b.type]||'content']:v}:lv(v));return ok()},
 replace:(q,i,a,c)=>{const n=N(q),b=B(q,i),f=F[b.type]||'content';if(!String(b[f]).includes(a))return 'text not found';A.updateBlock(n.id,b.id,{[f]:String(b[f]).replace(a,c)});return ok()},
 add:(q,x,at)=>{const n=N(q),o=typeof x==='string'?{type:'text',content:x}:lv(x),{type='text',...opts}=o;const r=A.addBlock(n.id,type,opts,at??'end');return ok()+' id='+r.ids[0]},
 put:(q,c,is)=>{const n=N(q);A.addToCallout(n.id,B(q,c).id,is.map(i=>B(q,i).id));return ok()},
+fold:(q,c,i,shut)=>{const n=N(q);A.setCalloutFold(n.id,B(q,c).id,i==null?null:B(q,i).id,shut==null?{}:{collapsed:shut});return ok()},
 out:(q,c,i)=>{const n=N(q),cb=B(q,c),id=B(q,i).id;A.setCalloutBlocks(n.id,cb.id,(cb.members||[]).filter(x=>x!==id));return ok()},
 del:(q,i)=>{const n=N(q);A.removeBlock(n.id,B(q,i).id);return ok()},
 move:(q,i,j)=>{const n=N(q);A.moveBlock(n.id,B(q,i).id,j);return ok()},
@@ -70,6 +72,7 @@ props:(q,p)=>{Object.assign(N(q),p);SaveNotesState();initNotesApp();return ok()}
 delNote:q=>{const n=N(q);S().notes.splice(S().notes.indexOf(n),1);SaveNotesState();return ok()},
 imgs:async(k=10)=>(await A.listInboxImages()).slice(0,k).map(f=>`${f.name} | ${f.where}${f.size?' | '+Math.round(f.size/1024)+'KB':''}`).join('\n')||'no images',
 img:async(q,f,o={})=>{await A.addImageFromInbox(N(q).id,f,o);return ok()},
+vid:async(q,f,o={})=>{const r=await A.addMediaFromAccess(N(q).id,f,o);return ok()+' kept '+r.kept},
 clip:async(q,o={})=>{await A.addImageFromClipboard(N(q).id,o);return ok()}
 }})();'helper ready'
 ```
@@ -93,6 +96,7 @@ addressed as `'7.1'` = the 2nd block inside the callout at index 7.
 | `__T.add(q, x, at)` | insert a block at index `at` (default: end); `x` = a string (paragraph) or an object, see below. Returns its id |
 | `__T.put(q, c, [i, j])` | put blocks `i`, `j` inside the callout at `c` (they move right after it; what's inside stays) |
 | `__T.out(q, c, i)` | take block `i` out of the callout at `c` (it stays in the note, after the callout) |
+| `__T.fold(q, c, i, true)` | fold line in the callout at `c` before its block `i` (e.g. `'7.1'`): folded, the blocks above stay visible (a question), the rest hide (the answer); `true` = start folded; `i` = `null` removes the line |
 | `__T.del(q, i)` | delete a block (deleting a callout keeps the blocks that were inside, as normal blocks) |
 | `__T.move(q, i, j)` | move a block to index `j` (a callout / Columns block brings its blocks) |
 | `__T.md(q, markdown, at)` | add Markdown / LaTeX as blocks (headings, `> [!note]` callouts, `$$` maths, ``` code, ```mermaid, tables) — the cheapest way to add a lot |
@@ -110,6 +114,7 @@ addressed as `'7.1'` = the 2nd block inside the callout at index 7.
 | `await __T.imgs(5)` | 5 images of the user's access folder (name, computer / drive, size) |
 | `await __T.img(q, 'file.png', {caption, width, tag, at})` | add an image from that folder; `width` = 10–100 %, `tag` = label for `$\fig{tag}$`, `at` = position |
 | `await __T.clip(q, {caption, width, at})` | add the image currently on the clipboard |
+| `await __T.vid(q, 'clip.mp4', {caption, width, loop, at})` | add a video / GIF from the access folder (up to 10 MB kept in the notes file, bigger played from the folder) |
 
 ## Block types for `add`
 
@@ -124,6 +129,8 @@ addressed as `'7.1'` = the 2nd block inside the callout at index 7.
 | SVG | `{type:'svg', code:'<svg …>…</svg>', width:60}` | `code` |
 | Mermaid | `{type:'mermaid', code:'flowchart LR\n  A --> B'}` (drawn by the app) | `code` |
 | 3D view | `{type:'three', code:'scene.add(…)', height:400}` (three.js: quick code gets THREE, scene, camera, controls, lights; or a whole page starting with `<`) | `code` |
+| Desmos graph | `{type:'desmos', expressions:['y=x^2','y=2x'], caption:'Parabola'}` (`tool`: `graphing` default, `3d`, `geometry`, `scientific`, `fourfunction`; drawn by Desmos with the user's own key when the note opens; `link:'https://www.desmos.com/calculator/…'` shows a shared graph instead) | `caption` |
+| Video / GIF | use `__T.vid` for a file in the access folder; a web video: `{type:'media', src:'https://…/clip.mp4', caption:''}` | `caption` |
 | columns | `{type:'columns'}`, then `__T.cols(q, c, [i, j])` | (blocks side by side) |
 | callout | `{type:'block', env:'Definition', title:'Couple stress', content:'...'}` (env: a name from `TeXidianAPI.calloutTypes()` — Theorem, Lemma, Corollary, Proposition, Definition, Example, Remark, Note, Proof, Tip, Warning, Important, Info, or the user's own). Its `content` becomes a text block inside it | (blocks inside) |
 
@@ -132,11 +139,16 @@ addressed as `'7.1'` = the 2nd block inside the callout at index 7.
 equation inside: `__T.add(q,{type:'block',env:'Theorem',title:'Gauss',content:'For any closed surface:'})`,
 then `__T.add(q,{type:'equation',tex:'...'},at)` and `__T.put(q, calloutIndex, [eqIndex])`. Headings and callouts
 can't go inside a callout. With a title, the callout shows only the title (no "Theorem 1").
+**Question / answer callouts:** put the question block and the answer blocks inside, then `__T.fold(q, c, '<c>.1', true)`:
+folded, only the question shows; the header's arrow shows the answer.
 
 Not in the API: PDF export (the user clicks Export as PDF), linking PDFs to papers, callout styles. Saying how is fine.
 
 **Citations.** Cite a library paper inside maths: `$\cite{key}$` (several: `$\cite{a, b}$`; keys from `__T.papers()`; in JS strings write `\\cite`).
 The note's References list follows by itself. A key that isn't in the library shows as [?]: add the paper with `__T.bib` first.
+
+**Desmos graphs** need the user's own free Desmos key (they add it in the block: never ask for it, never write it anywhere).
+Equations given in `expressions` are drawn the first time the note is open for editing with a key.
 
 **Pictures that need drawing** (TikZ, Mermaid) are drawn by the app when the note is open on the website; a saved
 TeXidian.html shows only pictures drawn before. Check one with a screenshot only if the user asks.

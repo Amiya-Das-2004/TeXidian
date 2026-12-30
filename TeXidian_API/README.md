@@ -1,4 +1,6 @@
-# TeXidian automation API (`window.TeXidianAPI`, version 8)
+# TeXidian automation API (`window.TeXidianAPI`, version 9)
+
+Version 9 (2026-12-30): Desmos and Video / GIF (`media`) blocks, `addMediaFromAccess`, and the callout fold line (`setCalloutFold`).
 
 For scripts and assistants that drive TeXidian in a browser tab — for example **Claude in Chrome**
 with the `texidian-notes` skill. Rebuilt for the new app; the names follow the old app's API (version 5,
@@ -29,7 +31,7 @@ after the blocks inside it). Insert calls return `{ noteId, index, ids }`.
 | `getNote(noteRef)` | The note object (with `blocks`) |
 | `addNote({ title, folder, tags })` | A new note → `{ id, title }` |
 | `openNote(noteRef)` | Shows the note on screen |
-| `blockTypes()` | `['text','heading','equation','code','table','image','block','tikz','svg','three','mermaid','columns']` (`block` = callout; also accepted: `'callout'`) |
+| `blockTypes()` | `['text','heading','equation','code','table','image','block','tikz','svg','three','mermaid','desmos','media','columns']` (`block` = callout; also accepted: `'callout'`) |
 | `createNewBlock(type, options)` | One new block (not inserted) |
 | `insertBlock(noteRef, blockOrArray, at, { render })` | Inserts block(s); blocks without `id` get one |
 | `addBlock(noteRef, type, options, at)` | Create + insert |
@@ -45,7 +47,13 @@ equation `{ tex, numbered, tag }` · code `{ code, language, title }` · table `
 (LaTeX or Markdown; caption: `\caption{…}` inside) · image `{ url, caption, width (10–100 %), tag, numbered, border }` ·
 callout `{ env, title, content, collapsible }` · tikz `{ code, caption, tag, numbered }` (drawn by the app, on the website) ·
 svg `{ code, caption, width, tag, numbered }` · mermaid `{ code, caption, width, tag, numbered }` (drawn by the app) ·
-three `{ code, caption, height, width }` (three.js quick code or a web page) · columns `{}` (then `setColumnsBlocks`).
+three `{ code, caption, height, width }` (three.js quick code or a web page) · columns `{}` (then `setColumnsBlocks`) ·
+desmos `{ tool, expressions, link, caption, tag, numbered, height, showList }` — `tool`: `graphing` (default), `3d`, `geometry`,
+`scientific`, `fourfunction`; `expressions`: LaTeX lines like `['y=x^2', 'y=\\sin x']`, drawn when the graph first opens (it needs the
+user's own Desmos key; then the graph and its picture are kept in the note); `link`: a desmos.com graph link shown with Desmos's
+embed view when there is no key · media `{ src, name, mime, caption, tag, numbered, width (20–100 %), loop, muted }` — `src`: a
+`data:video/…` / `data:image/gif` text (kept inside the notes file) or a web address; for a file in the access folder use
+`addMediaFromAccess`.
 
 ## Callouts
 
@@ -57,6 +65,7 @@ Headings, callouts (and later 3D / columns) can't go inside.
 | :--- | :--- |
 | `setCalloutBlocks(noteRef, calloutId, blockIds)` | Exactly these blocks inside (they move right after it); `[]` empties it |
 | `addToCallout(noteRef, calloutId, blockIds)` | Adds blocks, keeping what is inside |
+| `setCalloutFold(noteRef, calloutId, blockId, { collapsed })` | The fold line: when the callout is folded, the blocks above `blockId` stay visible (a question) and `blockId` and the ones after it hide (the answer). Makes it collapsible; `blockId: null` removes the line; `collapsed: true` starts it folded |
 | `calloutTypes()` | `[{ name, icon, numbered, custom, light, dark }]` |
 | `setColumnsBlocks(noteRef, columnsId, blockIds)` | These blocks side by side in a Columns block (they move right after it); not headings, Columns or 3D |
 
@@ -119,6 +128,7 @@ Calls return `{ noteId, index, ids, blockId, asset }`. Pictures are stored once 
 | Call | Does |
 | :--- | :--- |
 | `addImageFromAccess(noteRef, fileName, { caption, width, tag, numbered, at })` | From the access folder (old name: `addImageFromInbox`) |
+| `addMediaFromAccess(noteRef, fileName, { caption, width, tag, numbered, loop, muted, at })` | A video / GIF from the access folder → a Video / GIF block. Up to 10 MB it is kept inside the notes file; bigger, the block plays it from the access folder → `{ …, kept }`. Videos a browser can't play (.avi …): the user presses Convert to mp4 in the block |
 | `addImageFromDataUrl(noteRef, dataUrl, opts)` | From a `data:` URL (PNG, JPEG, SVG …) |
 | `addImageFromClipboard(noteRef, opts)` | The picture the user copied (the browser may ask once) |
 

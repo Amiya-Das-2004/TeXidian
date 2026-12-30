@@ -201,6 +201,11 @@ export function renderDesmosBlock(block, ctx) {
     } : { settingsMenu: true });
     dsmLive.add(live);
     if (block.state) { try { calc.setState(block.state); } catch (e) { status.textContent = `The saved ${label} work could not be read: ${e.message || e}`; } }
+    else if (Array.isArray(block.expressions) && block.expressions.length && typeof calc.setExpressions === 'function') {
+      // equations written by the API / an assistant (TeXidianAPI v9: { expressions: ['y=x^2', …] }): drawn once, then kept in the state
+      try { calc.setExpressions(block.expressions.map((l, i) => ({ id: `api${i}`, latex: String(l) }))); } catch (_) { /* (not for this tool) */ }
+      if (editable) setTimeout(() => { if (!calc) return; try { block.state = calc.getState(); delete block.expressions; ctx.changed(block); savePicture(); } catch (_) {} }, 900);
+    }
     if (editable) {
       calc.observeEvent('change', () => {
         clearTimeout(saveTimer);
