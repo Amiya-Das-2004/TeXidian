@@ -42,8 +42,10 @@ export function mergeOldItems(current, incoming, rules) {
     }
     names.add(group + '\u0000' + mergeLower(rules.nameOf(item)));
 
-    if (!rules.idOf(item) || ids.has(rules.idOf(item))) rules.fixId(item);
+    // new ids also when something inside it already uses an id (e.g. a note's block ids: owner, 2026-12-30)
+    if (!rules.idOf(item) || ids.has(rules.idOf(item)) || (rules.clashes && rules.clashes(item))) rules.fixId(item);
     ids.add(rules.idOf(item));
+    if (rules.onAdd) rules.onAdd(item);
     add.push(item);
   });
   return { add, skipped, renamed };

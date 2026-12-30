@@ -9,7 +9,7 @@
 //   A new order of the notes (cards dragged) counts 1; a new folder order counts 1.
 // - Other files can listen for changes with onNotesChange(fn).
 
-import { newNotesFile, newNote, normalizeNotesFile, normalizeNote } from './notes_format.js';
+import { newNotesFile, newNote, normalizeNotesFile, normalizeNote, makeBlockId } from './notes_format.js';
 
 export const NotesState = newNotesFile();
 window.NotesState = NotesState;
@@ -74,12 +74,53 @@ export function addNotesLoadStep(fn) {
   stateLoadSteps.push(fn);
 }
 
+// Two blocks with the SAME id (owner, 2026-12-30: a note brought in with "Connect old files" kept the ids of a note
+// already there → the Save button showed "1" forever, since unsaved changes are counted per block id). Every repeat
+// after the first gets a new id; in its own note, the callout / Columns lists and fold lines that named the old id
+// follow it. Run before the "saved" copy is taken, so it is not a change; the next Save writes the new ids.
+export function fixRepeatedBlockIds(state = NotesState) {
+  const seen = new Set();
+  let fixed = 0;
+  (state.notes || []).forEach((note) => {
+    const remap = new Map();
+    const mine = new Set();
+    (note.blocks || []).forEach((b) => {
+      if (!b || !b.id) return;
+      if (seen.has(b.id) && !mine.has(b.id)) { // first met in ANOTHER note: this note's copy gets a new id
+        let id = makeBlockId();
+        while (seen.has(id)) id = makeBlockId();
+        remap.set(b.id, id);
+        b.id = id;
+        fixed++;
+      } else if (mine.has(b.id)) { // twice in this note: the second one gets a new id (lists keep the first)
+        let id = makeBlockId();
+        while (seen.has(id)) id = makeBlockId();
+        b.id = id;
+        fixed++;
+      }
+      seen.add(b.id);
+      mine.add(b.id);
+    });
+    if (!remap.size) return;
+    const re = id => (remap.has(id) ? remap.get(id) : id);
+    (note.blocks || []).forEach((b) => {
+      if (!b) return;
+      if (Array.isArray(b.members)) b.members = b.members.map(re);
+      if (Array.isArray(b.rows)) b.rows = b.rows.map(row => (Array.isArray(row) ? row.map(re) : row));
+      if (b.foldAt) b.foldAt = re(b.foldAt);
+    });
+  });
+  return fixed;
+}
+
 // Replace everything with a notes file (parsed JSON, old or new). Returns false if it isn't one.
 export function loadNotes(parsed) {
   const file = parsed ? normalizeNotesFile(parsed) : newNotesFile();
   if (!file) return false;
   Object.keys(NotesState).forEach(k => delete NotesState[k]);
   Object.assign(NotesState, file);
+  const repeats = fixRepeatedBlockIds(NotesState);
+  if (repeats) console.info(`[notes] ${repeats} block(s) shared an id with another block: given new ids`);
   stateLoadSteps.forEach((fn) => {
     try { fn(NotesState); } catch (e) { console.error('[notes] load step failed:', e); }
   });

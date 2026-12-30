@@ -86,7 +86,10 @@ function oldFileParts(parsed) {
 
 function oldFileMergeNotes(part) {
   const old = normalizeNotesFile(part);
+  const usedBlockIds = new Set(NotesState.notes.flatMap(n => (n.blocks || []).map(b => b && b.id).filter(Boolean)));
   const result = mergeOldItems(NotesState.notes, old.notes, {
+    clashes: n => (n.blocks || []).some(b => b && usedBlockIds.has(b.id)), // a block id already used → new ids for this note
+    onAdd: n => (n.blocks || []).forEach(b => { if (b && b.id) usedBlockIds.add(b.id); }),
     fingerprint: n => oldFileFingerprint({ ...n, title: mergeBaseName(n.title) }, ['id', 'slug', '_isEditing']),
     nameOf: n => n.title,
     groupOf: n => n.folder || 'General',

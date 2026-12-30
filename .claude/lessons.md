@@ -86,3 +86,4 @@ The note page is its own layer (fixed, z-index 50), so anything that must sit ju
 
 - 2026-12-26 — A new block type must survive a full Save → page reload test (a real file, reopened), not only the in-page note. The notes-file tidier (note_json_paste.js) dropped unknown types; it now keeps them, but still add each new type to JP_NATIVE_TYPES. And a block with its own undo (Desmos) must not let Ctrl+Z reach the note's undo.
 - 2026-12-28 — A block that keeps a picture or file as "asset:…" must be listed in image_store.js forEachBlockImage, or the save drops its data (Desmos pictures were lost this way). Check the saved FILE, not the page, in tests.
+- 2026-12-30 — Block ids must be unique across the whole notes file: the unsaved count, callout / Columns lists and links all go by id. Anything that brings blocks in (old files, paste, API) must give new ids when one is taken.
