@@ -2,6 +2,9 @@
 // Lists the .json files in the connected folder. Click one to link it, or type a
 // new name to start a new file (made in the folder right away). Used for the Notes file, Library.json, Customization.json
 // and Bookmarks.json. Notes (owner, 2026-12-26): the files of the NOTES folder, with "Choose another folder".
+// Google Drive (owner, 2026-12-30: "files are there but TeXidian is unable to see them"): with the drive.file
+// permission Google shows TeXidian only the files it made or that were picked in Google's own window — so a Drive
+// folder gets "Find my files in Google Drive" (the Picker, started in that folder); picked files then show here.
 
 import { checkDriveNotesWritable } from './drive_write_access.js';
 import { openDialog } from '../Common/dialog.js';
@@ -9,6 +12,7 @@ import { showToast } from '../Common/toast.js';
 import { getConnection, listJsonFiles, linkFile } from '../Notes_Data/folder_storage.js';
 import { linkBookmarksFile } from '../../Bookmark/bookmarks_storage.js';
 import { openNotesFolderChooser } from './notes_folder_dialog.js';
+import { PickFromDrive } from '../../Gdrive/drive_picker.js';
 
 const LINK_ROLES = {
   notes:         { title: 'Choose the notes file',          newName: 'Notes.json' },
@@ -61,6 +65,24 @@ async function linkChoose(role, name, close) {
   }
 }
 
+// Google's window, started in the folder: the picked .json files become visible to TeXidian (drive.file). One file
+// picked in this folder → linked at once; else the box opens again with them in the list.
+async function linkFindOnDrive(role, dir, dirName) {
+  let picked = [];
+  try {
+    picked = await PickFromDrive('file', { multiple: true, parentId: dir && dir.id, title: `Pick your ${LINK_ROLES[role].newName.replace('.json', '')} file (or several TeXidian files)` });
+  } catch (e) {
+    showToast(`Google Drive's window could not open: ${e.message || e}`, 'error', 6000);
+    return;
+  }
+  if (!picked || !picked.length) { openLinkFileDialog(role); return; }
+  const here = picked.filter(f => !f.parentId || !dir || !dir.id || f.parentId === dir.id);
+  const away = picked.filter(f => !here.includes(f));
+  if (away.length) showToast(`${away.map(f => f.name).join(', ')} ${away.length === 1 ? 'is' : 'are'} in another Drive folder: move ${away.length === 1 ? 'it' : 'them'} into “${dirName}”, or choose that folder.`, 'error', 7000);
+  if (here.length === 1) { linkChoose(role, here[0].name, () => {}); return; }
+  openLinkFileDialog(role);
+}
+
 // role: 'notes' | 'library' | 'customization' | 'bookmarks'
 export async function openLinkFileDialog(role) {
   const def = LINK_ROLES[role];
@@ -70,6 +92,7 @@ export async function openLinkFileDialog(role) {
   if (role !== 'notes' && !c.folder) return;
   const dir = role === 'notes' ? c.notesFolder : c.folder;
   const dirName = role === 'notes' ? `${c.notesFolderName}${c.notesOnDrive ? ' (Google Drive)' : ''}` : c.folderName;
+  const onDrive = role === 'notes' ? Boolean(c.notesOnDrive) : Boolean(c.onDrive);
 
   if (!document.getElementById('link-file-style')) {
     const style = document.createElement('style');
@@ -83,13 +106,17 @@ export async function openLinkFileDialog(role) {
   const list = files.length
     ? files.map(f => `<button type="button" class="link-file${f === current ? ' is-current' : ''}" data-file="${linkEscape(f)}">
         <span>${linkEscape(f)}</span>${f === current ? '<small>linked</small>' : ''}</button>`).join('')
-    : '<p class="tx-note">No .json files in this folder yet.</p>';
+    : `<p class="tx-note">${onDrive ? 'TeXidian sees no .json file here yet.' : 'No .json files in this folder yet.'}</p>`;
+  const driveFind = onDrive ? `<p class="tx-note" style="margin:0 0 6px">Files you put in this Drive folder yourself (uploaded, or made by another app) stay hidden
+      from TeXidian until you pick them once in Google's window — Google's rule, so TeXidian never sees the rest of your Drive.</p>
+      <button type="button" class="tx-btn" data-drive-find style="margin-bottom:14px">Find my files in Google Drive</button>` : '';
 
   openDialog({
     title: def.title,
     body: `
       <p class="tx-note">Folder: <strong>${linkEscape(dirName)}</strong>${role === 'notes' ? ' <button type="button" class="tx-btn" data-other-folder style="margin-left:6px;height:26px;padding:0 10px">Choose another folder</button>' : ''}</p>
       <div class="link-list">${list}</div>
+      ${driveFind}
       <p class="tx-note">Or start a new file:</p>
       <div class="link-new">
         <input type="text" value="${linkEscape(files.includes(def.newName) ? '' : def.newName)}" placeholder="name.json" aria-label="New file name">
@@ -99,6 +126,7 @@ export async function openLinkFileDialog(role) {
     onOpen: (box, close) => {
       box.addEventListener('click', (e) => {
         if (e.target.closest('[data-other-folder]')) { close(); openNotesFolderChooser(); return; }
+        if (e.target.closest('[data-drive-find]')) { close(); linkFindOnDrive(role, dir, dirName); return; }
         const fileBtn = e.target.closest('[data-file]');
         if (fileBtn) { linkChoose(role, fileBtn.getAttribute('data-file'), close); return; }
         if (e.target.closest('[data-new]')) {
