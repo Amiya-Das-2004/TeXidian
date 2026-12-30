@@ -205,7 +205,7 @@ export async function prepareNotePdf(noteId, opts = {}) {
   copy.querySelectorAll('.is-folded-away').forEach(el => el.classList.remove('is-folded-away')); // folded headings: print everything
   copy.querySelectorAll('.blk-fold').forEach(el => el.remove());
   copy.querySelectorAll('.tix-callout.is-collapsed').forEach(el => el.classList.remove('is-collapsed')); // callouts: everything printed (owner)
-  copy.querySelectorAll('.blk-fold-gap, .blk-fold-more').forEach(el => el.remove());
+  copy.querySelectorAll('.blk-fold-gap').forEach(el => el.remove());
   copy.querySelectorAll('.blk-hwrap.is-folded').forEach(el => el.classList.remove('is-folded'));
   // every block gets its type (for the LaTeX look) and its page-break setting
   const byId = new Map((note.blocks || []).map(b => [b.id, b]));

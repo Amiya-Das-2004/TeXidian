@@ -79,8 +79,8 @@ export function renderCalloutBlock(block, ctx) {
   el.appendChild(view);
   // collapsible: a click on the header folds / unfolds (reading: for now only; editing: saved in the note)
   view.addEventListener('click', (e) => {
-    // its own header or "Show the rest ▾" (not those of a callout inside it)
-    const hit = e.target.closest('.tix-callout-head, .blk-fold-more');
+    // its own header (not that of a callout inside it)
+    const hit = e.target.closest('.tix-callout-head');
     if (!block.collapsible || !hit || hit.closest('.blk-callout-view') !== view) return;
     const box = view.querySelector('.tix-callout');
     const folded = !box.classList.contains('is-collapsed');
@@ -150,7 +150,7 @@ export function renderCalloutBlock(block, ctx) {
   let swallowClick = false;
   slot.addEventListener('mousedown', (e) => {
     swallowClick = false;
-    if (e.target.closest('.blk-fold-gap, .blk-fold-more')) return; // "Fold here" / "Show the rest": one click is enough
+    if (e.target.closest('.blk-fold-gap')) return; // "Fold here": one click is enough
     const item = el.closest('.blk-item');
     if (item && item.contains(document.activeElement)) return; // already selected: the block gets the click
     e.preventDefault();

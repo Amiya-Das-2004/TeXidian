@@ -3,8 +3,9 @@
 // line> }. Collapsed, the blocks above the line stay visible (e.g. a question) and the blocks below hide (the answer);
 // a "Show the rest ▾" bar sits where the line is. Without a fold line, collapsing hides everything, as before.
 // Editing: between the callout's blocks a slim gap shows "Fold here" (like "+ Add block" between note blocks); the
-// line, once set, shows "Folds from here" with ✕ to take it away. PDF: everything is printed (pdf_print.js).
-// calloutFoldIndex(block, ids) · calloutFoldGap(block, id, ctx) · calloutFoldMore() · CALLOUT_FOLD_CSS
+// line, once set, shows "Folds from here" with ✕ to take it away. The header (its > arrow) folds / unfolds, as for
+// every collapsible callout (owner, 2026-12-30: no separate "Show the rest" link). PDF: everything is printed (pdf_print.js).
+// calloutFoldIndex(block, ids) · calloutFoldGap(block, id, ctx) · CALLOUT_FOLD_CSS
 
 export const CALLOUT_FOLD_CSS = `
   .blk-fold-gap { position: relative; height: 16px; margin: -2px 0; display: flex; align-items: center; justify-content: center; }
@@ -18,14 +19,10 @@ export const CALLOUT_FOLD_CSS = `
   .blk-fold-gap button:hover { background: var(--co-ac, var(--accent)); color: #fff; }
   @media (hover: none) { .blk-fold-gap button { opacity: 0.75; transform: none; } }
   .tix-callout.is-collapsed .blk-fold-gap { display: none; }
-  .blk-fold-more { display: none; align-self: flex-start; margin: 4px 0 0; padding: 0; border: 0; background: none; cursor: pointer;
-    color: var(--co-ac, var(--accent)); font: 600 12.5px var(--font-ui); }
-  .blk-fold-more:hover { text-decoration: underline; }
   /* collapsed with a fold line: the body stays, the blocks below the line hide */
   .tix-callout.has-fold.is-collapsed .tix-callout-body { display: block; }
   .tix-callout.has-fold.is-collapsed .tix-callout-head { margin-bottom: .3em; }
   .tix-callout.has-fold.is-collapsed .blk-fold-below { display: none !important; }
-  .tix-callout.has-fold.is-collapsed .blk-fold-more { display: inline-block; }
 `;
 
 // Where the fold line is in these member ids: its index (≥ 1), or -1 (no line / not collapsible)
@@ -54,12 +51,3 @@ export function calloutFoldGap(block, id, ctx) {
   return gap;
 }
 
-// "Show the rest ▾" — shown only while collapsed with a fold line (a click unfolds: callout_block.js)
-export function calloutFoldMore() {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'blk-fold-more';
-  b.contentEditable = 'false';
-  b.textContent = 'Show the rest ▾';
-  return b;
-}

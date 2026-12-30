@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2026-12-30
+- Callout fold: "Show the rest ▾" link removed (owner) — the header's > arrow folds / unfolds, as for every collapsible callout. Tested at 1280 / 375.
 - Callout "Fold here" (owner, agreed on a call): in a collapsible callout, slim gaps between its blocks show "Fold here" (like "+ Add block"); clicking sets { foldAt: id of the first block below the line } (one Ctrl+Z step; the line shows "Folds from here ✕", click to remove). Collapsed: the blocks above the line stay (a question), the ones below hide (the answer), with a "Show the rest ▾" bar; without a line, collapsing hides everything as before (unchanged). PDF: callouts printed open, no fold controls (owner: a plain coloured box). New Notes/Blocks/Callout/callout_fold.js; block_list.js draws the gaps / bar; callout_block.js lets those buttons work with one click (the callout's "first click selects" rule skipped them) and only reacts to its OWN header / bar (not a callout inside it). JSON tidier keeps collapsible / foldAt (remapped); AI format "foldFrom": 2 (NOTE_JSON_FORMAT.md). Tested 1280 dark / 375 light: set line, collapse in editing and reading, Show the rest, old-style callout unchanged, PDF open; t151 / t149 / t124 + one-file build pass.
 
 ## 2026-12-28

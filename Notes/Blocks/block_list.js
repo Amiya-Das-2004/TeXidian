@@ -18,7 +18,7 @@ import { renderCodeBlock, CODE_BLOCK_CSS } from './Code/code_block.js';
 import { renderTableBlock, TABLE_CSS } from './Table/table_block.js';
 import { renderCalloutBlock, CALLOUT_BLOCK_CSS } from './Callout/callout_block.js';
 import { calloutHolders, calloutMembers, isCallout } from './Callout/callout_members.js';
-import { CALLOUT_FOLD_CSS, calloutFoldIndex, calloutFoldGap, calloutFoldMore } from './Callout/callout_fold.js';
+import { CALLOUT_FOLD_CSS, calloutFoldIndex, calloutFoldGap } from './Callout/callout_fold.js';
 import { renderColumnsBlock, COLUMNS_CSS } from './Columns/columns_block.js';
 import { renderTikzBlock, TIKZ_CSS } from './TikZ/tikz_block.js';
 import { renderThreeBlock, THREE_CSS } from './Three_D/three_block.js';
@@ -159,7 +159,6 @@ export function renderBlockList(blocks, ctx) {
         const inner = i >= 0 ? drawOne(blocks[i], i) : null;
         if (!inner) return;
         if (editing && block.collapsible && shown > 0) el._dockSlot.appendChild(calloutFoldGap(block, id, ctx));
-        if (foldK > 0 && k === foldK) el._dockSlot.appendChild(calloutFoldMore());
         if (foldK > 0 && k >= foldK) inner.classList.add('blk-fold-below');
         el._dockSlot.appendChild(inner);
         shown++;
