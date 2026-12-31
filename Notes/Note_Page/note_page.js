@@ -8,6 +8,8 @@
 // The floating toolbar sits at the bottom (/Notes/Floating_Toolbar/); its side panel button
 // opens the side panel on the left (/Notes/Side_Panel/).
 
+import { isDeck } from '../../Slides/slides_data.js';
+import { mountDeckEditor, unmountDeckEditor, isDeckEditorOpen } from '../../Slides/deck_editor.js';
 import './heading_fold.js'; // ▾ beside a heading folds what is under it (owner, 2026-12-24)
 import { onNotesChange, getNote } from '../../src/Notes_Data/notes_state.js';
 import { onThemeChange } from '../../src/Theme/theme.js';
@@ -89,6 +91,7 @@ function pageBuild() {
     if (!pageNoteId || pageEl.hidden || isEditorWriting()) return;
     const note = getNote(pageNoteId);
     if (!note) return; // note_route.js goes back to the cards
+    if (isDeck(note) && isDeckEditorOpen()) return; // (a deck's editor draws itself: a redraw would lose its place)
     pageFill(note);
     setSidePanelNote(note);
   });
@@ -100,6 +103,12 @@ function pageBuild() {
 
 function pageFill(note) {
   if (!note) return;
+  if (isDeck(note)) { // a slide deck (Slides/): its own editor fills the page
+    pageEl.innerHTML = '<div class="deck-page"></div>';
+    mountDeckEditor(pageEl.querySelector('.deck-page'), note);
+    return;
+  }
+  unmountDeckEditor();
   pageEl.innerHTML = `
     <div class="note-page-inner">
       <h1 class="note-page-title">${pageEscape(note.title || 'Untitled Note')}</h1>
@@ -142,6 +151,7 @@ export function openNotePage(note) {
 export function closeNotePage() {
   if (!pageEl || pageEl.hidden) return;
   unmountBlockEditor(); // saves what was typed
+  unmountDeckEditor();
   pageEl.hidden = true;
   pageNoteId = '';
   document.body.classList.remove('note-open');

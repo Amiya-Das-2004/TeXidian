@@ -46,13 +46,15 @@ export function openNoteMenu(note, x, y) {
   openPopupMenu({
     title: note.title || 'Untitled Note',
     x, y,
-    items: [
-      { key: 'html', iconName: 'code', label: 'Export as HTML', hint: 'read-only file' },
-      { key: 'pdf', iconName: 'file', label: 'Export as PDF', hint: 'A4, LaTeX look' },
-      'sep',
-      { key: 'copy', iconName: 'copy', label: 'Copy note' },
-      { key: 'duplicate', iconName: 'layers', label: 'Duplicate' },
-    ],
+    items: note.kind === 'slides' // a slide deck (owner, 2026-12-31): copy, no duplicate, no PDF; its HTML export comes with Slides step 4
+      ? [{ key: 'copy', iconName: 'copy', label: 'Copy slides' }]
+      : [
+        { key: 'html', iconName: 'code', label: 'Export as HTML', hint: 'read-only file' },
+        { key: 'pdf', iconName: 'file', label: 'Export as PDF', hint: 'A4, LaTeX look' },
+        'sep',
+        { key: 'copy', iconName: 'copy', label: 'Copy note' },
+        { key: 'duplicate', iconName: 'layers', label: 'Duplicate' },
+      ],
     onPick: (key) => {
       if (key === 'pdf') openPdfExportDialog(note.id);
       if (key === 'html') exportNotesAsHtml([note], note.title || 'Untitled Note');

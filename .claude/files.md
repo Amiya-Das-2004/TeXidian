@@ -295,3 +295,7 @@ TeXidian/
 | `FFmpeg/lib/` | the ffmpeg.wasm program (GPL; licence + notice in FFmpeg/) |
 | `ACKNOWLEDGEMENTS.md` | every open-source project TeXidian uses, with GitHub links and licences |
 | `Notes/Blocks/Callout/callout_fold.js` | "Fold here" line in a collapsible callout: blocks above stay visible when folded |
+| `Slides/slides_data.js` | a slide deck's data: new deck, slides, block boxes, copy / paste slides |
+| `Slides/slide_render.js` | draws one slide at true size (editor, strip pictures, Present); slide CSS |
+| `Slides/deck_editor.js` | the deck editor: strip, slide, add / move / resize / edit blocks, undo |
+| `Slides/deck_present.js` | Present: full-screen slides, keys and clicks |

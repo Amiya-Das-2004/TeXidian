@@ -283,6 +283,8 @@ Step 5 — Extras (one at a time)
 ## 💭 Ideas to discuss — NOT started (owner, 2026-12-27). Temporary plan: we discuss each in detail, one after the other, before any building.
 
 ### Idea 1 — Slides (a Beamer-level presenter, no LaTeX template fights)
+Build order (agreed 2026-12-31): [x] 1. decks + slides + free-placed blocks + Present (done 2026-12-31) · [ ] 2. themes, style designer, templates in Customization.json · [ ] 3. step-by-step reveals, sections + contents slide, footer, References · [ ] 4. HTML export that presents itself, then the API and skill.
+Decided: each deck keeps its own style; Customization.json holds only templates (saving / using one needs it on the website); decks work without it.
 What the owner described:
 - The notes "+" (add) button gets a switch: **Note** / **Slide**. Note → a note (as now); Slide → a slide deck.
 - Deck cards look like note cards; a small **Note** / **Slide** label tells them apart (place not decided — maybe beside the ⋯ button).

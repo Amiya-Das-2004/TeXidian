@@ -586,6 +586,7 @@ export function CreateCardElement(note, { isSelected = false, onRefresh = null }
       </div>
 
       <div class="note-card-actions">
+        <span class="note-card-kind${note.kind === 'slides' ? ' is-slides' : ''}" title="${note.kind === 'slides' ? 'A slide deck' : 'A note'}">${note.kind === 'slides' ? 'Slides' : 'Note'}</span>
         <button class="note-card-action-btn more-btn" type="button" title="More: duplicate, move to folder, merge" aria-haspopup="menu">
           <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
             <circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>

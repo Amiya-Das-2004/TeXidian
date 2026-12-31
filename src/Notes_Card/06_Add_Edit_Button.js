@@ -1,5 +1,6 @@
 // Old file from the Notes branch (A_Notes_Card_View/01_Navbar/06_Add_Edit_Button.js): the
 // new-note / edit-note box. TeXidian change: only the import lines.
+import { newDeck } from '../../Slides/slides_data.js';
 import { NotesState, SaveNotesState } from '../Notes_Data/notes_state.js';
 import { escapeHtml, getAvailableFolders } from './02_Utils.js';
 import { renameWikiLinks } from '../../Interconnected_Notes/link_rewrite.js';
@@ -392,6 +393,17 @@ export function GetNoteModalHTML() {
         </div>
 
         <div class="notes-modal-body">
+          <!-- 0. A note or a slide deck (owner, 2026-12-31; only when adding) -->
+          <div class="notes-kind-switch" id="notes-modal-kind" role="radiogroup" aria-label="Make a note or slides"
+            style="display:flex;gap:4px;padding:3px;margin-bottom:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);width:max-content">
+            <button type="button" data-kind="note" class="is-on" role="radio" aria-checked="true">Note</button>
+            <button type="button" data-kind="slides" role="radio" aria-checked="false">Slides</button>
+          </div>
+          <style>
+            .notes-kind-switch button { height: 28px; padding: 0 16px; border-radius: 7px; border: 0; background: transparent; color: var(--text-secondary);
+              font: 600 12.5px var(--font-ui); cursor: pointer; }
+            .notes-kind-switch button.is-on { background: var(--accent); color: #fff; }
+          </style>
           <!-- 1. Title -->
           <div class="notes-form-group">
             <label for="notes-modal-title-input">Title</label>
@@ -641,7 +653,15 @@ export function OpenNoteModal(note = null) {
     ? JSON.parse(JSON.stringify(note.properties))
     : [];
 
-  if (titleText) titleText.textContent = note ? 'Edit Note Card' : 'Add Note Card';
+  if (titleText) titleText.textContent = note ? (note.kind === 'slides' ? 'Edit Slides Card' : 'Edit Note Card') : 'Add Note Card';
+  const saveBtn = document.getElementById('notes-modal-save-btn');
+  if (saveBtn) saveBtn.textContent = 'Save Note';
+  const kindSwitch = document.getElementById('notes-modal-kind');
+  if (kindSwitch) { // Note / Slides: only for a new card
+    kindSwitch.style.display = note ? 'none' : 'flex';
+    modal.dataset.kind = 'note';
+    kindSwitch.querySelectorAll('button').forEach((b) => { const on = b.dataset.kind === 'note'; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); });
+  }
   if (titleInput) {
     titleInput.value = note ? (note.title || '') : '';
     titleInput.style.borderColor = '';
@@ -748,6 +768,13 @@ function saveNoteFromModal() {
     // Strict safeguard: When editing, NEVER fall through to creating a new empty note!
   } else {
     // Add Mode: Only genuine note creation creates a new note card
+    if (modal.dataset.kind === 'slides') { // a slide deck (Slides/slides_data.js)
+      NotesState.notes.unshift(newDeck({ title, folder, tags, properties }));
+      SaveNotesState();
+      CloseNoteModal();
+      if (OnNoteModalUpdate) OnNoteModalUpdate();
+      return;
+    }
     const newId = 'note_' + Date.now();
     const newNote = {
       id: newId,
@@ -841,6 +868,16 @@ export function InitNoteModal(onUpdate) {
     }
 
     if (e.target.closest('#notes-modal-save-btn')) { saveNoteFromModal(); }
+    const kindBtn = e.target.closest('#notes-modal-kind [data-kind]');
+    if (kindBtn) {
+      const m = document.getElementById('notes-add-edit-modal');
+      m.dataset.kind = kindBtn.dataset.kind;
+      kindBtn.parentElement.querySelectorAll('button').forEach((b) => { const on = b === kindBtn; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); });
+      const head = document.getElementById('notes-modal-title-text');
+      if (head) head.textContent = kindBtn.dataset.kind === 'slides' ? 'Add Slides' : 'Add Note Card';
+      const save = document.getElementById('notes-modal-save-btn');
+      if (save) save.textContent = kindBtn.dataset.kind === 'slides' ? 'Create Slides' : 'Save Note';
+    }
   });
 
   // Live-bind property row inputs (rows are recreated freely by renderModalProperties)

@@ -137,6 +137,17 @@ export function renderBlockPreview(block, ctx) {
   return el;
 }
 
+// One block drawn with THIS ctx, editable or not, without the note's strip or gaps (the Slides editor, 2026-12-31:
+// a block on a slide is edited with its own tools; el._barTools holds its strip tools). A callout: its box only.
+export function renderBlockAlone(block, ctx) {
+  listEnsureStyle();
+  const draw = LIST_RENDERERS[block.type || 'text'];
+  const el = draw ? draw(block, ctx) : listLater(block);
+  el.dataset.blockId = block.id || '';
+  if (isCallout(block) && el._dockSlot) el._dockSlot.remove();
+  return el;
+}
+
 export function renderBlockList(blocks, ctx) {
   listEnsureStyle();
   const list = document.createElement('div');
