@@ -1,9 +1,10 @@
 // deck_present.js — Present (owner, 2026-12-31): the deck full screen, one slide at a time, scaled to the screen.
-// → / Space / Page Down / click: next · ← / Page Up: back · Home / End · Esc: leave. Videos play inside the slide
+// → / Space / Page Down / click: next (first the slide's \pause steps, then the next slide) · ← / Page Up: back ·
+// Home / End · Esc: leave. Too much on a slide shrinks to fit, as in the editor. Videos play inside the slide
 // (their own controls); Desmos / 3D show their saved picture with ▶ to make them live.
 // presentDeck(deck, startIndex)
 
-import { renderSlide, fitSlide } from './slide_render.js';
+import { renderSlide, fitSlide, shrinkSlideToFit, slideSteps } from './slide_render.js';
 import { deckSlides } from './slides_data.js';
 
 const PRESENT_CSS = `
@@ -26,6 +27,7 @@ export function presentDeck(deck, startIndex = 0) {
   }
   const slides = deckSlides(deck);
   let at = Math.max(0, Math.min(slides.length - 1, startIndex));
+  let step = 0;
   const wrap = document.createElement('div');
   wrap.className = 'deck-present';
   wrap.tabIndex = -1;
@@ -36,12 +38,15 @@ export function presentDeck(deck, startIndex = 0) {
   const hold = wrap.querySelector('.deck-present-hold');
   const draw = () => {
     hold.innerHTML = '';
-    const el = renderSlide(deck, slides[at], at);
+    const el = renderSlide(deck, slides[at], at, { step });
     hold.appendChild(el);
     fitSlide(el, hold, window.innerWidth, window.innerHeight);
+    shrinkSlideToFit(el);
     wrap.querySelector('.deck-present-no').textContent = `${at + 1} / ${slides.length}`;
   };
-  const go = (i) => { const n = Math.max(0, Math.min(slides.length - 1, i)); if (n !== at) { at = n; draw(); } };
+  const go = (i, atStep = 0) => { const n = Math.max(0, Math.min(slides.length - 1, i)); if (n !== at || atStep !== step) { at = n; step = atStep; draw(); } };
+  const next = () => { if (step < slideSteps(deck, slides[at])) { step++; draw(); } else if (at < slides.length - 1) go(at + 1, 0); };
+  const back = () => { if (step > 0) { step--; draw(); } else if (at > 0) go(at - 1, slideSteps(deck, slides[at - 1])); };
   const leave = () => {
     document.removeEventListener('keydown', onKey, true);
     window.removeEventListener('resize', draw);
@@ -53,22 +58,22 @@ export function presentDeck(deck, startIndex = 0) {
     const typing = e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"], .dcg-container');
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); leave(); return; }
     if (typing) return;
-    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); go(at + 1); }
-    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); go(at - 1); }
+    if (['ArrowRight', 'PageDown', ' ', 'Enter', 'ArrowDown'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); next(); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); back(); }
     else if (e.key === 'Home') { e.preventDefault(); go(0); }
     else if (e.key === 'End') { e.preventDefault(); go(slides.length - 1); }
   };
   const onFs = () => { if (!document.fullscreenElement && wrap.isConnected) leave(); };
   wrap.addEventListener('click', (e) => {
     const b = e.target.closest('[data-p]');
-    if (b) { e.stopPropagation(); if (b.dataset.p === 'prev') go(at - 1); else if (b.dataset.p === 'next') go(at + 1); else leave(); return; }
+    if (b) { e.stopPropagation(); if (b.dataset.p === 'prev') back(); else if (b.dataset.p === 'next') next(); else leave(); return; }
     if (e.target.closest('video, button, a, input, .blk-dsm, .blk-3d, .blk-media')) return; // (their own clicks)
-    go(at + 1);
+    next();
   });
   document.addEventListener('keydown', onKey, true);
   window.addEventListener('resize', draw);
   draw();
   wrap.focus();
   if (wrap.requestFullscreen) wrap.requestFullscreen().then(() => { document.addEventListener('fullscreenchange', onFs); draw(); }).catch(() => {});
-  return { leave, go: i => go(i), get at() { return at; } };
+  return { leave, go: i => go(i), next, back, get at() { return at; }, get step() { return step; } };
 }

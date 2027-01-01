@@ -137,6 +137,16 @@ export function imagesForSave(state = NotesState) {
     const data = imageData(v);
     if (data) out[imageRefHash(v)] = data;
   })));
+  // a slide deck's files (Slides/: pictures / videos added with + File, used by its code) — kept too
+  (state.notes || []).forEach((note) => {
+    if (!note || !note.files || typeof note.files !== 'object') return;
+    Object.values(note.files).forEach(f => ['src', 'url', 'poster'].forEach((k) => {
+      const v = f && f[k];
+      if (!isImageRef(v)) return;
+      const data = imageData(v);
+      if (data) out[imageRefHash(v)] = data;
+    }));
+  });
   return out;
 }
 

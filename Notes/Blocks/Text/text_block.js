@@ -260,8 +260,10 @@ export function renderTextBlock(block, ctx) {
     const sel = getSelectionOffsets(el) || { start: String(block.content || '').length, end: String(block.content || '').length };
     const raw = String(block.content || '');
     if (FORMAT_TOOLS[name] && textLiteralAt(raw, sel.start)) return;
-    const fmt = name === 'color' ? { open: `\\textcolor{${style}}{`, close: '}', name: 'Colour' } : FORMAT_TOOLS[name]; // colour: "light|dark"
-    if (name === 'color' && textLiteralAt(raw, sel.start)) return;
+    const fmt = name === 'color' ? { open: `\\textcolor{${style}}{`, close: '}', name: 'Colour' }
+      : name === 'size' ? { open: `{\\${style} `, close: '}', name: 'Size' } // a text size: {\Large …} (block_bar.js)
+        : FORMAT_TOOLS[name]; // colour: "light|dark"
+    if ((name === 'color' || name === 'size') && textLiteralAt(raw, sel.start)) return;
     const t = fmt ? toggleFormat(raw, sel.start, sel.end, fmt) : toggleLineFormat(raw, sel.start, sel.end, name, style);
     apply(t.raw, t.start, t.end);
   };

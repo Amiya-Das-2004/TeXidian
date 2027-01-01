@@ -7,6 +7,8 @@
 // Inside a line (also what the old app wrote):
 //   **bold**  <b> <strong> \textbf{}       *italic*  _italic_  <i> <em>
 //   <u>underline</u>  \underline{}         ==highlight==  <mark>
+//   sizes (owner, 2027-01-01, LaTeX's names and steps): \tiny \scriptsize \footnotesize \small \normalsize \large
+//   \Large \LARGE \huge \Huge — as \Large{text} or {\Large text}
 //   ~~strike~~  <s> <del>                  `code`  <code>
 //   \textcolor{red}{text}                  [text](https://…)   bare https://… links
 //   [[Wiki link]] / [[Note^block]] / [[Note|shown text]] → a link to that note (Interconnected_Notes/; grey if no such note)
@@ -31,6 +33,10 @@ export const FORMAT_CSS = `
   .fmt-strong { font-weight: 700; }
   .fmt-em { font-style: italic; }
   .fmt-u { text-decoration: underline; text-underline-offset: 2px; }
+  .fmt-size { line-height: 1.25; }
+  .fmt-size-tiny { font-size: 0.5em; } .fmt-size-scriptsize { font-size: 0.7em; } .fmt-size-footnotesize { font-size: 0.8em; }
+  .fmt-size-small { font-size: 0.9em; } .fmt-size-normalsize { font-size: 1em; } .fmt-size-large { font-size: 1.2em; }
+  .fmt-size-Large { font-size: 1.44em; } .fmt-size-LARGE { font-size: 1.728em; } .fmt-size-huge { font-size: 2.074em; } .fmt-size-Huge { font-size: 2.488em; }
   .fmt-s { text-decoration: line-through; opacity: 0.75; }
   .fmt-mark { background: rgba(250, 204, 21, 0.35); border-radius: 3px; padding: 0 1px; }
   [data-theme="light"] .fmt-mark { background: rgba(250, 204, 21, 0.45); }
@@ -91,6 +97,9 @@ const FMT_WRAPS = [
   ['<s>', '</s>', 'fmt-s'], ['<del>', '</del>', 'fmt-s'],
 ];
 const FMT_COMMANDS = { '\\textbf': 'fmt-strong', '\\underline': 'fmt-u', '\\textit': 'fmt-em', '\\emph': 'fmt-em' };
+export const FMT_SIZES = ['tiny', 'scriptsize', 'footnotesize', 'small', 'normalsize', 'large', 'Large', 'LARGE', 'huge', 'Huge'];
+FMT_SIZES.forEach((n) => { FMT_COMMANDS[`\\${n}`] = `fmt-size fmt-size-${n}`; }); // \Large{text}
+const FMT_SIZE_GROUP = new RegExp(`^\\{\\\\(${FMT_SIZES.join('|')})\\s+`); // {\Large text}
 
 // Format part of a line: raw text `s` that starts at raw position `base`.
 // opt (the LIVE line — the one being typed on; owner, 2026-12-24):
@@ -187,8 +196,18 @@ export function formatInline(s, base = 0, opt = null) {
         i = close + 1; runStart = base + i; continue;
       }
     }
-    // \textbf{} \underline{} \textit{} \emph{}
-    if ((m = /^(\\[a-z]+)\{/.exec(rest)) && FMT_COMMANDS[m[1]]) {
+    // {\Large text}: a size for what is inside the braces
+    if ((m = FMT_SIZE_GROUP.exec(rest))) {
+      const close = fmtBrace(s, i);
+      if (close > 0) {
+        if (asCode(i, close + 1 - i)) { i = close + 1; runStart = base + i; continue; }
+        flush(at);
+        out += `<span class="fmt-size fmt-size-${m[1]}"${src(s.slice(i, close + 1))}>${formatInline(s.slice(i + m[0].length, close), at + m[0].length)}</span>`;
+        i = close + 1; runStart = base + i; continue;
+      }
+    }
+    // \textbf{} \underline{} \textit{} \emph{} and the sizes \Large{} …
+    if ((m = /^(\\[A-Za-z]+)\{/.exec(rest)) && FMT_COMMANDS[m[1]]) {
       const close = fmtBrace(s, i + m[0].length - 1);
       if (close > 0) {
         if (asCode(i, close + 1 - i)) { i = close + 1; runStart = base + i; continue; }
@@ -303,7 +322,8 @@ const TOKEN_PATTERNS = [
   [/(?<!\\)\$\$([^$\n]+?)\$\$/g, 2, 2], [/(?<!\\)\$([^$\n]+?)\$/g, 1, 1], [/`([^`\n]+)`/g, 1, 1],
   [/\*\*(.+?)\*\*/g, 2, 2], [/~~(.+?)~~/g, 2, 2], [/==(.+?)==/g, 2, 2], [/<u>(.+?)<\/u>/g, 3, 4],
   [/(?<!\*)\*(?![\s*])([^*\n]+?)\*(?!\*)/g, 1, 1], [/\\textcolor\{[^}]*\}\{([^}\n]*)\}/g, null, 1],
-  [/\\(?:textbf|underline|textit|emph)\{([^}\n]*)\}/g, null, 1], [/\[\[([^\]\n]+)\]\]/g, 2, 2], [/\[([^\]\n]+)\]\([^)\s]+\)/g, 1, null],
+  [/\\(?:textbf|underline|textit|emph|tiny|scriptsize|footnotesize|small|normalsize|large|Large|LARGE|huge|Huge)\{([^}\n]*)\}/g, null, 1],
+  [/\{\\(?:tiny|scriptsize|footnotesize|small|normalsize|large|Large|LARGE|huge|Huge)\s+([^}\n]*)\}/g, null, 1], [/\[\[([^\]\n]+)\]\]/g, 2, 2], [/\[([^\]\n]+)\]\([^)\s]+\)/g, 1, null],
 ];
 export function inlineTokens(line) {
   const out = [];

@@ -79,6 +79,19 @@ function barFormat(name, style) {
   else showToast('Click into some text first');
 }
 
+// Text size (owner, 2027-01-01): LaTeX's sizes around the selection — {\Large …} (inline_format.js draws it)
+const BAR_SIZES = [['tiny', '0.5'], ['scriptsize', '0.7'], ['footnotesize', '0.8'], ['small', '0.9'], ['normalsize', '1'], ['large', '1.2'], ['Large', '1.44'], ['LARGE', '1.73'], ['huge', '2.07'], ['Huge', '2.49']];
+function barSizeMenu(btn) {
+  const target = document.activeElement;
+  if (!target || typeof target._format !== 'function') { showToast('Click into some text first'); return; }
+  const r = btn.getBoundingClientRect();
+  openPopupMenu({
+    title: 'Text size (selected text)', x: r.left, y: r.bottom + 6, keepFocus: true,
+    items: BAR_SIZES.map(([k, em]) => ({ key: k, glyph: 'A', glyphStyle: `font-size:${Math.min(20, 11 * Number(em))}px`, label: `\\${k}`, hint: `×${em}` })),
+    onPick: (k) => { if (typeof target._format === 'function') target._format('size', k); },
+  });
+}
+
 // The List button: one menu — bullets (mark + name), numbered styles, task (owner, 2026-12-22).
 // The menu does not take the cursor, so the text stays in editing with its selection.
 function barListMenu(btn) {
@@ -207,6 +220,7 @@ export function makeBlockBar(block, ctx, number = 0, { inside = false, extra = n
     ${btn('data-fmt', 'highlight', 'Highlight (Ctrl+Shift+H)', 'txt', '<span class="blk-hl-h">H</span>')}
     ${BAR_MORE.map(([k, label, title]) => btn('data-fmt', k, title, 'txt', barEscape(label))).join('')}
     ${btn('data-list', '1', 'List: bullets, numbered, task', 'txt', '☰ List ▾')}
+    ${btn('data-size', '1', 'Text size of the selected text (\\small, \\Large …)', 'txt', '<span style="font-size:10px">A</span>A ▾')}
     <span class="blk-cap" role="group" aria-label="Text colour">${btn('data-col', 'apply', 'Colour the text', 'cap-l', '+')}${btn('data-col', 'pick', 'Choose the colour', 'cap-m', '<span class="blk-cap-dot"></span>')}${btn('data-col', 'used', 'Colours used in this note', 'cap-r', '▾')}</span>`
     : (block.type === 'heading' ? barHeadingTools(block, ctx, btn) : '');
   // ↑ ↓ duplicate delete ✓ stay together on one row, at the right (also when the strip wraps: owner)
@@ -226,6 +240,7 @@ export function makeBlockBar(block, ctx, number = 0, { inside = false, extra = n
     if (b.dataset.act) ctx.blockAction(block, b.dataset.act);
     else if (b.dataset.head) barHeadingClick(block, ctx, b);
     else if (b.dataset.list) barListMenu(b);
+    else if (b.dataset.size) barSizeMenu(b);
     else if (b.dataset.col) barColourClick(bar, ctx, b);
     else if (b.dataset.fmt) barFormat(b.dataset.fmt);
   });

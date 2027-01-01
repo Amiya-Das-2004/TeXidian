@@ -1,31 +1,27 @@
-// slides_data.js — a slide deck (owner, 2026-12-31; plan.md "Idea 1 — Slides", step 1).
+// slides_data.js — a slide deck (owner, 2026-12-31 / 2027-01-01; plan.md "Idea 1 — Slides").
 // A deck is a note with kind 'slides', kept in Notes.json like any note (folders, search, Save, Drive all work):
 //   { …note fields, kind: 'slides', aspect: '16:9' | '4:3', style: { … its OWN copy of its look },
-//     slides: [{ id, layout: 'title' | 'normal', title, subtitle, author, institute, date }],
-//     blocks: [{ …a normal TeXidian block, slide: <slide id>, box: { x, y, w, h } (% of the slide), z }] }
-// The blocks stay in note.blocks, so pictures / videos are saved, counted and exported like a note's.
+//     slides: [{ id, layout: 'title' | 'normal', code }]       — each slide's own code (slide_code.js)
+//     files: { 'wave.mp4': { src | url | file, name, mime } }  — pictures / videos added with + File or dropped
+//     blocks: [ … ] }                                           — the blocks the code makes (compileDeck), kept in
+//       note.blocks so pictures / videos are saved, counted, searched and exported like a note's
 // Templates of looks go in Customization.json (step 2); a deck never needs that file.
-// isDeck · newDeck · deckSize · deckSlides · slideBlocks · addSlide · removeSlide · moveSlide · copySlideData ·
-// pasteSlideData · newSlideBlock · DECK_DEFAULT_STYLE
 
-import { makeBlockId } from '../src/Notes_Data/notes_format.js';
+import { parseSlideCode, slideItemBlocks, starterSlideCode } from './slide_code.js';
+import { GetCalloutTypes } from '../Notes/Blocks/Callout/callout_types.js';
 
 export const DECK_ASPECTS = { '16:9': [1280, 720], '4:3': [960, 720] };
 
-// The plain look (step 2 brings themes and the style designer)
+// The plain look (step 2 brings themes and the style designer). Sizes in slide pixels (a 1280 px wide slide).
 export const DECK_DEFAULT_STYLE = {
   name: 'Plain', background: '#ffffff', text: '#1a1d2e', accent: '#2f5aa8', font: 'lmodern',
-  titleSize: 40, textSize: 26, footer: { page: true },
+  titleSize: 46, textSize: 31, footer: { page: true },
 };
 
 export const isDeck = note => Boolean(note && note.kind === 'slides');
 
 export function makeSlideId() {
-  return `s_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-}
-
-function deckToday() {
-  return new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  return `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
 // A new deck (the note object; not yet in the notes)
@@ -38,41 +34,37 @@ export function newDeck({ title = 'Untitled slides', folder = 'General', tags = 
     meta: { created: new Date().toISOString().slice(0, 10), author: 'User' },
     aspect: DECK_ASPECTS[aspect] ? aspect : '16:9',
     style: JSON.parse(JSON.stringify(DECK_DEFAULT_STYLE)),
-    slides: [{ id: makeSlideId(), layout: 'title', title, subtitle: '', author: '', institute: '', date: deckToday() }],
+    slides: [{ id: makeSlideId(), layout: 'title', code: starterSlideCode('title', title) }],
+    files: {},
     blocks: [],
   };
 }
 
-// [width, height] of the deck's slides in slide pixels (everything on a slide is drawn at this size, then scaled)
 export function deckSize(deck) {
   return DECK_ASPECTS[deck && deck.aspect] || DECK_ASPECTS['16:9'];
 }
 
 export function deckStyle(deck) {
-  return { ...DECK_DEFAULT_STYLE, ...((deck && deck.style) || {}), footer: { ...DECK_DEFAULT_STYLE.footer, ...(((deck && deck.style) || {}).footer || {}) } };
+  const s = (deck && deck.style) || {};
+  return { ...DECK_DEFAULT_STYLE, ...s, footer: { ...DECK_DEFAULT_STYLE.footer, ...(s.footer || {}) } };
 }
 
-// The deck's slides (made safe: always at least the title page)
+// The deck's slides (made safe: always at least the title page; a slide without code gets its starter code)
 export function deckSlides(deck) {
   if (!Array.isArray(deck.slides)) deck.slides = [];
-  if (!deck.slides.length) deck.slides.push({ id: makeSlideId(), layout: 'title', title: deck.title || '', subtitle: '', author: '', institute: '', date: deckToday() });
+  if (!deck.slides.length) deck.slides.push({ id: makeSlideId(), layout: 'title', code: starterSlideCode('title', deck.title || '') });
+  deck.slides.forEach((s) => { if (typeof s.code !== 'string') s.code = starterSlideCode(s.layout, s.title || ''); });
   if (!Array.isArray(deck.blocks)) deck.blocks = [];
+  if (!deck.files || typeof deck.files !== 'object') deck.files = {};
   return deck.slides;
 }
 
-// The blocks on one slide, back to front
-export function slideBlocks(deck, slideId) {
-  return (deck.blocks || []).filter(b => b && b.slide === slideId).sort((a, b) => (Number(a.z) || 0) - (Number(b.z) || 0));
-}
-
-// A new normal slide after index `after` → the slide
 export function addSlide(deck, after = deckSlides(deck).length - 1) {
-  const slide = { id: makeSlideId(), layout: 'normal', title: '' };
+  const slide = { id: makeSlideId(), layout: 'normal', code: starterSlideCode('normal') };
   deckSlides(deck).splice(Math.max(0, after + 1), 0, slide);
   return slide;
 }
 
-// Take a slide away, with its blocks (the last slide stays)
 export function removeSlide(deck, slideId) {
   const list = deckSlides(deck);
   if (list.length <= 1) return false;
@@ -90,36 +82,79 @@ export function moveSlide(deck, from, to) {
   list.splice(Math.max(0, Math.min(list.length, to)), 0, s);
 }
 
-// A slide and its blocks as plain data (for Copy slide)
+// A slide as plain data (Copy slide): its code and the files its code names
 export function copySlideData(deck, slideId) {
   const slide = deckSlides(deck).find(s => s.id === slideId);
   if (!slide) return null;
-  return JSON.parse(JSON.stringify({ kind: 'texidian-slide', slide, blocks: slideBlocks(deck, slideId) }));
+  const files = {};
+  Object.keys(deck.files || {}).forEach((n) => { if (slide.code.includes(n)) files[n] = deck.files[n]; });
+  return JSON.parse(JSON.stringify({ kind: 'texidian-slide', layout: slide.layout, code: slide.code, files }));
 }
 
-// Paste copied slide data after index `after`: new ids for the slide and every block → the new slide
 export function pasteSlideData(deck, data, after) {
-  if (!data || data.kind !== 'texidian-slide' || !data.slide) return null;
-  const slide = { ...JSON.parse(JSON.stringify(data.slide)), id: makeSlideId() };
-  deckSlides(deck).splice(Math.max(0, after + 1), 0, slide);
-  (data.blocks || []).forEach((b) => { deck.blocks.push({ ...JSON.parse(JSON.stringify(b)), id: makeBlockId(), slide: slide.id }); });
+  if (!data || data.kind !== 'texidian-slide') return null;
+  deckSlides(deck);
+  Object.entries(data.files || {}).forEach(([n, f]) => { if (!deck.files[n]) deck.files[n] = f; });
+  const slide = { id: makeSlideId(), layout: data.layout === 'title' ? 'title' : 'normal', code: String(data.code || '') };
+  deck.slides.splice(Math.max(0, after + 1), 0, slide);
   return slide;
 }
 
-// A new block (from block_menu.js make()) on a slide, in the middle, in front of the others
-export function newSlideBlock(deck, slideId, made) {
-  const z = slideBlocks(deck, slideId).reduce((m, b) => Math.max(m, Number(b.z) || 0), 0) + 1;
-  const big = ['image', 'media', 'desmos', 'three', 'tikz', 'svg', 'mermaid', 'table', 'code'].includes(made.type);
-  const w = big ? 60 : 80;
-  let h = big ? 56 : (made.type === 'equation' ? 16 : 20);
-  // below what is already there (owner, 2026-12-31: new blocks landed on top of each other); no room → a small step
-  const others = slideBlocks(deck, slideId).map(b => b.box).filter(Boolean);
-  const bottom = others.reduce((m, b) => Math.max(m, b.y + b.h), 17);
-  let x = (100 - w) / 2;
-  let y = bottom + 2;
-  if (y + h > 93) {
-    if (93 - y >= 10) h = 93 - y; else { const k = others.length % 6; x = 8 + k * 3; y = 20 + k * 3; h = Math.min(h, 70 - k * 3); }
-  }
-  const box = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, w, h: Math.round(h * 10) / 10 };
-  return { ...made, id: makeBlockId(), slide: slideId, box, z };
+// ---------- code → blocks ----------
+
+const deckParsed = new Map(); // slide id → { code, parsed } (this visit)
+
+function deckCalloutNames() {
+  try { return GetCalloutTypes().map(t => t.name); } catch (_) { return ['Theorem', 'Lemma', 'Definition', 'Example', 'Note', 'Proof', 'Remark']; }
+}
+
+// what a block's look comes from (its code); extras it saved itself (a Desmos picture …) are kept while this stays
+function deckSourceKey(b) {
+  const { id, slide, srcKey, state, picture, pictureFixed, svg, svgKey, poster, posterTime, snapshot, ...src } = b;
+  return JSON.stringify(src);
+}
+
+// One slide's code → its parsed items, with blocks that are the deck's own objects (kept when their code is the same)
+export function slideParsed(deck, slide) {
+  const hit = deckParsed.get(slide.id);
+  const filesKey = JSON.stringify(deckSlides(deck) && deck.files);
+  if (hit && hit.code === slide.code && hit.filesKey === filesKey && hit.blocksRef === deck.blocks) return hit.parsed;
+  const parsed = parseSlideCode(slide.code, slide.id, deckSlides(deck) && deck.files, deckCalloutNames());
+  const old = new Map((deck.blocks || []).map(b => [b.id, b]));
+  const swap = (items) => items.forEach((it) => {
+    if (it.kind === 'block') {
+      const nb = { ...it.block, slide: slide.id };
+      nb.srcKey = deckSourceKey(nb);
+      const ob = old.get(nb.id);
+      if (ob && ob.type === nb.type && ob.srcKey === nb.srcKey) it.block = ob;
+      else {
+        if (ob && ob.type === nb.type && (nb.type === 'tikz' || nb.type === 'mermaid')) { if (ob.svg) nb.svg = ob.svg; if (ob.svgKey) nb.svgKey = ob.svgKey; }
+        if (ob && ob.type === 'media' && nb.type === 'media' && ob.src === nb.src && ob.poster) { nb.poster = ob.poster; nb.posterTime = ob.posterTime; }
+        it.block = nb;
+      }
+    } else if (it.kind === 'columns') it.cols.forEach(c => swap(c.items));
+    else if (it.kind === 'callout') swap(it.items);
+  });
+  swap(parsed.items);
+  // the deck's blocks: this slide's new set in place of its old one
+  const mine = slideItemBlocks(parsed.items);
+  const others = (deck.blocks || []).filter(b => b.slide !== slide.id);
+  const same = mine.length === (deck.blocks || []).filter(b => b.slide === slide.id).length
+    && mine.every(b => old.get(b.id) === b);
+  if (!same) deck.blocks = [...others, ...mine];
+  deckParsed.set(slide.id, { code: slide.code, filesKey, blocksRef: deck.blocks, parsed });
+  return parsed;
+}
+
+// All slides compiled (e.g. on opening a deck); drops blocks of slides that are gone
+export function compileDeck(deck) {
+  const slides = deckSlides(deck);
+  slides.forEach(s => slideParsed(deck, s));
+  const ids = new Set(slides.map(s => s.id));
+  const kept = deck.blocks.filter(b => ids.has(b.slide));
+  if (kept.length !== deck.blocks.length) deck.blocks = kept;
+  // keep them in slide order (search, exports)
+  const order = new Map(slides.map((s, i) => [s.id, i]));
+  const sorted = [...deck.blocks].sort((a, b) => order.get(a.slide) - order.get(b.slide));
+  if (sorted.some((b, i) => b !== deck.blocks[i])) deck.blocks = sorted;
 }
