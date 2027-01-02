@@ -121,7 +121,11 @@ const SG_SLIDE_CMDS = [
   ['date', '{\\today}', 'title page'], ['section', '{}', 'this slide starts a section'], ['pause', '', 'the rest appears on the next click'],
   ['header', '{}{}{}', 'title page: the top of every slide (left, centre, right)'], ['footer', '{}{}{}', 'title page: the bottom of every slide'],
   ['titlestyle', '[align=center, bar=line, color=#2f5aa8]', 'title page: how slide titles look'], ['shorttitle', '{}', 'title page: a short title for header / footer'],
-  ['centering', '', 'this slide\'s content centred'],
+  ['centering', '', 'this slide\'s content centred'], ['tableofcontents', '', 'the outline: the deck\'s sections'],
+  ['sectionpages', '', 'title page: a divider with a progress bar before each \\section'],
+  ['slidecolors', '[accent=#192d69, text=#000000, bgtop=#ffffff, bgbottom=#e4e9f1]', 'title page: the deck\'s colours'],
+  ['footerstyle', '[fill=#b9cae2, to=#dee6f1, color=#192d69, bold]', 'title page: the footer as a strip'],
+  ['titlegraphic', '[left, height=90]{}', 'title page: a logo in a top corner'],
   ...['insertauthor', 'inserttitle', 'insertshorttitle', 'insertdate', 'insertinstitute', 'insertsection', 'insertslidetitle', 'insertframenumber', 'inserttotalframenumber'].map(n => [n, '', 'in \\header / \\footer']),
   ['image', '[width=70%, caption={}]{}', 'a picture (a file of this deck)'], ['video', '[width=80%]{}', 'a video / GIF (a file of this deck)'],
   ['desmos', '[height=380]{y=x^2}', 'a Desmos graph'], ['column', '{0.5}', 'a column (inside columns)'], ['label', '{}', 'an equation\'s name (inside $$ … $$)'],
@@ -130,7 +134,7 @@ const SG_SLIDE_CMDS = [
   ['textbf', '{}', 'bold'], ['emph', '{}', 'italic'], ['underline', '{}', 'underline'], ['textcolor', '{red}{}', 'coloured text'],
   ...['tiny', 'scriptsize', 'footnotesize', 'small', 'normalsize', 'large', 'Large', 'LARGE', 'huge', 'Huge'].map(n => [n, '{}', 'text size']),
 ];
-const SG_SLIDE_ENVS = [['center', 'centred content'], ['flushright', 'content on the right'], ['flushleft', 'content on the left'], ['columns', 'side by side (\\column{0.5} …)'], ['code', 'code [python]'], ['table', 'a table (Markdown or tabular)'], ['tikzpicture', 'a TikZ drawing'],
+const SG_SLIDE_ENVS = [['block', 'a Beamer box (blue) {Title}'], ['alertblock', 'a Beamer box (red)'], ['exampleblock', 'a Beamer box (green)'], ['center', 'centred content'], ['flushright', 'content on the right'], ['flushleft', 'content on the left'], ['columns', 'side by side (\\column{0.5} …)'], ['code', 'code [python]'], ['table', 'a table (Markdown or tabular)'], ['tikzpicture', 'a TikZ drawing'],
   ['mermaid', 'a Mermaid diagram'], ['svg', 'SVG code'], ['three', 'a 3D view'], ['itemize', 'a list (\\item)'], ['enumerate', 'a numbered list (\\item)']];
 
 function sgInSlideCode(el) { return Boolean(el && el.closest && el.closest('.deck-codepane')); }
@@ -147,7 +151,7 @@ function sgSlideItems(kind, q, want = '') {
     try { types = GetCalloutTypes().map(t => t.name); } catch (_) { types = []; }
     const all = [...SG_SLIDE_ENVS, ...types.map(t => [t.toLowerCase(), 'a callout box'])];
     return all.filter(([n]) => n.toLowerCase().includes(l)).slice(0, 30).map(([n, hint]) => {
-      const head = n === 'code' ? '[python]' : (SG_SLIDE_ENVS.some(e => e[0] === n) ? '' : '{}');
+      const head = n === 'code' ? '[python]' : (/block$/.test(n) || !SG_SLIDE_ENVS.some(e => e[0] === n) ? '{}' : '');
       const body = n === 'columns' ? '\n  \\column{0.5}\n  \n  \\column{0.5}\n  \n' : (n === 'itemize' || n === 'enumerate' ? '\n  \\item \n' : '\n  \n');
       const snippet = `${n}}${head}${body}\\end{${n}}`;
       const inside = n === 'columns' ? `${n}}${head}\n  \\column{0.5}\n  `.length : (head === '{}' ? `${n}}{`.length : `${n}}${head}${body.slice(0, body.length - 1)}`.length);

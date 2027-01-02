@@ -122,6 +122,7 @@ export function renderMermaidBlock(block, ctx) {
     }
     shown = res.svg;
     if (editable) { block.svg = res.svg; block.svgKey = key; if (!quiet) ctx.changed(block); } // (quiet: kept with the next Save, not counted)
+    else if (ctx && typeof ctx.keepPicture === 'function') ctx.keepPicture(block, res.svg, key); // (a slide: keeps the drawing, Slides/)
     setStatus('');
     drawView();
     refreshEditFocus();

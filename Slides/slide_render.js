@@ -14,6 +14,8 @@ import { setActiveFigureTags, setActiveEquationTags, setActiveTableTags, setActi
 import { makeCiteLabeler } from '../Library/cite_render.js';
 import { figureNumberStyle, equationNumberStyles, tableNumberStyle } from '../Notes/Writing_Engine/numbering.js';
 import { getPdfFont } from '../src/Export/PDF/pdf_fonts.js';
+import { scCites } from './slide_code.js';
+import { imageUrl } from '../Notes/Image_Store/image_store.js';
 
 export const SLIDES_CSS = `
   .deck-slide { position: relative; overflow: hidden; box-sizing: border-box; flex: none; transform-origin: 0 0;
@@ -41,6 +43,8 @@ export const SLIDES_CSS = `
   .deck-footer > span:nth-child(3), .deck-header > span:nth-child(3) { text-align: right; }
   .deck-slide.has-header .deck-titlebar { top: 5.5%; }
   .deck-slide.has-header .deck-flow { top: 22%; }
+  .deck-slide.no-title .deck-flow { top: 8%; }
+  .deck-slide.no-title.has-header .deck-flow { top: 12%; }
   /* \titlestyle[align, bar, color, size] (title page code) */
   .deck-titlebar.t-center { justify-content: center; text-align: center; } .deck-titlebar.t-right { justify-content: flex-end; text-align: right; }
   .deck-titlebar.b-none { border-bottom: 0; }
@@ -48,6 +52,26 @@ export const SLIDES_CSS = `
   .deck-titlebar.b-fill .deck-slide-title { color: #fff; }
   .deck-titlebar { border-bottom-color: var(--deck-title-colour, var(--deck-accent)); }
   .deck-slide-title { color: var(--deck-title-colour, var(--deck-accent)); font-size: var(--deck-title-size, var(--deck-title)); }
+  /* Beamer boxes (block / alertblock / exampleblock) */
+  .deck-bblock { border-radius: 0.3em; overflow: hidden; border: 1px solid var(--bb); background: var(--bb-bg); font-size: 0.92em; }
+  .deck-bblock.v-block { --bb: var(--deck-accent); --bb-bg: color-mix(in srgb, var(--deck-accent) 7%, #fff); }
+  .deck-bblock.v-alert { --bb: #a91e1e; --bb-bg: #fdf3f3; }
+  .deck-bblock.v-example { --bb: #2f6b1f; --bb-bg: #f4faf2; }
+  .deck-bblock-t { background: var(--bb); color: #fff; font-weight: 700; padding: 0.18em 0.5em; }
+  .deck-bblock-b { padding: 0.3em 0.55em; display: flex; flex-direction: column; gap: 0.25em; color: var(--deck-text); }
+  /* the outline (\tableofcontents) */
+  .deck-toc { display: flex; flex-direction: column; gap: 0.55em; font-size: 1.05em; margin-top: 0.4em; }
+  .deck-toc-row { display: flex; gap: 0.5em; } .deck-toc-no { min-width: 1.4em; color: var(--deck-accent); font-weight: 700; }
+  /* the section divider (\sectionpages): the name and a thin progress bar */
+  .deck-secpage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8em; }
+  .deck-secpage-name { font-size: calc(var(--deck-title) * 1.05); font-weight: 700; color: var(--deck-accent); }
+  .deck-secpage-bar { width: 84%; height: 0.2em; background: color-mix(in srgb, var(--deck-accent) 22%, #fff); border-radius: 1px; overflow: hidden; }
+  .deck-secpage-bar > div { height: 100%; background: var(--deck-accent); }
+  /* logos */
+  .deck-titlebar .deck-logo { height: 70%; max-width: 18%; object-fit: contain; flex: none; }
+  .deck-titlebar.has-logo { align-items: center; padding-bottom: 0; gap: 2.5%; }
+  .deck-titlebar.has-logo .deck-slide-title { flex: 1 1 auto; }
+  .deck-tp-graphic { position: absolute; top: 4%; object-fit: contain; }
   /* \centering and \begin{center} / flushright */
   .deck-slide.is-centred .deck-flow, .deck-align.a-center { align-items: center; text-align: center; }
   .deck-slide.is-centred .deck-flow .blk-line, .deck-align.a-center .blk-line { text-align: center; }
@@ -63,6 +87,10 @@ export const SLIDES_CSS = `
     .deck-flow .blk-tikz, .deck-flow .blk-code, .deck-flow .blk-table { margin: 0.15em 0 !important; }
   .deck-flow img, .deck-flow video { max-height: var(--deck-media-max); object-fit: contain; }
   .deck-flow .blk-media-where, .deck-flow .blk-dsm-credit { display: none; }
+  .deck-flow .blk-dsm-capin, .deck-flow .blk-media-capin { display: none !important; } /* (notes' boxes: a slide's code has these) */
+  .deck-flow th { background: color-mix(in srgb, var(--deck-accent) 10%, transparent) !important; color: var(--deck-text) !important;
+    text-transform: none !important; letter-spacing: 0 !important; }
+  .deck-flow td, .deck-flow th { color: var(--deck-text); }
   .deck-flow .tix-callout { font-size: 0.92em; }
   .deck-cols { display: flex; gap: 3%; align-items: flex-start; }
   .deck-col { display: flex; flex-direction: column; gap: 0.35em; min-width: 0; }
@@ -86,8 +114,14 @@ function slidesEnsureStyle() {
 }
 
 // What the block code needs from "its note" on a slide: real save hooks where given, safe no-ops elsewhere
+// A TikZ / Mermaid drawing made on a slide is kept in its block (like a note's saved picture; not counted as an edit:
+// notes_state.js leaves svg / svgKey out), so the slide, the strip and Present show it without drawing again
+let slidePictureHook = () => {};
+export function onSlidePicture(fn) { slidePictureHook = typeof fn === 'function' ? fn : () => {}; }
+
 export function slideViewCtx(extra = {}) {
   const base = {
+    keepPicture: (b, svg, key) => { if (!b || !svg) return; b.svg = svg; b.svgKey = key; try { slidePictureHook(b); } catch (_) { /* (nothing) */ } },
     editable: false, figureLabel: () => '', figureStyle: () => 'numeric', equationNumber: () => '', tableLabel: () => '',
     theme: () => document.documentElement.dataset.theme || 'dark', noteBlocks: () => [], warn: () => {}, error: () => {},
     changed: () => {}, updateBlock: (b, fn) => { if (typeof fn === 'function') fn(); }, redrawAll: () => {}, removeBlock: () => {},
@@ -96,7 +130,7 @@ export function slideViewCtx(extra = {}) {
 }
 
 function slideText(value, cls, placeholder) {
-  const v = String(value || '').trim();
+  const v = scCites(String(value || '').trim());
   if (!v) return placeholder ? `<div class="${cls} deck-tp-empty">${slideEscape(placeholder)}</div>` : '';
   return `<div class="${cls}">${formatInline(v, 0)}</div>`;
 }
@@ -113,10 +147,23 @@ function slideItems(items, host, ctxFor, step, nums) {
       it.cols.forEach((c) => {
         const col = document.createElement('div');
         col.className = 'deck-col';
-        col.style.flex = `0 0 ${c.w}%`;
+        col.style.flex = `0 1 ${c.w}%`; // (shrinks with the gaps: 3 × 0.33 fits)
         slideItems(c.items, col, ctxFor, step, nums);
         el.appendChild(col);
       });
+    } else if (it.kind === 'bblock') {
+      el = document.createElement('div');
+      el.className = `deck-bblock v-${it.variant}`;
+      if (String(it.title || '').trim()) el.insertAdjacentHTML('beforeend', `<div class="deck-bblock-t">${formatInline(it.title, 0)}</div>`);
+      const body = document.createElement('div');
+      body.className = 'deck-bblock-b';
+      slideItems(it.items, body, ctxFor, step, nums);
+      el.appendChild(body);
+    } else if (it.kind === 'toc') {
+      el = document.createElement('div');
+      el.className = 'deck-toc';
+      el.innerHTML = (nums && nums.sections ? nums.sections : []).map((sec, k) => `<div class="deck-toc-row"><span class="deck-toc-no">${k + 1}.</span><span>${formatInline(sec, 0)}</span></div>`).join('')
+        || '<div class="deck-tp-empty">No \\section{…} in this deck yet</div>';
     } else if (it.kind === 'align') {
       el = document.createElement('div');
       el.className = `deck-align a-${it.align}`;
@@ -149,14 +196,20 @@ export function renderSlide(deck, slide, index, opts = {}) {
   el.className = `deck-slide is-${slide.layout === 'title' ? 'titlepage' : 'normal'}`;
   el.dataset.slideId = slide.id;
   const font = getPdfFont(st.font);
-  el.style.cssText = `width:${W}px;height:${H}px;--deck-bg:${st.background};--deck-text:${st.text};--deck-accent:${st.accent};`
+  const lookEarly = deckLook(deck);
+  const col = lookEarly.colors || {};
+  const bg = col.background || st.background;
+  el.style.cssText = `width:${W}px;height:${H}px;--deck-bg:${bg};--deck-text:${col.text || st.text};--deck-accent:${col.accent || st.accent};`
     + `--deck-font:'${font.family}', 'Latin Modern Roman', 'Times New Roman', serif;--deck-size:${st.textSize}px;--deck-title:${st.titleSize}px;`
     + `--deck-media-max:${Math.round(H * 0.62)}px`;
+  if (col.bgtop || col.bgbottom) el.style.background = `linear-gradient(${col.bgtop || bg}, ${col.bgbottom || bg})`;
   if (slide.layout === 'title') {
-    el.innerHTML = `<div class="deck-titlepage">${slideText(f.title, 'deck-tp-title', opts.thumb ? '' : 'Title')}${slideText(f.subtitle, 'deck-tp-subtitle')}
+    el.innerHTML = `<div class="deck-titlepage">${slideText(f.title, 'deck-tp-title', opts.placeholders ? 'Title' : '')}${slideText(f.subtitle, 'deck-tp-subtitle')}
       ${slideText(f.author, 'deck-tp-author')}${slideText(f.institute, 'deck-tp-institute')}${slideText(f.date, 'deck-tp-date')}</div>`;
   } else {
-    el.innerHTML = `<div class="deck-titlebar">${slideText(f.title, 'deck-slide-title', opts.thumb ? '' : 'Slide title')}</div>`;
+    // no title: no title bar (e.g. a "Thank you" slide); the editor shows where it would go
+    if (String(f.title || '').trim() || opts.placeholders) el.innerHTML = `<div class="deck-titlebar">${slideText(f.title, 'deck-slide-title', opts.placeholders ? 'Slide title' : '')}</div>`;
+    else el.classList.add('no-title');
   }
   // the look of every slide, from the title page's code: header, footer, title style
   const look = deckLook(deck);
@@ -169,13 +222,44 @@ export function renderSlide(deck, slide, index, opts = {}) {
       if (ts.bar === 'none' || ts.bar === 'fill') bar.classList.add(`b-${ts.bar}`);
       if (ts.color) el.style.setProperty('--deck-title-colour', String(ts.color));
       if (ts.size) el.style.setProperty('--deck-title-size', slideSize(ts.size, st.titleSize));
+      if (ts.from || ts.to) { bar.classList.add('b-fill'); bar.style.background = `linear-gradient(90deg, ${ts.from || ts.to}, ${ts.to || ts.from})`; }
+      if (ts.textcolor) bar.querySelectorAll('.deck-slide-title').forEach((t) => { t.style.color = String(ts.textcolor); });
+      const logo = (n, right) => {
+        const fl = deck.files && deck.files[String(n).trim()];
+        const url = fl ? imageUrl(fl.url || fl.src || '') : '';
+        if (!url) return;
+        bar.classList.add('has-logo');
+        const im = document.createElement('img');
+        im.className = 'deck-logo'; im.src = url; im.alt = '';
+        if (right) bar.appendChild(im); else bar.prepend(im);
+      };
+      if (ts.logo) logo(ts.logo, false);
+      if (ts.logoright) logo(ts.logoright, true);
     }
     if (look.header && look.header.some(x => String(x).trim())) {
       el.classList.add('has-header');
       el.insertAdjacentHTML('afterbegin', `<div class="deck-header">${look.header.map(x => `<span>${fill(x)}</span>`).join('')}</div>`);
     }
     const foot = look.footer || (st.footer.page ? ['', '', '\\insertframenumber / \\inserttotalframenumber'] : null);
-    if (foot && foot.some(x => String(x).trim())) el.insertAdjacentHTML('beforeend', `<div class="deck-footer">${foot.map(x => `<span>${fill(x)}</span>`).join('')}</div>`);
+    if (foot && foot.some(x => String(x).trim())) {
+      el.insertAdjacentHTML('beforeend', `<div class="deck-footer">${foot.map(x => `<span>${fill(x)}</span>`).join('')}</div>`);
+      const fs = look.footerstyle;
+      const fe = el.querySelector('.deck-footer');
+      if (fs && fe) {
+        if (fs.fill || fs.to) fe.style.background = `linear-gradient(${fs.fill || fs.to}, ${fs.to || fs.fill})`;
+        if (fs.color) fe.style.color = String(fs.color);
+        if (fs.bold) fe.style.fontWeight = '700';
+        fe.style.opacity = '1';
+      }
+    }
+  } else {
+    (look.titlegraphics || []).forEach((g) => { // logos in the title page's corners
+      const url = imageUrl(g.url);
+      if (!url) return;
+      el.insertAdjacentHTML('beforeend', `<img class="deck-tp-graphic" src="${slideEscape(url)}" alt="" style="height:${Math.max(20, Math.min(300, g.height))}px;${g.side === 'right' ? 'right' : 'left'}:3.5%">`);
+    });
+    const fs = look.footerstyle; // the title page gets the strip too (its middle part only)
+    if (fs && (fs.fill || fs.to)) el.insertAdjacentHTML('beforeend', `<div class="deck-footer" style="background:linear-gradient(${fs.fill || fs.to}, ${fs.to || fs.fill});color:${slideEscape(fs.color || 'inherit')};font-weight:${fs.bold ? 700 : 400};opacity:1"><span></span><span>${fill(look.footer ? look.footer[1] : '')}</span><span></span></div>`);
   }
   if (f.centering) el.classList.add('is-centred');
   // numbers over the whole deck: each block gets its own ("Fig. 2", "(3)"), $\fig{…}$ / $\eq{…}$ / \cite{} in text point right
@@ -203,7 +287,8 @@ export function renderSlide(deck, slide, index, opts = {}) {
 export function deckLook(deck) {
   const first = deckSlides(deck).find(s => s.layout === 'title');
   const f = first ? slideParsed(deck, first).fields : {};
-  return { header: f.header || null, footer: f.footer || null, titlestyle: f.titlestyle || null,
+  return { header: f.header || null, footer: f.footer || null, titlestyle: f.titlestyle || null, colors: f.colors || null,
+    footerstyle: f.footerstyle || null, titlegraphics: f.titlegraphics || [], sectionpages: Boolean(f.sectionpages),
     title: f.title || deck.title || '', shorttitle: f.shorttitle || '', author: f.author || '', institute: f.institute || '', date: f.date || '' };
 }
 
@@ -231,10 +316,42 @@ function slideFillIns(text, deck, look, slide, index, total, fields) {
   return raw.trim() ? formatInline(raw, 0) : '';
 }
 
+// A section divider (\sectionpages): the section's name and a thin bar filled to `progress` (0…1), plain (no header /
+// footer), like Beamer's \AtBeginSection with a progress rule
+export function renderSectionPage(deck, name, progress) {
+  slidesEnsureStyle();
+  const [W, H] = deckSize(deck);
+  const st = deckStyle(deck);
+  const col = deckLook(deck).colors || {};
+  const font = getPdfFont(st.font);
+  const el = document.createElement('div');
+  el.className = 'deck-slide is-secpage';
+  const bg = col.background || st.background;
+  el.style.cssText = `width:${W}px;height:${H}px;--deck-bg:${bg};--deck-text:${col.text || st.text};--deck-accent:${col.accent || st.accent};`
+    + `--deck-font:'${font.family}', 'Latin Modern Roman', 'Times New Roman', serif;--deck-size:${st.textSize}px;--deck-title:${st.titleSize}px`;
+  if (col.bgtop || col.bgbottom) el.style.background = `linear-gradient(${col.bgtop || bg}, ${col.bgbottom || bg})`;
+  el.innerHTML = `<div class="deck-secpage"><div class="deck-secpage-name">${formatInline(String(name || ''), 0)}</div>
+    <div class="deck-secpage-bar"><div style="width:${Math.round(Math.max(0, Math.min(1, progress)) * 1000) / 10}%"></div></div></div>`;
+  return el;
+}
+
+// What Present shows, in order: each slide, and (with \sectionpages) a divider before every slide starting a section
+export function presentSequence(deck) {
+  const slides = deckSlides(deck);
+  const look = deckLook(deck);
+  const out = [];
+  slides.forEach((s, i) => {
+    const sec = slideParsed(deck, s).fields.section;
+    if (look.sectionpages && sec && s.layout !== 'title') out.push({ divider: sec, progress: (i + 1) / slides.length, slide: i });
+    out.push({ slide: i });
+  });
+  return out;
+}
+
 // The highest \pause step on a slide (0: none)
 export function slideSteps(deck, slide) {
   let max = 0;
-  const walk = items => items.forEach((it) => { max = Math.max(max, it.step || 0); if (it.cols) it.cols.forEach(c => walk(c.items)); if (it.kind === 'callout' || it.kind === 'align') walk(it.items); });
+  const walk = items => items.forEach((it) => { max = Math.max(max, it.step || 0); if (it.cols) it.cols.forEach(c => walk(c.items)); if (it.kind === 'callout' || it.kind === 'align' || it.kind === 'bblock') walk(it.items); });
   walk(slideParsed(deck, slide).items);
   return max;
 }

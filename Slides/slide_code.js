@@ -22,6 +22,13 @@
 //   \titlestyle[align=left|center|right, bar=line|fill|none, color=#2f5aa8, size=\Large]   the slide titles
 //   \shorttitle{…}   a shorter title for the header / footer
 // Any slide: \centering (its content centred) · \begin{center} … \end{center} (also flushleft / flushright)
+// More (owner, 2027-01-02, from an Overleaf deck): \tableofcontents (an outline of the sections) · in the title page:
+//   \sectionpages  (a divider with the section name and a thin progress bar before every \section, when presenting)
+//   \slidecolors[accent=#192d69, text=#000, background=#fff, bgtop=#fff, bgbottom=#e4e9f1]
+//   \footerstyle[fill=#b9cae2, to=#dee6f1, color=#192d69, bold]   the footer as a coloured strip
+//   \titlestyle[… from=#c8d3e4, to=#ecf0f6, textcolor=#000, logo=file, logoright=file]   a shaded title bar with logos
+//   \titlegraphic[left|right, height=80]{file}   logos in the title page's top corners
+// Beamer boxes: \begin{block}{Title} … \end{block} (blue) · alertblock (red) · exampleblock (green)
 // Numbers (owner, 2027-01-02), counted over the whole deck: figures / tables with [label=name] (or [numbered]),
 //   equations with \label{name} inside; $\fig{name}$ $\eq{name}$ $\table{name}$ in any text point to them.
 // parseSlideCode(code, slideId, files, calloutNames) → { fields, items, errors: [{ line, msg }] }
@@ -104,6 +111,26 @@ function scArgs(text) {
   return out;
 }
 
+// \cite{key} written as in Beamer (outside $…$) → $\cite{key}$, the form the notes' text draws
+export function scCites(text) {
+  const t = String(text == null ? '' : text);
+  if (!t.includes('\\cite')) return t;
+  let out = '';
+  let inMath = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (ch === '\\' && t[i + 1] === '$') { out += '\\$'; i++; continue; }
+    if (ch === '$') { inMath = !inMath; out += ch; continue; }
+    if (!inMath && t.startsWith('\\cite', i) && /^\\cite[pt]?\*?\{/.test(t.slice(i))) {
+      const open = t.indexOf('{', i);
+      const close = scBrace(t, open);
+      if (close > 0) { out += `$${t.slice(i, close + 1)}$`; i = close; continue; }
+    }
+    out += ch;
+  }
+  return out;
+}
+
 function scToday() {
   return new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 }
@@ -126,11 +153,17 @@ export function parseSlideCode(code, slideId, files = {}, calloutNames = []) {
       while (text.length && !text[text.length - 1].trim()) text.pop();
       if (text.length) {
         const pad = Math.min(...text.filter(l => l.trim()).map(l => l.match(/^\s*/)[0].length));
-        items.push({ kind: 'block', step, block: { id: id(), type: 'text', content: text.map(l => l.slice(pad)).join('\n') }, line: textStart + 1 });
+        items.push({ kind: 'block', step, block: { id: id(), type: 'text', content: scCites(text.map(l => l.slice(pad)).join('\n')) }, line: textStart + 1 });
       }
       text = [];
     };
-    const add = (block, at) => { flush(); items.push({ kind: 'block', step, block: { id: id(), ...block }, line: at + 1 }); };
+    const add = (block, at) => { // (captions and table code: bare \cite{} too)
+      flush();
+      const b = { id: id(), ...block };
+      if (typeof b.caption === 'string') b.caption = scCites(b.caption);
+      if (b.type === 'table' && typeof b.content === 'string') b.content = scCites(b.content);
+      items.push({ kind: 'block', step, block: b, line: at + 1 });
+    };
     const fileRef = (name, at) => {
       const n = String(name || '').trim();
       if (/^(https?:|data:|asset:)/.test(n)) return { url: n };
@@ -163,10 +196,23 @@ export function parseSlideCode(code, slideId, files = {}, calloutNames = []) {
         }
         const ts = scCommand(line, 'titlestyle');
         if (ts) { fields.titlestyle = ts.opts; i++; continue; }
+        const sc = scCommand(line, 'slidecolors') || scCommand(line, 'slidecolours');
+        if (sc) { fields.colors = sc.opts; i++; continue; }
+        const fs = scCommand(line, 'footerstyle');
+        if (fs) { fields.footerstyle = fs.opts; i++; continue; }
+        const tg = scCommand(line, 'titlegraphic');
+        if (tg && tg.arg != null) {
+          const f = files[tg.arg.trim()];
+          if (!f && !/^(https?:|data:|asset:)/.test(tg.arg.trim())) err(i, `No file “${tg.arg.trim()}” in this deck: add it with + File.`);
+          (fields.titlegraphics = fields.titlegraphics || []).push({ side: tg.opts.right ? 'right' : 'left', height: parseFloat(tg.opts.height) || 90, url: f ? (f.url || f.src || '') : tg.arg.trim() });
+          i++; continue;
+        }
+        if (/^\\sectionpages\b/.test(line)) { fields.sectionpages = !/\{\s*off\s*\}/.test(line); i++; continue; }
         if (/^\\centering\b/.test(line)) { fields.centering = true; i++; continue; }
       }
       if (/^\\(titlepage|maketitle)\b/.test(line)) { i++; continue; }
       if (/^\\pause\b/.test(line)) { flush(); step++; i++; continue; }
+      if (/^\\(tableofcontents|outline)\b/.test(line)) { flush(); items.push({ kind: 'toc', step, line: i + 1 }); i++; continue; }
       // equations
       if (line.startsWith('$$') || line.startsWith('\\[')) {
         const close = line.startsWith('$$') ? '$$' : '\\]';
@@ -245,7 +291,19 @@ export function parseSlideCode(code, slideId, files = {}, calloutNames = []) {
           const langOpt = Object.keys(opts).find(k => opts[k] === true);
           if (type === 'code') add({ type: 'code', title: opts.title || 'Code', language: langOpt || opts.language || 'plain', code: body }, i);
           else if (type === 'table') add({ type: 'table', content: body, hasBorder: Boolean(opts.border), ...scNumbered(opts) }, i);
-          else if (type === 'tikz') add({ type: 'tikz', code: name === 'tikzpicture' ? `\\begin{tikzpicture}${after}\n${body}\n\\end{tikzpicture}` : body, caption: opts.caption || '', ...scNumbered(opts) }, i);
+          else if (type === 'tikz') { // TeXidian's own options (caption, label …) are taken out; the rest are TikZ's
+            let tikzOpts = '';
+            if (opt) {
+              const ours = ['caption', 'label', 'tag', 'numbered', 'width', 'height', 'title'];
+              const rest = [];
+              let depth = 0; let cur = '';
+              for (const ch of opt[1]) { if (ch === '{') depth++; if (ch === '}') depth--; if (ch === ',' && depth === 0) { rest.push(cur); cur = ''; } else cur += ch; }
+              rest.push(cur);
+              tikzOpts = rest.map(x => x.trim()).filter(x => x && !ours.includes(x.split('=')[0].trim())).join(', ');
+            }
+            const tail = opt ? after.slice(opt[0].length) : after;
+            add({ type: 'tikz', code: name === 'tikzpicture' ? `\\begin{tikzpicture}${tikzOpts ? `[${tikzOpts}]` : ''}${tail}\n${body}\n\\end{tikzpicture}` : body, caption: opts.caption || '', ...scNumbered(opts) }, i);
+          }
           else if (type === 'three') add({ type: 'three', code: body, height: Math.max(150, Math.min(700, parseFloat(opts.height) || 380)), width: 100, caption: opts.caption || '', ...scNumbered(opts) }, i);
           else add({ type, code: body, caption: opts.caption || '', ...scNumbered(opts), ...(opts.width ? { width: scPercent(opts.width, 100) } : {}) }, i);
           i = j + 1; continue;
@@ -259,6 +317,17 @@ export function parseSlideCode(code, slideId, files = {}, calloutNames = []) {
           const inner = parseItems(i + 1, endRe, `${path}${k}_`);
           if (inner.i >= lines.length) err(i, `\\begin{${name}} has no \\end{${name}}.`);
           items.push({ kind: 'callout', step, env: name, title, items: inner.items, line: i + 1 });
+          i = inner.i + 1; continue;
+        }
+        if (name === 'block' || name === 'alertblock' || name === 'exampleblock') { // Beamer's boxes
+          flush();
+          let title = '';
+          const t = after.trim();
+          if (t.startsWith('{')) { const cl = scBrace(t, 0); if (cl > 0) title = t.slice(1, cl); }
+          const k = items.length;
+          const inner = parseItems(i + 1, endRe, `${path}${k}_`);
+          if (inner.i >= lines.length) err(i, `\\begin{${name}} has no \\end{${name}}.`);
+          items.push({ kind: 'bblock', step, variant: name === 'alertblock' ? 'alert' : (name === 'exampleblock' ? 'example' : 'block'), title, items: inner.items, line: i + 1 });
           i = inner.i + 1; continue;
         }
         if (name === 'center' || name === 'flushleft' || name === 'flushright') { // aligned content
@@ -299,7 +368,7 @@ export function slideItemBlocks(items) {
   (items || []).forEach((it) => {
     if (it.kind === 'block') out.push(it.block);
     else if (it.kind === 'columns') it.cols.forEach(c => out.push(...slideItemBlocks(c.items)));
-    else if (it.kind === 'callout' || it.kind === 'align') out.push(...slideItemBlocks(it.items));
+    else if (it.kind === 'callout' || it.kind === 'align' || it.kind === 'bblock') out.push(...slideItemBlocks(it.items));
   });
   return out;
 }

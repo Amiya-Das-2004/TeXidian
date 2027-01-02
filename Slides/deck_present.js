@@ -4,7 +4,7 @@
 // (their own controls); Desmos / 3D show their saved picture with ▶ to make them live.
 // presentDeck(deck, startIndex)
 
-import { renderSlide, fitSlide, shrinkSlideToFit, slideSteps } from './slide_render.js';
+import { renderSlide, fitSlide, shrinkSlideToFit, slideSteps, renderSectionPage, presentSequence } from './slide_render.js';
 import { deckSlides } from './slides_data.js';
 
 const PRESENT_CSS = `
@@ -28,8 +28,11 @@ export function presentDeck(deck, startIndex = 0) {
     document.head.appendChild(st);
   }
   const slides = deckSlides(deck);
-  let at = Math.max(0, Math.min(slides.length - 1, startIndex));
+  // what is shown, in order: the slides and (\sectionpages) the section dividers before them
+  const seq = presentSequence(deck);
+  let pos = Math.max(0, seq.findIndex(e => !e.divider && e.slide === Math.max(0, Math.min(slides.length - 1, startIndex))));
   let step = 0;
+  let at = seq[pos].slide;
   const wrap = document.createElement('div');
   wrap.className = 'deck-present';
   wrap.tabIndex = -1;
@@ -39,15 +42,19 @@ export function presentDeck(deck, startIndex = 0) {
   const hold = wrap.querySelector('.deck-present-hold');
   const draw = () => {
     hold.innerHTML = '';
-    const el = renderSlide(deck, slides[at], at, { step });
+    const e = seq[pos];
+    at = e.slide;
+    const el = e.divider ? renderSectionPage(deck, e.divider, e.progress) : renderSlide(deck, slides[at], at, { step });
     hold.appendChild(el);
     fitSlide(el, hold, window.innerWidth, window.innerHeight);
     shrinkSlideToFit(el);
 
   };
-  const go = (i, atStep = 0) => { const n = Math.max(0, Math.min(slides.length - 1, i)); if (n !== at || atStep !== step) { at = n; step = atStep; draw(); } };
-  const next = () => { if (step < slideSteps(deck, slides[at])) { step++; draw(); } else if (at < slides.length - 1) go(at + 1, 0); };
-  const back = () => { if (step > 0) { step--; draw(); } else if (at > 0) go(at - 1, slideSteps(deck, slides[at - 1])); };
+  const stepsAt = p2 => (seq[p2].divider ? 0 : slideSteps(deck, slides[seq[p2].slide]));
+  const goPos = (p2, atStep = 0) => { const n = Math.max(0, Math.min(seq.length - 1, p2)); if (n !== pos || atStep !== step) { pos = n; step = atStep; draw(); } };
+  const go = i => goPos(seq.findIndex(e => !e.divider && e.slide === i)); // (a slide by its number)
+  const next = () => { if (step < stepsAt(pos)) { step++; draw(); } else if (pos < seq.length - 1) goPos(pos + 1, 0); };
+  const back = () => { if (step > 0) { step--; draw(); } else if (pos > 0) goPos(pos - 1, stepsAt(pos - 1)); };
   const leave = () => {
     document.removeEventListener('keydown', onKey, true);
     window.removeEventListener('resize', draw);
@@ -61,8 +68,8 @@ export function presentDeck(deck, startIndex = 0) {
     if (typing) return;
     if (['ArrowRight', 'PageDown', ' ', 'Enter', 'ArrowDown'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); next(); }
     else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); back(); }
-    else if (e.key === 'Home') { e.preventDefault(); go(0); }
-    else if (e.key === 'End') { e.preventDefault(); go(slides.length - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); goPos(0); }
+    else if (e.key === 'End') { e.preventDefault(); goPos(seq.length - 1); }
   };
   const onFs = () => { if (!document.fullscreenElement && wrap.isConnected) leave(); };
   // click: the right half → forward, the left half → back (owner)

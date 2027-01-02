@@ -134,7 +134,7 @@ export function slideParsed(deck, slide) {
         it.block = nb;
       }
     } else if (it.kind === 'columns') it.cols.forEach(c => swap(c.items));
-    else if (it.kind === 'callout' || it.kind === 'align') swap(it.items);
+    else if (it.kind === 'callout' || it.kind === 'align' || it.kind === 'bblock') swap(it.items);
   });
   swap(parsed.items);
   // the deck's blocks: this slide's new set in place of its old one
@@ -163,10 +163,11 @@ export function deckNumbers(deck) {
       if (t && t.numbered !== false && !it.title) { const k = t.name.toLowerCase(); counts[k] = (counts[k] || 0) + 1; callout.set(it, String(counts[k])); }
       walk(it.items);
     } else if (it.kind === 'columns') it.cols.forEach(c => walk(c.items));
-    else if (it.kind === 'align') walk(it.items);
+    else if (it.kind === 'align' || it.kind === 'bblock') walk(it.items);
   });
   deck.slides.forEach(s => walk(slideParsed(deck, s).items));
-  const value = { fig: figureNumbers(deck), eq: equationNumbers(deck), tab: tableNumbers(deck), callout };
+  const sections = deck.slides.map(s => slideParsed(deck, s).fields.section).filter(Boolean); // the outline (\tableofcontents)
+  const value = { fig: figureNumbers(deck), eq: equationNumbers(deck), tab: tableNumbers(deck), callout, sections };
   deckNumbersMemo = { deck, key, codes: deck.slides.map(s => s.code).join('\u0000'), value };
   return value;
 }

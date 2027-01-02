@@ -18,7 +18,7 @@ import { highlightLatex } from '../Notes/Writing_Engine/Highlight/latex.js';
 import { imagesFromFilesQuiet } from '../Notes/Image_Store/image_input.js';
 import { storeMediaFile, MEDIA_INSIDE_MAX, mediaTypeOf } from '../Notes/Blocks/Media/media_files.js';
 import { ensurePdfFont } from '../src/Export/PDF/pdf_fonts.js';
-import { renderSlide, fitSlide, slideViewCtx, shrinkSlideToFit } from './slide_render.js';
+import { renderSlide, fitSlide, slideViewCtx, shrinkSlideToFit, deckLook, onSlidePicture } from './slide_render.js';
 import { presentDeck } from './deck_present.js';
 import { openShortcutsHelp } from '../Notes/Floating_Toolbar/shortcuts_help.js';
 import { deckSlides, addSlide, removeSlide, moveSlide, copySlideData, pasteSlideData, deckSize, deckStyle, slideParsed, compileDeck, DECK_ASPECTS } from './slides_data.js';
@@ -44,6 +44,7 @@ export const DECK_EDITOR_CSS = `
   .deck-body { flex: 1; display: flex; min-height: 0; }
   .deck-strip { width: 176px; flex: none; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid var(--border); box-sizing: border-box; }
   .deck-thumb { position: relative; display: flex; gap: 6px; align-items: flex-start; cursor: pointer; }
+  .deck-thumb-sec { font: 600 10.5px var(--font-ui); color: var(--accent); margin: 2px 0 -6px 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .deck-thumb-no { font: 600 11px var(--font-ui); color: var(--text-dim); width: 14px; text-align: right; padding-top: 2px; }
   .deck-thumb-hold { position: relative; overflow: hidden; border-radius: 4px; border: 2px solid transparent; box-shadow: 0 1px 4px rgba(0,0,0,0.3); pointer-events: none; }
   .deck-thumb.is-on .deck-thumb-hold { border-color: var(--accent); }
@@ -115,6 +116,16 @@ function deckThumb(i) {
   const [W, H] = deckSize(ed.deck);
   fitSlide(el, hold, 136, 136 * H / W);
   requestAnimationFrame(() => shrinkSlideToFit(el));
+  const sec = slideParsed(ed.deck, slide).fields.section; // \sectionpages: Present shows a divider here
+  if (sec && slide.layout !== 'title' && deckLook(ed.deck).sectionpages) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;flex-direction:column;gap:8px;flex:none';
+    wrap.innerHTML = '<div class="deck-thumb-sec"></div>';
+    wrap.firstChild.textContent = `§ ${sec.replace(/\$[^$]*\$/g, '…')}`;
+    wrap.title = 'Present shows a section page (name + progress bar) here';
+    wrap.appendChild(t);
+    return wrap;
+  }
   return t;
 }
 
@@ -123,7 +134,7 @@ function deckDrawStrip(only = null) {
   const slides = deckSlides(ed.deck);
   if (only != null && strip.querySelectorAll('.deck-thumb').length === slides.length) {
     const old = strip.querySelector(`.deck-thumb[data-i="${only}"]`);
-    if (old) { old.replaceWith(deckThumb(only)); return; }
+    if (old) { (old.parentElement === strip ? old : old.parentElement).replaceWith(deckThumb(only)); return; }
   }
   strip.innerHTML = '';
   slides.forEach((_, i) => strip.appendChild(deckThumb(i)));
@@ -145,7 +156,7 @@ function deckDrawSlide() {
   const hold = ed.host.querySelector('.deck-hold');
   if (!stage || stage.offsetParent === null) return;
   hold.innerHTML = '';
-  const el = renderSlide(ed.deck, deckCurrent(), ed.at, { ctxFor: deckCtxFor });
+  const el = renderSlide(ed.deck, deckCurrent(), ed.at, { ctxFor: deckCtxFor, placeholders: true });
   hold.appendChild(el);
   fitSlide(el, hold, stage.clientWidth - 36, stage.clientHeight - 36);
   requestAnimationFrame(() => shrinkSlideToFit(el));
@@ -427,6 +438,11 @@ export function mountDeckEditor(host, deck) {
   </div>`;
   host.querySelector('.deck-name').textContent = deck.title || 'Slides';
   ed = { host, deck, at: 0, mode: 'slide', editor: null };
+  onSlidePicture(() => { // a TikZ / Mermaid picture finished: the strip shows it too, and the next Save keeps it
+    if (!ed) return;
+    clearTimeout(ed.picTimer);
+    ed.picTimer = setTimeout(() => { if (ed) { deckDrawStrip(); deckSaveSoon(); } }, 600);
+  });
   document.body.classList.add('deck-open');
   host.addEventListener('click', deckOnClick);
   host.addEventListener('contextmenu', deckOnContextMenu);

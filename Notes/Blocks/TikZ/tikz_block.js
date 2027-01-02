@@ -166,6 +166,7 @@ export function renderTikzBlock(block, ctx) {
     if (tikzKey(tikzCode(block)) !== key) return; // typed on meanwhile: the next pause draws again
     if (res.svg) {
       if (editable) { block.svg = res.svg; block.svgKey = key; if (!quiet) ctx.changed(block); } else shownSvg = res.svg; // (quiet: kept with the next Save, not counted as a change)
+      if (!editable && ctx && typeof ctx.keepPicture === 'function') ctx.keepPicture(block, res.svg, key); // (a slide: keeps the drawing, Slides/)
       setStatus(editable ? 'Drawn — the picture is saved in the note' : '');
       drawView();
       refreshEditFocus();
