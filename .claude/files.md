@@ -301,3 +301,5 @@ TeXidian/
 | `Slides/deck_present.js` | Present: full-screen slides, keys and clicks |
 | `Slides/slide_code.js` | the TeXidian slide language: one slide's code → blocks (columns, callouts, \pause), errors |
 | `Slides/slides_guide.js` | the ? box's Slides tab: the slide language and an example |
+
+| `Slides/slide_templates.js` | Slide templates: save a deck's look (title page's look lines + logos + shape) to Customization.json, use one in another deck, remove |

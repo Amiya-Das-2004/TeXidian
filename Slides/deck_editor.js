@@ -20,6 +20,8 @@ import { storeMediaFile, MEDIA_INSIDE_MAX, mediaTypeOf } from '../Notes/Blocks/M
 import { ensurePdfFont } from '../src/Export/PDF/pdf_fonts.js';
 import { renderSlide, fitSlide, slideViewCtx, shrinkSlideToFit, deckLook, onSlidePicture } from './slide_render.js';
 import { presentDeck } from './deck_present.js';
+import { listSlideTemplates, saveSlideTemplate, applySlideTemplate, removeSlideTemplate } from './slide_templates.js';
+import { withCustomizationFile } from '../src/Customization/need_customization.js';
 import { openShortcutsHelp } from '../Notes/Floating_Toolbar/shortcuts_help.js';
 import { deckSlides, addSlide, removeSlide, moveSlide, copySlideData, pasteSlideData, deckSize, deckStyle, slideParsed, compileDeck, DECK_ASPECTS } from './slides_data.js';
 
@@ -316,6 +318,8 @@ function deckOnClick(e) {
       inp.type = 'file'; inp.multiple = true; inp.accept = 'image/*,video/*,.gif,.mp4,.webm,.mov,.ogv,.ogg,.mkv,.avi';
       inp.addEventListener('change', () => { if (inp.files && inp.files.length) deckAddFiles([...inp.files]); });
       inp.click();
+    } else if (act === 'template') {
+      deckTemplateMenu(a);
     } else if (act === 'aspect') {
       const r = a.getBoundingClientRect();
       openPopupMenu({
@@ -328,6 +332,58 @@ function deckOnClick(e) {
   }
   const thumb = e.target.closest('.deck-thumb');
   if (thumb) deckGo(Number(thumb.dataset.i));
+}
+
+// Templates (owner, 2027-01-02): the title page's look lines + logos, kept in Customization.json
+function deckTemplateMenu(a) {
+  const r = a.getBoundingClientRect();
+  const list = listSlideTemplates();
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  openPopupMenu({
+    title: 'Templates', x: r.left, y: r.bottom + 6,
+    items: [
+      { key: 'save', glyph: '＋', label: 'Save this look as a template…' },
+      ...(list.length ? ['sep', { head: 'Use a template' }, ...list.map((t, i) => ({ key: `use:${i}`, glyph: '▦', label: t.name, hint: t.aspect || '' }))] : []),
+      ...(list.length ? ['sep', { key: 'remove', glyph: '✕', label: 'Remove a template…', danger: true }] : []),
+    ],
+    onPick: (k) => {
+      if (k === 'save') {
+        withCustomizationFile('Slide templates', () => {
+          const page = deckSlides(ed.deck).find(s => s.layout === 'title');
+          const guess = (page && (/\\title\{([^}]*)\}/.exec(page.code) || [])[1]) || '';
+          openDialog({
+            title: 'Save this look as a template',
+            body: `<p style="margin:0 0 8px">Keeps the look lines of the title page's code (<code>\\slidecolors</code>, <code>\\titlestyle</code>, <code>\\footerstyle</code>, <code>\\header</code>, <code>\\footer</code>, <code>\\titlegraphic</code>, <code>\\sectionpages</code>), their logos and the slide shape. Not the slides themselves.</p>
+              <input type="text" class="tx-input deck-tpl-name" placeholder="Template name" value="${esc(guess.slice(0, 40))}" style="width:100%;box-sizing:border-box;padding:8px;font-size:14px">`,
+            onOpen: (box) => { const i = box.querySelector('.deck-tpl-name'); ed.tplInput = i; i.focus(); i.select(); },
+            buttons: [{ label: 'Cancel' }, { label: 'Save template', primary: true, onClick: async () => {
+              const name = ed && ed.tplInput ? ed.tplInput.value : '';
+              try { await saveSlideTemplate(ed.deck, name); showToast(`Template “${name.trim()}” saved`); } catch (err) { showToast(err.message || String(err)); }
+            } }],
+          });
+        });
+      } else if (k.startsWith('use:')) {
+        const t = list[Number(k.slice(4))];
+        openDialog({
+          title: `Use the template “${esc(t.name)}”?`,
+          body: '<p style="margin:0">Its look lines replace the look lines in this deck\'s title page (title, authors and slides stay). Undo by changing the code back.</p>',
+          buttons: [{ label: 'Cancel' }, { label: 'Use it', primary: true, onClick: () => {
+            applySlideTemplate(ed.deck, t);
+            const asp = ed.host.querySelector('[data-a="aspect"]'); if (asp) asp.textContent = `${ed.deck.aspect || '16:9'} ▾`;
+            deckSlides(ed.deck).forEach(s => slideParsed(ed.deck, s));
+            deckDrawMain(); deckDrawStrip(); deckSaveSoon();
+            showToast(`Template “${t.name}” used`);
+          } }],
+        });
+      } else if (k === 'remove') {
+        openPopupMenu({
+          title: 'Remove which template?', x: r.left, y: r.bottom + 6,
+          items: list.map((t, i) => ({ key: String(i), glyph: '✕', label: t.name, danger: true })),
+          onPick: (j) => { const t = list[Number(j)]; withCustomizationFile('Slide templates', async () => { await removeSlideTemplate(t.name); showToast(`Template “${t.name}” removed`); }); },
+        });
+      }
+    },
+  });
 }
 
 function deckOnContextMenu(e) {
@@ -430,6 +486,7 @@ export function mountDeckEditor(host, deck) {
       <button type="button" class="deck-btn" data-a="file" title="Add a picture or a video / GIF to this slide (or drop one onto the code)">+ File</button>
       <span class="deck-errcount"></span>
       <span class="deck-sp"></span>
+      <button type="button" class="deck-btn" data-a="template" title="Templates: save this deck's look, or use a saved one">Template ▾</button>
       <button type="button" class="deck-btn" data-a="aspect" title="Slide shape">${deck.aspect || '16:9'} ▾</button>
       <button type="button" class="deck-btn" data-a="help" title="The slide language: everything you can write">?</button>
       <button type="button" class="deck-btn is-primary" data-a="present" title="Present full screen (F5)">⛶ Present</button>
