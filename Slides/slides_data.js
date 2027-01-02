@@ -8,7 +8,8 @@
 // Templates of looks go in Customization.json (step 2); a deck never needs that file.
 
 import { parseSlideCode, slideItemBlocks, starterSlideCode } from './slide_code.js';
-import { GetCalloutTypes } from '../Notes/Blocks/Callout/callout_types.js';
+import { GetCalloutTypes, GetCalloutType } from '../Notes/Blocks/Callout/callout_types.js';
+import { figureNumbers, equationNumbers, tableNumbers } from '../Notes/Writing_Engine/numbering.js';
 
 export const DECK_ASPECTS = { '16:9': [1280, 720], '4:3': [960, 720] };
 
@@ -144,6 +145,29 @@ export function slideParsed(deck, slide) {
   if (!same) deck.blocks = [...others, ...mine];
   deckParsed.set(slide.id, { code: slide.code, filesKey, blocksRef: deck.blocks, parsed });
   return parsed;
+}
+
+// The deck's numbers, counted over all slides in order (like Beamer): figures, equations, tables (the notes' own
+// counting, numbering.js — the deck is a note whose blocks are the compiled ones) and callouts ("Theorem 2").
+// → { fig, eq, tab, callout: WeakMap(callout item → label) }
+let deckNumbersMemo = null;
+export function deckNumbers(deck) {
+  compileDeck(deck);
+  const key = deck.blocks;
+  if (deckNumbersMemo && deckNumbersMemo.deck === deck && deckNumbersMemo.key === key && deckNumbersMemo.codes === deck.slides.map(s => s.code).join('\u0000')) return deckNumbersMemo.value;
+  const callout = new WeakMap();
+  const counts = {};
+  const walk = items => items.forEach((it) => {
+    if (it.kind === 'callout') {
+      const t = GetCalloutType(it.env);
+      if (t && t.numbered !== false && !it.title) { const k = t.name.toLowerCase(); counts[k] = (counts[k] || 0) + 1; callout.set(it, String(counts[k])); }
+      walk(it.items);
+    } else if (it.kind === 'columns') it.cols.forEach(c => walk(c.items));
+  });
+  deck.slides.forEach(s => walk(slideParsed(deck, s).items));
+  const value = { fig: figureNumbers(deck), eq: equationNumbers(deck), tab: tableNumbers(deck), callout };
+  deckNumbersMemo = { deck, key, codes: deck.slides.map(s => s.code).join('\u0000'), value };
+  return value;
 }
 
 // All slides compiled (e.g. on opening a deck); drops blocks of slides that are gone

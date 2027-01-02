@@ -15,6 +15,8 @@
 //   \begin{code}[python] … \end{code} · \begin{table} … \end{table} (Markdown or tabular) · \begin{tikzpicture} …
 //   \end{tikzpicture} · \begin{mermaid} … · \begin{svg} … · \begin{three}[height=400] …
 //   % a comment line
+// Numbers (owner, 2027-01-02), counted over the whole deck: figures / tables with [label=name] (or [numbered]),
+//   equations with \label{name} inside; $\fig{name}$ $\eq{name}$ $\table{name}$ in any text point to them.
 // parseSlideCode(code, slideId, files, calloutNames) → { fields, items, errors: [{ line, msg }] }
 //   items: { kind: 'block', block, step } | { kind: 'columns', cols: [{ w, items }], step } | { kind: 'callout', env, title, items, step }
 // The blocks get ids made from the slide and their place (sb_<slide>_<path>), so a block keeps its saved extras
@@ -72,6 +74,12 @@ function scCommand(line, name) {
 function scPercent(v, def) {
   const n = parseFloat(String(v == null ? '' : v));
   return Number.isFinite(n) ? Math.max(10, Math.min(100, n)) : def;
+}
+
+// numbered when [numbered] or [label=name] (the label is its tag: $\\fig{name}$ / $\\table{name}$ point to it)
+function scNumbered(opts) {
+  const tag = String(opts.label || opts.tag || '').replace(/\s+/g, '');
+  return { allowNumbering: Boolean(opts.numbered || tag), ...(tag ? { tag } : {}) };
 }
 
 function scToday() {
@@ -144,20 +152,20 @@ export function parseSlideCode(code, slideId, files = {}, calloutNames = []) {
       if ((c = scCommand(line, 'image')) || (c = scCommand(line, 'includegraphics'))) {
         const f = c.arg != null ? fileRef(c.arg, i) : null;
         if (c.arg == null) err(i, '\\image needs a name in { }.');
-        if (f) add({ type: 'image', url: f.url || f.src || '', caption: c.opts.caption || '', width: scPercent(c.opts.width, 70), allowNumbering: Boolean(c.opts.numbered) }, i);
+        if (f) add({ type: 'image', url: f.url || f.src || '', caption: c.opts.caption || '', width: scPercent(c.opts.width, 70), ...scNumbered(c.opts) }, i);
         i++; continue;
       }
       if ((c = scCommand(line, 'video')) || (c = scCommand(line, 'gif'))) {
         const f = c.arg != null ? fileRef(c.arg, i) : null;
         if (c.arg == null) err(i, '\\video needs a name in { }.');
         if (f) add({ type: 'media', ...(f.src || f.url ? { src: f.src || f.url } : {}), ...(f.file ? { file: f.file } : {}), name: f.name || c.arg, mime: f.mime || '', caption: c.opts.caption || '',
-          width: scPercent(c.opts.width, 80), allowNumbering: Boolean(c.opts.numbered), ...(c.opts.loop ? { loop: true } : {}), ...(c.opts.muted ? { muted: true } : {}), ...(f.poster ? { poster: f.poster } : {}) }, i);
+          width: scPercent(c.opts.width, 80), ...scNumbered(c.opts), ...(c.opts.loop ? { loop: true } : {}), ...(c.opts.muted ? { muted: true } : {}), ...(f.poster ? { poster: f.poster } : {}) }, i);
         i++; continue;
       }
       if ((c = scCommand(line, 'desmos'))) {
         const exprs = String(c.arg || '').split(';').map(x => x.trim()).filter(Boolean);
         add({ type: 'desmos', state: null, expressions: exprs, height: Math.max(150, Math.min(700, parseFloat(c.opts.height) || 380)), width: 100, caption: c.opts.caption || '',
-          allowNumbering: Boolean(c.opts.numbered), ...(c.opts.tool ? { tool: String(c.opts.tool) } : {}), ...(c.opts.link ? { link: String(c.opts.link) } : {}) }, i);
+          ...scNumbered(c.opts), ...(c.opts.tool ? { tool: String(c.opts.tool) } : {}), ...(c.opts.link ? { link: String(c.opts.link) } : {}) }, i);
         i++; continue;
       }
       // environments
@@ -203,10 +211,10 @@ export function parseSlideCode(code, slideId, files = {}, calloutNames = []) {
           const type = SC_RAW_ENVS[name];
           const langOpt = Object.keys(opts).find(k => opts[k] === true);
           if (type === 'code') add({ type: 'code', title: opts.title || 'Code', language: langOpt || opts.language || 'plain', code: body }, i);
-          else if (type === 'table') add({ type: 'table', content: body, hasBorder: Boolean(opts.border), allowNumbering: Boolean(opts.numbered) }, i);
-          else if (type === 'tikz') add({ type: 'tikz', code: name === 'tikzpicture' ? `\\begin{tikzpicture}${after}\n${body}\n\\end{tikzpicture}` : body, caption: opts.caption || '', allowNumbering: Boolean(opts.numbered) }, i);
-          else if (type === 'three') add({ type: 'three', code: body, height: Math.max(150, Math.min(700, parseFloat(opts.height) || 380)), width: 100, caption: opts.caption || '', allowNumbering: Boolean(opts.numbered) }, i);
-          else add({ type, code: body, caption: opts.caption || '', allowNumbering: Boolean(opts.numbered), ...(opts.width ? { width: scPercent(opts.width, 100) } : {}) }, i);
+          else if (type === 'table') add({ type: 'table', content: body, hasBorder: Boolean(opts.border), ...scNumbered(opts) }, i);
+          else if (type === 'tikz') add({ type: 'tikz', code: name === 'tikzpicture' ? `\\begin{tikzpicture}${after}\n${body}\n\\end{tikzpicture}` : body, caption: opts.caption || '', ...scNumbered(opts) }, i);
+          else if (type === 'three') add({ type: 'three', code: body, height: Math.max(150, Math.min(700, parseFloat(opts.height) || 380)), width: 100, caption: opts.caption || '', ...scNumbered(opts) }, i);
+          else add({ type, code: body, caption: opts.caption || '', ...scNumbered(opts), ...(opts.width ? { width: scPercent(opts.width, 100) } : {}) }, i);
           i = j + 1; continue;
         }
         if (envNames.has(name.toLowerCase())) { // a callout

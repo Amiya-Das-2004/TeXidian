@@ -27,6 +27,7 @@ const SG_ROWS = [
   ['<code>\\begin{code}[python]</code> … <code>\\end{code}</code>', 'Code with colours'],
   ['<code>\\begin{table}</code> … <code>\\end{table}</code>', 'A table: Markdown rows or LaTeX <code>tabular</code>'],
   ['<code>\\begin{tikzpicture}</code> … ', 'A TikZ drawing (as in the TikZ block); also <code>mermaid</code>, <code>svg</code>, <code>three</code>'],
+  ['Numbers', 'Counted over the whole deck. Figures / tables: <code>[label=name]</code> (or <code>[numbered]</code>) → "Fig. 2: caption". Equations: <code>\\label{name}</code> inside <code>$$ … $$</code> → (3). Callouts of a numbered type: "Theorem 1". In any text: <code>$\\fig{name}$</code> <code>$\\eq{name}$</code> <code>$\\table{name}$</code> <code>\\cite{key}</code>'],
   ['<code>% …</code>', 'A comment line'],
 ];
 
@@ -54,6 +55,9 @@ export function slidesGuideHtml() {
     <table>${SG_ROWS.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
     <h4>Good to know</h4>
     <ul style="margin:0;padding-left:20px">
+      <li><b>Autocomplete</b> while typing the code: <code>\\</code> → the commands (with their braces), <code>\\begin{</code> → the environments (with their
+        <code>\\end</code>), <code>\\image{</code> / <code>\\video{</code> → this deck's files, <code>\\fig{</code> <code>\\eq{</code> → the labels, <code>\\cite{</code> → your papers,
+        <code>[[</code> → your notes. ↑ ↓ choose · Enter / Tab put it in · Esc closes.</li>
       <li>Too much on one slide → it shrinks to fit; below half size it says <b>overfull</b>.</li>
       <li>Mistakes are listed under the code in plain words; click one to jump to its line. The other slides keep showing.</li>
       <li>Pictures and videos are kept in your notes file (videos over 10 MB may go to your access folder). Right-click a slide in the

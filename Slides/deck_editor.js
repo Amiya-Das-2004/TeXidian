@@ -94,9 +94,9 @@ function deckSaveSoon() {
 }
 
 // Desmos graphs and videos draw "live" on the slide (they keep a picture / a frame for thumbnails, Present and PDF)
-function deckCtxFor(b) {
-  if (b.type !== 'desmos' && b.type !== 'media') return slideViewCtx();
-  return slideViewCtx({ editable: true, changed: () => deckSaveSoon(), updateBlock: (x, fn) => { if (typeof fn === 'function') fn(); deckSaveSoon(); } });
+function deckCtxFor(b, numCtx = {}) {
+  if (b.type !== 'desmos' && b.type !== 'media') return slideViewCtx(numCtx);
+  return slideViewCtx({ ...numCtx, editable: true, changed: () => deckSaveSoon(), updateBlock: (x, fn) => { if (typeof fn === 'function') fn(); deckSaveSoon(); } });
 }
 
 // ---------- the strip ----------

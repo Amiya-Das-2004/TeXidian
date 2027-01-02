@@ -4,6 +4,10 @@
 //   \cite{…    → the library's papers (key, author, year)        (text blocks: their own \cite box already)
 //   \fig{ \eq{ \eqref{ \table{ \ref{ …  → the tags used in this note (figures, equations, tables)
 //   ](…        → web links: your bookmarks and the links already in your notes  ([text](url) links)
+// In a slide's code (Slides/, owner 2027-01-02) also:
+//   \…          → the slide language's commands (\image, \video, \pause, sizes \Large …), put in with their braces
+//   \begin{…    → its environments (columns, theorem and the other callouts, code, table, tikzpicture …) with the \end
+//   \image{… \video{…  → the deck's files (pictures / videos)
 // ↑ ↓ choose · Enter / Tab put it in · Esc closes. Typing on filters it; a click elsewhere closes it.
 // Text inputs and table code are found by themselves (one listener for the whole page); text blocks and headings
 // hand their raw text through el._suggestRaw = { get(), sel() → { start, end }, apply(raw, caret) } (or _citeRaw).
@@ -13,6 +17,7 @@ import { NotesState } from '../../src/Notes_Data/notes_state.js';
 import { openNoteId } from '../Note_Page/note_page.js';
 import { getLibraryEntries } from '../../Library/library_store.js';
 import { BookmarkState } from '../../Bookmark/00_State.js';
+import { GetCalloutTypes } from '../Blocks/Callout/callout_types.js';
 
 const SUGGEST_CSS = `
   .tx-suggest { position: fixed; z-index: 260; min-width: 220px; max-width: min(440px, calc(100vw - 16px)); max-height: 260px; overflow-y: auto;
@@ -109,18 +114,67 @@ function sgUrls(q) {
   return out.filter(o => `${o.label} ${o.put}`.toLowerCase().includes(l)).slice(0, 30);
 }
 
+// ---------- a slide's code (Slides/slide_code.js) ----------
+
+const SG_SLIDE_CMDS = [
+  ['title', '{}', 'the slide title (title page: the talk)'], ['subtitle', '{}', 'title page'], ['author', '{}', 'title page'], ['institute', '{}', 'title page'],
+  ['date', '{\\today}', 'title page'], ['section', '{}', 'this slide starts a section'], ['pause', '', 'the rest appears on the next click'],
+  ['image', '[width=70%, caption={}]{}', 'a picture (a file of this deck)'], ['video', '[width=80%]{}', 'a video / GIF (a file of this deck)'],
+  ['desmos', '[height=380]{y=x^2}', 'a Desmos graph'], ['column', '{0.5}', 'a column (inside columns)'], ['label', '{}', 'an equation\'s name (inside $$ … $$)'],
+  ['begin', '{}', 'an environment: columns, theorem, code …'], ['cite', '{}', 'a paper of your library'],
+  ['fig', '{}', 'Fig. number (inside $…$)'], ['eq', '{}', 'Eq. number (inside $…$)'], ['table', '{}', 'Table number (inside $…$)'],
+  ['textbf', '{}', 'bold'], ['emph', '{}', 'italic'], ['underline', '{}', 'underline'], ['textcolor', '{red}{}', 'coloured text'],
+  ...['tiny', 'scriptsize', 'footnotesize', 'small', 'normalsize', 'large', 'Large', 'LARGE', 'huge', 'Huge'].map(n => [n, '{}', 'text size']),
+];
+const SG_SLIDE_ENVS = [['columns', 'side by side (\\column{0.5} …)'], ['code', 'code [python]'], ['table', 'a table (Markdown or tabular)'], ['tikzpicture', 'a TikZ drawing'],
+  ['mermaid', 'a Mermaid diagram'], ['svg', 'SVG code'], ['three', 'a 3D view'], ['itemize', 'a list (\\item)'], ['enumerate', 'a numbered list (\\item)']];
+
+function sgInSlideCode(el) { return Boolean(el && el.closest && el.closest('.deck-codepane')); }
+function sgDeck() { const n = (NotesState.notes || []).find(x => x.id === openNoteId()); return n && n.kind === 'slides' ? n : null; }
+
+function sgSlideItems(kind, q, want = '') {
+  const l = q.toLowerCase();
+  if (kind === 'scmd') {
+    return SG_SLIDE_CMDS.filter(([n]) => n.toLowerCase().startsWith(l)).sort((a, b) => (a[0].startsWith(q) ? 0 : 1) - (b[0].startsWith(q) ? 0 : 1)).slice(0, 30)
+      .map(([n, tail, hint]) => ({ label: `\\${n}${tail}`, hint, put: n, snippet: n + tail, caretBack: tail.endsWith('{}') ? 1 : (tail.endsWith('}') && tail.includes('{}') ? tail.length - tail.indexOf('{}') - 1 : 0) }));
+  }
+  if (kind === 'senv') {
+    let types = [];
+    try { types = GetCalloutTypes().map(t => t.name); } catch (_) { types = []; }
+    const all = [...SG_SLIDE_ENVS, ...types.map(t => [t.toLowerCase(), 'a callout box'])];
+    return all.filter(([n]) => n.toLowerCase().includes(l)).slice(0, 30).map(([n, hint]) => {
+      const head = n === 'code' ? '[python]' : (SG_SLIDE_ENVS.some(e => e[0] === n) ? '' : '{}');
+      const body = n === 'columns' ? '\n  \\column{0.5}\n  \n  \\column{0.5}\n  \n' : (n === 'itemize' || n === 'enumerate' ? '\n  \\item \n' : '\n  \n');
+      const snippet = `${n}}${head}${body}\\end{${n}}`;
+      const inside = n === 'columns' ? `${n}}${head}\n  \\column{0.5}\n  `.length : (head === '{}' ? `${n}}{`.length : `${n}}${head}${body.slice(0, body.length - 1)}`.length);
+      return { label: n, hint, put: n, snippet, caretBack: snippet.length - inside };
+    });
+  }
+  if (kind === 'sfile') {
+    const d = sgDeck();
+    const files = Object.keys((d && d.files) || {}).filter(n => !want || (want === 'picture' ? Boolean(d.files[n].url) : !d.files[n].url)); // \image: pictures · \video: videos
+    return files.filter(n => n.toLowerCase().includes(l)).slice(0, 30).map(n => ({ label: n, hint: (d.files[n].mime || (d.files[n].url ? 'picture' : 'video')) || '', put: n }));
+  }
+  return [];
+}
+
 // What is being typed just before the cursor → { kind, at, query } or null
-function sgContext(raw, caret, skip) {
+function sgContext(raw, caret, skip, el = null) {
   const before = raw.slice(0, caret);
   let m;
+  if (sgInSlideCode(el)) { // a slide's code: its files, environments and commands first
+    if ((m = /\\(image|video|gif|includegraphics)(?:\[[^\]\n]*\])?\{([^{}\n]*)$/.exec(before))) return { kind: 'sfile', at: caret - m[2].length, query: m[2], want: /image|includegraphics/.test(m[1]) ? 'picture' : 'video' };
+    if ((m = /\\(?:begin|end)\{([A-Za-z*]*)$/.exec(before))) return { kind: 'senv', at: caret - m[1].length, query: m[1] };
+  }
   if (!skip.includes('wiki') && (m = /\[\[([^\]\n|^]*)$/.exec(before))) return { kind: 'wiki', at: caret - m[1].length, query: m[1] };
   if (!skip.includes('cite') && (m = /\\cite\{(?:[^{}\n]*,\s*)?([^{},\s]*)$/.exec(before))) return { kind: 'cite', at: caret - m[1].length, query: m[1] };
   if ((m = /\\(fig|eq|eqref|table|ref)\{([^{}\s]*)$/.exec(before))) return { kind: m[1] === 'eqref' ? 'eq' : m[1], at: caret - m[2].length, query: m[2] };
   if ((m = /\]\(([^\s)]*)$/.exec(before))) return { kind: 'url', at: caret - m[1].length, query: m[1] };
+  if (sgInSlideCode(el) && (m = /(?:^|[^\\A-Za-z])\\([A-Za-z]*)$/.exec(before)) && !/\\(?:fig|eq|eqref|table|ref|cite)\{/.test(before.slice(-12))) return { kind: 'scmd', at: caret - m[1].length, query: m[1] };
   return null;
 }
 
-const SG_HEADS = { wiki: 'Notes', cite: 'Papers (library)', fig: 'Figures in this note', eq: 'Equations in this note', table: 'Tables in this note', ref: 'Tags in this note', url: 'Links (bookmarks and notes)' };
+const SG_HEADS = { scmd: 'Slide commands', senv: 'Environments', sfile: 'Files of this deck', wiki: 'Notes', cite: 'Papers (library)', fig: 'Figures in this note', eq: 'Equations in this note', table: 'Tables in this note', ref: 'Tags in this note', url: 'Links (bookmarks and notes)' };
 
 // The same suggestions for scripts (window.TeXidianAPI.suggest): kind 'notes' | 'papers' | 'fig' | 'eq' | 'table' |
 // 'tags' (all three) | 'links'; note = the note whose tags (and which is left out of 'notes'), else the open one
@@ -134,7 +188,8 @@ export function suggestionList(kind, query = '', note = null) {
   return sgTags(k, q, note);
 }
 
-function sgItems(kind, q) {
+function sgItems(kind, q, want = '') {
+  if (kind === 'scmd' || kind === 'senv' || kind === 'sfile') return sgSlideItems(kind, q, want);
   if (kind === 'wiki') return sgNotes(q);
   if (kind === 'cite') return sgPapers(q);
   if (kind === 'url') return sgUrls(q);
@@ -162,7 +217,7 @@ function sgDraw() {
   const { items, active, kind } = sgCtx;
   sgEl.innerHTML = `<div class="tx-suggest-head">${SG_HEADS[kind]}</div>${items.length
     ? items.map((it, i) => `<div class="tx-suggest-item${i === active ? ' is-on' : ''}" data-i="${i}" role="option"><b>${sgEsc(it.label)}</b>${it.hint ? `<small>${sgEsc(it.hint)}</small>` : ''}</div>`).join('')
-    : `<div class="tx-suggest-none">${kind === 'url' ? 'No bookmarks or links yet' : (kind === 'cite' ? 'No paper matches' : 'Nothing matches')}</div>`}`;
+    : `<div class="tx-suggest-none">${kind === 'url' ? 'No bookmarks or links yet' : (kind === 'cite' ? 'No paper matches' : (kind === 'sfile' ? 'No files yet: + File, or drop one onto the code' : 'Nothing matches'))}</div>`}`;
   sgEl.style.display = 'block';
   // under the field (inputs) or under the cursor (blocks)
   let r = null;
@@ -190,12 +245,20 @@ function sgAccept() {
   const it = sgCtx.items[sgCtx.active] || sgCtx.items[0];
   let after = raw.slice(sel.start).replace(/^[^\s\]}),]*/, ''); // the rest of the word typed in place is replaced
   let put = it.put;
+  if (it.snippet != null) { // a slide command / environment: its braces (and \end) too, the cursor inside
+    if (sgCtx.kind === 'senv' && after.startsWith('}')) after = after.slice(1);
+    const at = sgCtx.at;
+    const next = raw.slice(0, at) + it.snippet + after;
+    hideSuggest();
+    api.apply(next, at + it.snippet.length - (it.caretBack || 0));
+    return;
+  }
   if (sgCtx.kind === 'wiki') { put += ']]'; if (after.startsWith(']]')) after = after.slice(2); }
   else if (sgCtx.kind === 'url') { put += ')'; if (after.startsWith(')')) after = after.slice(1); }
   else { put += '}'; if (after.startsWith('}')) after = after.slice(1); }
   let next = raw.slice(0, sgCtx.at) + put + after;
   let caret = sgCtx.at + put.length;
-  if (sgCtx.kind !== 'wiki' && sgCtx.kind !== 'url') { // inside $…$: close the maths when no "$" follows on this line
+  if (sgCtx.kind !== 'wiki' && sgCtx.kind !== 'url' && sgCtx.kind !== 'sfile') { // inside $…$: close the maths when no "$" follows on this line
     const line = raw.slice(raw.lastIndexOf('\n', sgCtx.at - 1) + 1, sgCtx.at);
     const open = (line.replace(/\\\$/g, '').match(/\$/g) || []).length % 2 === 1;
     const rest = after.split('\n')[0];
@@ -213,10 +276,10 @@ export function maybeShowSuggest(el, { skip = [] } = {}) {
   const raw = api.get();
   const sel = api.sel();
   if (!sel || sel.start !== sel.end) { hideSuggest(); return; }
-  const ctx = sgContext(raw, sel.start, skip);
+  const ctx = sgContext(raw, sel.start, skip, el);
   if (!ctx) { hideSuggest(); return; }
   const same = sgCtx && sgCtx.el === el && sgCtx.at === ctx.at && sgCtx.kind === ctx.kind;
-  sgCtx = { el, kind: ctx.kind, at: ctx.at, items: sgItems(ctx.kind, ctx.query), active: same ? Math.min(sgCtx.active, 29) : 0 };
+  sgCtx = { el, kind: ctx.kind, at: ctx.at, items: sgItems(ctx.kind, ctx.query, ctx.want), active: same ? Math.min(sgCtx.active, 29) : 0 };
   if (sgCtx.active >= sgCtx.items.length) sgCtx.active = 0;
   sgDraw();
 }
@@ -247,7 +310,7 @@ export function handleSuggestKeydown(e, el) {
 function sgEligible(t) {
   if (!t || !t.closest) return false;
   if (!t.closest('.note-page, .blk-dock-panel')) return false;
-  if (t.tagName === 'TEXTAREA') return Boolean(t.closest('.blk-table'));
+  if (t.tagName === 'TEXTAREA') return Boolean(t.closest('.blk-table, .deck-codepane'));
   if (t.tagName !== 'INPUT' || (t.type && t.type !== 'text')) return false;
   if (/tag/i.test(t.placeholder || '') || /tag/i.test(t.getAttribute('aria-label') || '')) return false;
   return true;

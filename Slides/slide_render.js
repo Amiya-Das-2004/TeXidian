@@ -9,7 +9,10 @@ import { renderBlockAlone } from '../Notes/Blocks/block_list.js';
 import { formatInline } from '../Notes/Writing_Engine/inline_format.js';
 import { CalloutBoxHTML } from '../Notes/Blocks/Callout/callout_render.js';
 import { GetCalloutTypes } from '../Notes/Blocks/Callout/callout_types.js';
-import { deckSize, deckSlides, deckStyle, slideParsed } from './slides_data.js';
+import { deckSize, deckSlides, deckStyle, slideParsed, deckNumbers } from './slides_data.js';
+import { setActiveFigureTags, setActiveEquationTags, setActiveTableTags, setActiveCitations } from '../Notes/Writing_Engine/Math/math_engine.js';
+import { makeCiteLabeler } from '../Library/cite_render.js';
+import { figureNumberStyle, equationNumberStyles, tableNumberStyle } from '../Notes/Writing_Engine/numbering.js';
 import { getPdfFont } from '../src/Export/PDF/pdf_fonts.js';
 
 export const SLIDES_CSS = `
@@ -80,7 +83,7 @@ function slideText(value, cls, placeholder) {
 }
 
 // the parsed items → elements
-function slideItems(items, host, ctxFor, step) {
+function slideItems(items, host, ctxFor, step, nums) {
   items.forEach((it) => {
     let el;
     if (it.kind === 'block') {
@@ -92,16 +95,16 @@ function slideItems(items, host, ctxFor, step) {
         const col = document.createElement('div');
         col.className = 'deck-col';
         col.style.flex = `0 0 ${c.w}%`;
-        slideItems(c.items, col, ctxFor, step);
+        slideItems(c.items, col, ctxFor, step, nums);
         el.appendChild(col);
       });
     } else if (it.kind === 'callout') {
       const type = GetCalloutTypes().find(t => t.name.toLowerCase() === String(it.env).toLowerCase());
       const wrap = document.createElement('div');
-      wrap.innerHTML = CalloutBoxHTML({ env: type ? type.name : it.env, title: it.title || '', label: '', contentHtml: '', forceMode: 'light' });
+      wrap.innerHTML = CalloutBoxHTML({ env: type ? type.name : it.env, title: it.title || '', label: (nums && nums.callout.get(it)) || '', contentHtml: '', forceMode: 'light' });
       el = wrap.firstElementChild || wrap;
       const body = el.querySelector('.tix-callout-body') || el;
-      slideItems(it.items, body, ctxFor, step);
+      slideItems(it.items, body, ctxFor, step, nums);
     }
     if (!el) return;
     if (step != null && it.step > step) el.classList.add('deck-step-later');
@@ -133,10 +136,21 @@ export function renderSlide(deck, slide, index, opts = {}) {
     el.innerHTML = `<div class="deck-titlebar">${slideText(f.title, 'deck-slide-title', opts.thumb ? '' : 'Slide title')}</div>`;
   }
   if (st.footer.page && slide.layout !== 'title') el.insertAdjacentHTML('beforeend', `<div class="deck-footer"><span>${index + 1} / ${total}</span></div>`);
+  // numbers over the whole deck: each block gets its own ("Fig. 2", "(3)"), $\fig{…}$ / $\eq{…}$ / \cite{} in text point right
+  const nums = deckNumbers(deck);
+  setActiveFigureTags(nums.fig.byTag);
+  setActiveEquationTags(nums.eq.byTag);
+  setActiveTableTags(nums.tab.byTag);
+  try { setActiveCitations(makeCiteLabeler(deck)); } catch (_) { /* (no library) */ }
+  const numCtx = {
+    figureLabel: b => nums.fig.byBlock.get(b.id) || '', figureStyle: () => figureNumberStyle(deck),
+    equationNumber: b => nums.eq.byBlock.get(b.id) || { label: '', lines: null }, equationStyles: () => equationNumberStyles(deck),
+    tableLabel: b => nums.tab.byBlock.get(b.id) || '', tableStyle: () => tableNumberStyle(deck),
+  };
   if (parsed.items.length) {
     const flow = document.createElement('div');
     flow.className = 'deck-flow';
-    slideItems(parsed.items, flow, opts.ctxFor || (() => slideViewCtx()), opts.step);
+    slideItems(parsed.items, flow, b => (opts.ctxFor ? opts.ctxFor(b, numCtx) : slideViewCtx(numCtx)), opts.step, nums);
     el.appendChild(flow);
   }
   if (opts.thumb) el.querySelectorAll('video').forEach((v) => { v.removeAttribute('controls'); v.preload = 'metadata'; });
