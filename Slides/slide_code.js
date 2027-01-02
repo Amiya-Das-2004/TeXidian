@@ -21,6 +21,7 @@
 //     \insertslidetitle \insertframenumber \inserttotalframenumber (and text, $maths$, sizes, \textbf …)
 //   \titlestyle[align=left|center|right, bar=line|fill|none, color=#2f5aa8, size=\Large]   the slide titles
 //   \shorttitle{…}   a shorter title for the header / footer
+// Any slide: \plain (no header / footer) · \noframenumbering (not counted: the numbers skip it, the total leaves it out)
 // Any slide: \centering (its content centred) · \begin{center} … \end{center} (also flushleft / flushright)
 // More (owner, 2027-01-02, from an Overleaf deck): \tableofcontents (an outline of the sections) · in the title page:
 //   \sectionpages  (a divider with the section name and a thin progress bar before every \section, when presenting)
@@ -209,6 +210,9 @@ export function parseSlideCode(code, slideId, files = {}, calloutNames = []) {
         }
         if (/^\\sectionpages\b/.test(line)) { fields.sectionpages = !/\{\s*off\s*\}/.test(line); i++; continue; }
         if (/^\\centering\b/.test(line)) { fields.centering = true; i++; continue; }
+        // Beamer's [plain] and [noframenumbering] (owner, 2027-01-02): no header / footer · not counted in the numbers
+        if (/^\\plain\b/.test(line)) { fields.plain = true; i++; continue; }
+        if (/^\\noframenumbering\b/.test(line)) { fields.noframenumbering = true; i++; continue; }
       }
       if (/^\\(titlepage|maketitle)\b/.test(line)) { i++; continue; }
       if (/^\\pause\b/.test(line)) { flush(); step++; i++; continue; }

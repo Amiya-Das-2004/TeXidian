@@ -213,7 +213,8 @@ export function renderSlide(deck, slide, index, opts = {}) {
   }
   // the look of every slide, from the title page's code: header, footer, title style
   const look = deckLook(deck);
-  const fill = t => slideFillIns(t, deck, look, slide, index, total, f);
+  const fn = deckFrameNumbers(deck);
+  const fill = t => slideFillIns(t, deck, look, slide, index, total, f, fn);
   if (slide.layout !== 'title') {
     const bar = el.querySelector('.deck-titlebar');
     const ts = look.titlestyle || {};
@@ -236,11 +237,11 @@ export function renderSlide(deck, slide, index, opts = {}) {
       if (ts.logo) logo(ts.logo, false);
       if (ts.logoright) logo(ts.logoright, true);
     }
-    if (look.header && look.header.some(x => String(x).trim())) {
+    if (!f.plain && look.header && look.header.some(x => String(x).trim())) {
       el.classList.add('has-header');
       el.insertAdjacentHTML('afterbegin', `<div class="deck-header">${look.header.map(x => `<span>${fill(x)}</span>`).join('')}</div>`);
     }
-    const foot = look.footer || (st.footer.page ? ['', '', '\\insertframenumber / \\inserttotalframenumber'] : null);
+    const foot = f.plain ? null : (look.footer || (st.footer.page ? ['', '', '\\insertframenumber / \\inserttotalframenumber'] : null));
     if (foot && foot.some(x => String(x).trim())) {
       el.insertAdjacentHTML('beforeend', `<div class="deck-footer">${foot.map(x => `<span>${fill(x)}</span>`).join('')}</div>`);
       const fs = look.footerstyle;
@@ -303,15 +304,16 @@ function slideSize(v, base) {
 }
 
 // \insertauthor … in a header / footer part → formatted HTML
-function slideFillIns(text, deck, look, slide, index, total, fields) {
+function slideFillIns(text, deck, look, slide, index, total, fields, fn = null) {
   let section = '';
   const slides = deckSlides(deck);
   for (let i = 0; i <= index && i < slides.length; i++) { const sec = slideParsed(deck, slides[i]).fields.section; if (sec) section = sec; }
   const map = {
     insertauthor: look.author, inserttitle: look.title, insertshorttitle: look.shorttitle || look.title, insertdate: look.date, insertinstitute: look.institute,
-    insertsection: section, insertslidetitle: fields.title || '', insertframetitle: fields.title || '', insertframenumber: String(index + 1),
-    insertpagenumber: String(index + 1), inserttotalframenumber: String(total),
+    insertsection: section, insertslidetitle: fields.title || '', insertframetitle: fields.title || '', insertframenumber: fn ? (fn.bySlide.get(slide.id) || '') : String(index + 1),
+    insertpagenumber: fn ? (fn.bySlide.get(slide.id) || '') : String(index + 1), inserttotalframenumber: String(fn ? fn.total : total),
   };
+  if (fn && fn.bySlide.get(slide.id) === '' && /\\insert(frame|page)number/.test(String(text || ''))) return ''; // (\noframenumbering)
   const raw = String(text || '').replace(/\\(insert[a-z]+)(\{\})?/g, (m, k) => (k in map ? map[k] : m));
   return raw.trim() ? formatInline(raw, 0) : '';
 }
@@ -357,12 +359,41 @@ export function slideSteps(deck, slide) {
 }
 
 // After the slide is on the page: too much content → smaller (down to half), then an "overfull" mark
+// Frame numbers (Beamer's): a \noframenumbering slide is not counted → { bySlide: Map(id → '3' | ''), total }
+export function deckFrameNumbers(deck) {
+  const bySlide = new Map();
+  let n = 0;
+  deckSlides(deck).forEach((s) => { const f = slideParsed(deck, s).fields; if (f.noframenumbering) bySlide.set(s.id, ''); else bySlide.set(s.id, String(++n)); });
+  return { bySlide, total: n };
+}
+
+// An equation wider than its box (its number drawn over it: owner, 2027-01-02) → a smaller size, so it fits with its number
+function slideFitEquations(slideEl) {
+  slideEl.querySelectorAll('.katex-display').forEach((d) => {
+    d.style.fontSize = '';
+    const box = d.parentElement;
+    const room = (box ? box.clientWidth : d.clientWidth) - 6;
+    const html = d.querySelector('.katex-html');
+    if (!html || room < 40) return;
+    // the maths is centred and its number sits at the right: it fits when maths + 2 × number ≤ the room
+    const maths = [...html.children].filter(c => c.classList.contains('base') || c.classList.contains('katex-base')).reduce((w, c) => w + c.getBoundingClientRect().width, 0);
+    const tag = html.querySelector(':scope > .tag, :scope > .katex-tag'); // (this KaTeX names them katex-base / katex-tag)
+    const tagW = tag ? tag.getBoundingClientRect().width : 0;
+    const scale = slideEl.getBoundingClientRect().width / (parseFloat(slideEl.style.width) || 1280) || 1; // (measured on screen: scaled)
+    const em = parseFloat(getComputedStyle(d).fontSize) || 30; // (slide px) — a clear gap of about one letter on each side of the maths
+    const need = maths / scale + 2 * (tagW / scale) + (tag ? 2.2 * em : 0);
+    if (need > room) d.style.fontSize = `${Math.max(0.45, Math.floor((room / need) * 100) / 100)}em`;
+  });
+}
+
 export function shrinkSlideToFit(slideEl) {
   const flow = slideEl.querySelector('.deck-flow');
   if (!flow) return 1;
+  slideFitEquations(slideEl);
   let f = 1;
   flow.style.fontSize = '';
   while (flow.scrollHeight > flow.clientHeight + 2 && f > 0.5) { f = Math.round((f - 0.05) * 100) / 100; flow.style.fontSize = `${f}em`; }
+  slideFitEquations(slideEl);
   slideEl.querySelectorAll('.deck-overfull').forEach(x => x.remove());
   if (flow.scrollHeight > flow.clientHeight + 2) slideEl.insertAdjacentHTML('beforeend', '<div class="deck-overfull" title="Too much for one slide: split it, or make things smaller">overfull</div>');
   return f;

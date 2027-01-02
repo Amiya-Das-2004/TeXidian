@@ -40,13 +40,24 @@ export function presentDeck(deck, startIndex = 0) {
     <div class="deck-present-top"><button type="button" class="deck-present-x" data-p="exit" title="Leave (Esc)" aria-label="Leave the presentation">✕</button></div>`;
   document.body.appendChild(wrap);
   const hold = wrap.querySelector('.deck-present-hold');
+  // the part of the screen you see (a zoomed page, or Chrome's "Desktop site", makes the page wider than the screen)
+  const screenBox = () => {
+    const v = window.visualViewport;
+    if (v && !document.fullscreenElement) {
+      Object.assign(wrap.style, { left: `${v.offsetLeft}px`, top: `${v.offsetTop}px`, width: `${v.width}px`, height: `${v.height}px`, right: 'auto', bottom: 'auto' });
+      return { w: v.width, h: v.height };
+    }
+    Object.assign(wrap.style, { left: '', top: '', width: '', height: '', right: '', bottom: '' });
+    return { w: window.innerWidth, h: window.innerHeight };
+  };
   const draw = () => {
     hold.innerHTML = '';
     const e = seq[pos];
     at = e.slide;
     const el = e.divider ? renderSectionPage(deck, e.divider, e.progress) : renderSlide(deck, slides[at], at, { step });
     hold.appendChild(el);
-    fitSlide(el, hold, window.innerWidth, window.innerHeight);
+    const box = screenBox();
+    fitSlide(el, hold, box.w, box.h);
     shrinkSlideToFit(el);
 
   };
@@ -58,6 +69,7 @@ export function presentDeck(deck, startIndex = 0) {
   const leave = () => {
     document.removeEventListener('keydown', onKey, true);
     window.removeEventListener('resize', draw);
+    if (window.visualViewport) { window.visualViewport.removeEventListener('resize', draw); window.visualViewport.removeEventListener('scroll', draw); }
     document.removeEventListener('fullscreenchange', onFs);
     wrap.remove();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -77,12 +89,13 @@ export function presentDeck(deck, startIndex = 0) {
     const b = e.target.closest('[data-p]');
     if (b) { e.stopPropagation(); leave(); return; }
     if (e.target.closest('video, button, a, input, .blk-dsm, .blk-3d, .blk-media')) return; // (their own clicks)
-    if (e.clientX < window.innerWidth / 2) back(); else next();
+    const r = wrap.getBoundingClientRect();
+    if (e.clientX < r.left + r.width / 2) back(); else next();
   });
   // the mouse at the top edge shows the ✕; still for a while → the pointer hides
   let idle = null;
   wrap.addEventListener('mousemove', (e) => {
-    wrap.classList.toggle('show-top', e.clientY < 70);
+    wrap.classList.toggle('show-top', e.clientY < wrap.getBoundingClientRect().top + 70);
     wrap.classList.remove('is-idle');
     clearTimeout(idle);
     idle = setTimeout(() => { wrap.classList.remove('show-top'); wrap.classList.add('is-idle'); }, 2500);
@@ -90,6 +103,7 @@ export function presentDeck(deck, startIndex = 0) {
   wrap.addEventListener('mouseleave', () => wrap.classList.remove('show-top'));
   document.addEventListener('keydown', onKey, true);
   window.addEventListener('resize', draw);
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', draw); window.visualViewport.addEventListener('scroll', draw); }
   draw();
   wrap.focus();
   if (wrap.requestFullscreen) wrap.requestFullscreen().then(() => { document.addEventListener('fullscreenchange', onFs); draw(); }).catch(() => {});
