@@ -3,6 +3,7 @@
 Newest first. One short entry per step.
 
 ## 2027-01-02
+- Present (owner): no page box in the corner; click the right half = forward, the left half = back; a ✕ fades in at the top (like a video player) only when the mouse reaches the top edge, hides after 2.5 s still (the pointer too). Keys unchanged. The slide's own footer number (style) stays — step 2's style designer can turn it off. Tested.
 - Slides: numbers and autocomplete (owner). Numbers counted over the whole deck with the notes' own counting (numbering.js on the deck's compiled blocks; slides_data.js deckNumbers): figures / tables [label=name] or [numbered] (label = tag), equations \label{name} inside $$…$$, numbered callout types "Theorem 1, 2 …" (no title), $\fig{}$ / $\eq{}$ / $\table{}$ / \cite{} in any slide's text (slide_render.js sets the active tags / citations before drawing). Autocomplete in a slide's code (suggest.js): \ → slide commands with braces + cursor inside, \begin{ → environments (columns / code / table / tikzpicture … and every callout type) with \end, \image{ → the deck's pictures, \video{ → its videos, plus \fig{ \eq{ \cite{ [[ as in notes. Help's Slides tab lists both. Tested: Fig. 1: Set-up, (1) / (2), Theorem 1 / 2, refs across slides; typing \vid / \begin{co / \fig{se with Enter; notes' suggestion tests, deck test, one-file build pass.
 
 ## 2027-01-01

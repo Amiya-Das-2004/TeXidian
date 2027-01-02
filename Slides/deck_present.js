@@ -10,12 +10,14 @@ import { deckSlides } from './slides_data.js';
 const PRESENT_CSS = `
   .deck-present { position: fixed; inset: 0; z-index: 10000; background: #000; display: flex; align-items: center; justify-content: center; cursor: default; }
   .deck-present-hold { position: relative; overflow: hidden; box-shadow: 0 0 40px rgba(0,0,0,0.6); }
-  .deck-present-bar { position: fixed; right: 14px; bottom: 12px; display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity 0.2s;
-    font: 600 12px var(--font-ui, system-ui); color: #ddd; }
-  .deck-present:hover .deck-present-bar { opacity: 1; }
-  .deck-present-bar button { height: 28px; min-width: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid #555; background: rgba(30,30,30,0.85);
-    color: #eee; font: inherit; cursor: pointer; }
-  .deck-present-bar button:hover { border-color: #aaa; }
+  /* owner, 2027-01-02: no page box; a ✕ at the top only when the mouse reaches the top edge (like a video player) */
+  .deck-present-top { position: fixed; left: 0; right: 0; top: 0; height: 64px; display: flex; align-items: center; justify-content: flex-end; padding: 0 18px;
+    background: linear-gradient(rgba(0,0,0,0.55), transparent); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 2; }
+  .deck-present.show-top .deck-present-top { opacity: 1; pointer-events: auto; }
+  .deck-present-x { width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(20,20,20,0.75); color: #fff; font: 600 22px system-ui;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .deck-present-x:hover { background: rgba(60,60,60,0.9); }
+  .deck-present.is-idle { cursor: none; }
 `;
 
 export function presentDeck(deck, startIndex = 0) {
@@ -32,8 +34,7 @@ export function presentDeck(deck, startIndex = 0) {
   wrap.className = 'deck-present';
   wrap.tabIndex = -1;
   wrap.innerHTML = `<div class="deck-present-hold"></div>
-    <div class="deck-present-bar"><button type="button" data-p="prev" title="Back (←)">‹</button><span class="deck-present-no"></span>
-      <button type="button" data-p="next" title="Next (→)">›</button><button type="button" data-p="exit" title="Leave (Esc)">✕</button></div>`;
+    <div class="deck-present-top"><button type="button" class="deck-present-x" data-p="exit" title="Leave (Esc)" aria-label="Leave the presentation">✕</button></div>`;
   document.body.appendChild(wrap);
   const hold = wrap.querySelector('.deck-present-hold');
   const draw = () => {
@@ -42,7 +43,7 @@ export function presentDeck(deck, startIndex = 0) {
     hold.appendChild(el);
     fitSlide(el, hold, window.innerWidth, window.innerHeight);
     shrinkSlideToFit(el);
-    wrap.querySelector('.deck-present-no').textContent = `${at + 1} / ${slides.length}`;
+
   };
   const go = (i, atStep = 0) => { const n = Math.max(0, Math.min(slides.length - 1, i)); if (n !== at || atStep !== step) { at = n; step = atStep; draw(); } };
   const next = () => { if (step < slideSteps(deck, slides[at])) { step++; draw(); } else if (at < slides.length - 1) go(at + 1, 0); };
@@ -64,12 +65,22 @@ export function presentDeck(deck, startIndex = 0) {
     else if (e.key === 'End') { e.preventDefault(); go(slides.length - 1); }
   };
   const onFs = () => { if (!document.fullscreenElement && wrap.isConnected) leave(); };
+  // click: the right half → forward, the left half → back (owner)
   wrap.addEventListener('click', (e) => {
     const b = e.target.closest('[data-p]');
-    if (b) { e.stopPropagation(); if (b.dataset.p === 'prev') back(); else if (b.dataset.p === 'next') next(); else leave(); return; }
+    if (b) { e.stopPropagation(); leave(); return; }
     if (e.target.closest('video, button, a, input, .blk-dsm, .blk-3d, .blk-media')) return; // (their own clicks)
-    next();
+    if (e.clientX < window.innerWidth / 2) back(); else next();
   });
+  // the mouse at the top edge shows the ✕; still for a while → the pointer hides
+  let idle = null;
+  wrap.addEventListener('mousemove', (e) => {
+    wrap.classList.toggle('show-top', e.clientY < 70);
+    wrap.classList.remove('is-idle');
+    clearTimeout(idle);
+    idle = setTimeout(() => { wrap.classList.remove('show-top'); wrap.classList.add('is-idle'); }, 2500);
+  });
+  wrap.addEventListener('mouseleave', () => wrap.classList.remove('show-top'));
   document.addEventListener('keydown', onKey, true);
   window.addEventListener('resize', draw);
   draw();
