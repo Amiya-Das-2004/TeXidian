@@ -13,6 +13,8 @@ export const SLIDES_GUIDE_CSS = `
 
 const SG_ROWS = [
   ['<code>\\title{…}</code>', 'The slide title (on the title page: the talk\'s title). Title page also: <code>\\subtitle{}</code> <code>\\author{}</code> <code>\\institute{}</code> <code>\\date{\\today}</code>'],
+  ['<b>Every slide\'s look</b> (in the title page\'s code)', '<code>\\header{left}{centre}{right}</code> the band at the top · <code>\\footer{left}{centre}{right}</code> the bottom · in them: <code>\\insertauthor</code> <code>\\inserttitle</code> <code>\\insertshorttitle</code> <code>\\insertdate</code> <code>\\insertinstitute</code> <code>\\insertsection</code> <code>\\insertslidetitle</code> <code>\\insertframenumber</code> <code>\\inserttotalframenumber</code> (and text, maths, sizes) · <code>\\footer{}{}{}</code> = no footer · <code>\\titlestyle[align=center, bar=fill, color=#2f5aa8, size=\\Large]</code> (bar: line / fill / none) · <code>\\shorttitle{…}</code>'],
+  ['Centring', '<code>\\centering</code> (the whole slide) · <code>\\begin{center}</code> … <code>\\end{center}</code> (also <code>flushleft</code>, <code>flushright</code>)'],
   ['<code>\\section{…}</code>', 'This slide starts a section (for the contents slide and sidebar themes)'],
   ['Text', 'As in notes: <code>$maths$</code>, <code>**bold**</code>, <code>*italic*</code>, <code>&lt;u&gt;u&lt;/u&gt;</code>, <code>- lists</code>, <code>1. lists</code>, <code>[[links]]</code>, <code>\\cite{key}</code>. A blank line = a new paragraph'],
   ['Sizes', '<code>{\\Large text}</code> or <code>\\Large{text}</code> — <code>\\tiny \\scriptsize \\footnotesize \\small \\normalsize \\large \\Large \\LARGE \\huge \\Huge</code>'],

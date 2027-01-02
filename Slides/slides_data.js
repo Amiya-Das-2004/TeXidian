@@ -134,7 +134,7 @@ export function slideParsed(deck, slide) {
         it.block = nb;
       }
     } else if (it.kind === 'columns') it.cols.forEach(c => swap(c.items));
-    else if (it.kind === 'callout') swap(it.items);
+    else if (it.kind === 'callout' || it.kind === 'align') swap(it.items);
   });
   swap(parsed.items);
   // the deck's blocks: this slide's new set in place of its old one
@@ -163,6 +163,7 @@ export function deckNumbers(deck) {
       if (t && t.numbered !== false && !it.title) { const k = t.name.toLowerCase(); counts[k] = (counts[k] || 0) + 1; callout.set(it, String(counts[k])); }
       walk(it.items);
     } else if (it.kind === 'columns') it.cols.forEach(c => walk(c.items));
+    else if (it.kind === 'align') walk(it.items);
   });
   deck.slides.forEach(s => walk(slideParsed(deck, s).items));
   const value = { fig: figureNumbers(deck), eq: equationNumbers(deck), tab: tableNumbers(deck), callout };

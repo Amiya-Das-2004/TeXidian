@@ -119,6 +119,10 @@ function sgUrls(q) {
 const SG_SLIDE_CMDS = [
   ['title', '{}', 'the slide title (title page: the talk)'], ['subtitle', '{}', 'title page'], ['author', '{}', 'title page'], ['institute', '{}', 'title page'],
   ['date', '{\\today}', 'title page'], ['section', '{}', 'this slide starts a section'], ['pause', '', 'the rest appears on the next click'],
+  ['header', '{}{}{}', 'title page: the top of every slide (left, centre, right)'], ['footer', '{}{}{}', 'title page: the bottom of every slide'],
+  ['titlestyle', '[align=center, bar=line, color=#2f5aa8]', 'title page: how slide titles look'], ['shorttitle', '{}', 'title page: a short title for header / footer'],
+  ['centering', '', 'this slide\'s content centred'],
+  ...['insertauthor', 'inserttitle', 'insertshorttitle', 'insertdate', 'insertinstitute', 'insertsection', 'insertslidetitle', 'insertframenumber', 'inserttotalframenumber'].map(n => [n, '', 'in \\header / \\footer']),
   ['image', '[width=70%, caption={}]{}', 'a picture (a file of this deck)'], ['video', '[width=80%]{}', 'a video / GIF (a file of this deck)'],
   ['desmos', '[height=380]{y=x^2}', 'a Desmos graph'], ['column', '{0.5}', 'a column (inside columns)'], ['label', '{}', 'an equation\'s name (inside $$ … $$)'],
   ['begin', '{}', 'an environment: columns, theorem, code …'], ['cite', '{}', 'a paper of your library'],
@@ -126,7 +130,7 @@ const SG_SLIDE_CMDS = [
   ['textbf', '{}', 'bold'], ['emph', '{}', 'italic'], ['underline', '{}', 'underline'], ['textcolor', '{red}{}', 'coloured text'],
   ...['tiny', 'scriptsize', 'footnotesize', 'small', 'normalsize', 'large', 'Large', 'LARGE', 'huge', 'Huge'].map(n => [n, '{}', 'text size']),
 ];
-const SG_SLIDE_ENVS = [['columns', 'side by side (\\column{0.5} …)'], ['code', 'code [python]'], ['table', 'a table (Markdown or tabular)'], ['tikzpicture', 'a TikZ drawing'],
+const SG_SLIDE_ENVS = [['center', 'centred content'], ['flushright', 'content on the right'], ['flushleft', 'content on the left'], ['columns', 'side by side (\\column{0.5} …)'], ['code', 'code [python]'], ['table', 'a table (Markdown or tabular)'], ['tikzpicture', 'a TikZ drawing'],
   ['mermaid', 'a Mermaid diagram'], ['svg', 'SVG code'], ['three', 'a 3D view'], ['itemize', 'a list (\\item)'], ['enumerate', 'a numbered list (\\item)']];
 
 function sgInSlideCode(el) { return Boolean(el && el.closest && el.closest('.deck-codepane')); }

@@ -15,6 +15,13 @@
 //   \begin{code}[python] … \end{code} · \begin{table} … \end{table} (Markdown or tabular) · \begin{tikzpicture} …
 //   \end{tikzpicture} · \begin{mermaid} … · \begin{svg} … · \begin{three}[height=400] …
 //   % a comment line
+// The look of every slide (owner, 2027-01-02) — written in the TITLE PAGE's code, used by all slides:
+//   \header{left}{centre}{right}   the band at the top of every slide     \footer{left}{centre}{right}  the bottom
+//     in them: \insertauthor \inserttitle \insertshorttitle \insertdate \insertinstitute \insertsection
+//     \insertslidetitle \insertframenumber \inserttotalframenumber (and text, $maths$, sizes, \textbf …)
+//   \titlestyle[align=left|center|right, bar=line|fill|none, color=#2f5aa8, size=\Large]   the slide titles
+//   \shorttitle{…}   a shorter title for the header / footer
+// Any slide: \centering (its content centred) · \begin{center} … \end{center} (also flushleft / flushright)
 // Numbers (owner, 2027-01-02), counted over the whole deck: figures / tables with [label=name] (or [numbered]),
 //   equations with \label{name} inside; $\fig{name}$ $\eq{name}$ $\table{name}$ in any text point to them.
 // parseSlideCode(code, slideId, files, calloutNames) → { fields, items, errors: [{ line, msg }] }
@@ -23,7 +30,7 @@
 // (a Desmos graph's picture, a video's frame …) while its code stays the same.
 
 const SC_RAW_ENVS = { code: 'code', table: 'table', tikzpicture: 'tikz', tikz: 'tikz', mermaid: 'mermaid', svg: 'svg', three: 'three' };
-const SC_FIELDS = ['title', 'subtitle', 'author', 'institute', 'date', 'section'];
+const SC_FIELDS = ['title', 'subtitle', 'author', 'institute', 'date', 'section', 'shorttitle'];
 
 function scBrace(text, open) { // index of the } closing the { at `open`, or -1
   let depth = 0;
@@ -82,6 +89,21 @@ function scNumbered(opts) {
   return { allowNumbering: Boolean(opts.numbered || tag), ...(tag ? { tag } : {}) };
 }
 
+// "{a}{b}{c} rest" → ['a', 'b', 'c'] (the brace groups at the start)
+function scArgs(text) {
+  const out = [];
+  let i = 0;
+  while (i < text.length) {
+    while (text[i] === ' ') i++;
+    if (text[i] !== '{') break;
+    const close = scBrace(text, i);
+    if (close < 0) break;
+    out.push(text.slice(i + 1, close));
+    i = close + 1;
+  }
+  return out;
+}
+
 function scToday() {
   return new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 }
@@ -132,6 +154,17 @@ export function parseSlideCode(code, slideId, files = {}, calloutNames = []) {
         }
       }
       if (isField) { i++; continue; }
+      if (!end) { // the look of every slide (title page) / this slide's alignment
+        const hf = /^\\(header|footer)(?![A-Za-z])/.exec(line);
+        if (hf) {
+          const args = scArgs(line.slice(hf[0].length));
+          fields[hf[1]] = args.length === 1 ? ['', args[0], ''] : [args[0] || '', args[1] || '', args[2] || ''];
+          i++; continue;
+        }
+        const ts = scCommand(line, 'titlestyle');
+        if (ts) { fields.titlestyle = ts.opts; i++; continue; }
+        if (/^\\centering\b/.test(line)) { fields.centering = true; i++; continue; }
+      }
       if (/^\\(titlepage|maketitle)\b/.test(line)) { i++; continue; }
       if (/^\\pause\b/.test(line)) { flush(); step++; i++; continue; }
       // equations
@@ -228,6 +261,14 @@ export function parseSlideCode(code, slideId, files = {}, calloutNames = []) {
           items.push({ kind: 'callout', step, env: name, title, items: inner.items, line: i + 1 });
           i = inner.i + 1; continue;
         }
+        if (name === 'center' || name === 'flushleft' || name === 'flushright') { // aligned content
+          flush();
+          const k = items.length;
+          const inner = parseItems(i + 1, endRe, `${path}${k}_`);
+          if (inner.i >= lines.length) err(i, `\\begin{${name}} has no \\end{${name}}.`);
+          items.push({ kind: 'align', step, align: name === 'center' ? 'center' : (name === 'flushright' ? 'right' : 'left'), items: inner.items, line: i + 1 });
+          i = inner.i + 1; continue;
+        }
         if (name === 'itemize' || name === 'enumerate') { // Beamer lists → the notes' list lines
           let j = i + 1; let n = 0;
           while (j < lines.length && !endRe.test(lines[j].trim())) {
@@ -258,13 +299,19 @@ export function slideItemBlocks(items) {
   (items || []).forEach((it) => {
     if (it.kind === 'block') out.push(it.block);
     else if (it.kind === 'columns') it.cols.forEach(c => out.push(...slideItemBlocks(c.items)));
-    else if (it.kind === 'callout') out.push(...slideItemBlocks(it.items));
+    else if (it.kind === 'callout' || it.kind === 'align') out.push(...slideItemBlocks(it.items));
   });
   return out;
 }
 
 // The starting code of a slide
 export function starterSlideCode(layout, title = '') {
-  if (layout === 'title') return `\\title{${title}}\n\\subtitle{}\n\\author{}\n\\institute{}\n\\date{\\today}\n`;
+  if (layout === 'title') {
+    return `\\title{${title}}\n\\subtitle{}\n\\author{}\n\\institute{}\n\\date{\\today}\n\n`
+      + '% The top and bottom of every slide (left, centre, right), and the slide titles:\n'
+      + '% \\header{\\insertsection}{}{\\insertshorttitle}\n'
+      + '\\footer{\\insertauthor}{}{\\insertframenumber / \\inserttotalframenumber}\n'
+      + '% \\titlestyle[align=left, bar=line, color=#2f5aa8]\n';
+  }
   return `\\title{${title || 'New slide'}}\n\nWrite here: text with $maths$, **bold**, {\\Large sizes}, - lists …\n`;
 }

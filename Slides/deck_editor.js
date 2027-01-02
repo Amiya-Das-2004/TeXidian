@@ -183,7 +183,7 @@ function deckDrawMain() {
           slideParsed(ed.deck, slide);
           deckShowErrors();
           deckDrawSlide();
-          deckDrawStrip(ed.at);
+          deckDrawStrip(slide.layout === 'title' ? null : ed.at); // (the title page's \header / \footer change every slide)
           deckSaveSoon();
         }, 350);
       },
